@@ -79,7 +79,34 @@
 <label class="field">خط الطول Longitude<input id="clinicLng" type="number" step="any" min="-180" max="180" placeholder="31.xxxxxx"></label><label class="field">هاتف العيادة<input id="clinicPhone" maxlength="30"></label>
 <label class="field">حالة العيادة<select id="clinicActive"><option value="true">نشطة</option><option value="false">غير نشطة</option></select></label></div>
 <div class="notice" id="clinicFormNotice">أدخل إحداثيات دقيقة من موقع العيادة حتى تظهر المسافة للمريض.</div><p><button class="btn" id="clinicSaveBtn" onclick="saveClinicRecord()">حفظ بيانات العيادة</button></p></div></section>
-<section class="section" id="pharmacies"><div class="heading"><div><h1>الصيدليات</h1><p>مراجعة بيانات الصيدليات وتفعيلها.</p></div><button class="btn" onclick="alert('نموذج إضافة صيدلية تجريبي.')">＋ إضافة صيدلية</button></div><div class="panel"><div class="empty">إدارة التراخيص، نطاق التوصيل، ساعات العمل وحالة التحقق.</div></div></section>
+<div class="panel" style="margin-top:16px"><div class="panel-head"><h2>تسجيل الأطباء وربطهم بالعيادات</h2><button class="small-btn" onclick="loadDoctorAdminData()">تحديث البيانات</button></div>
+<div class="notice">دعوة الطبيب تُرسل إلى بريده الإلكتروني، ويبدأ الحساب غير مفعل. فعّل الحساب بعد التحقق من بياناته، ثم اربطه بعيادة وجدول عمل. لا تظهر المواعيد للمريض إلا بعد تأكيد الطبيب حضوره.</div>
+<div class="calc-grid">
+<label class="field">اسم الطبيب<input id="newDoctorName" maxlength="120" placeholder="الاسم بالكامل"></label>
+<label class="field">البريد الإلكتروني<input id="newDoctorEmail" type="email" placeholder="doctor@example.com"></label>
+<label class="field">رقم الهاتف<input id="newDoctorPhone" maxlength="25"></label>
+<label class="field">منطقة الطبيب<input id="newDoctorArea" value="العبور" maxlength="100"></label>
+<label class="field" style="grid-column:1/-1">التخصصات (يمكن اختيار أكثر من تخصص)<select id="newDoctorSpecialties" multiple size="5" style="min-height:115px"></select></label>
+</div><div class="actions"><button class="btn" id="createDoctorBtn" onclick="createDoctorInvite()">إرسال دعوة الطبيب</button><span id="doctorInviteMsg" class="muted"></span></div>
+<div class="table-wrap"><table><thead><tr><th>الطبيب</th><th>الهاتف</th><th>التخصص</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="doctorAdminRows"><tr><td colspan="5" class="empty">سجّل دخول المدير لعرض الأطباء.</td></tr></tbody></table></div>
+</div>
+<div class="panel" style="margin-top:16px"><div class="panel-head"><h2>ربط الطبيب بالعيادة وتحديد سعر الكشف</h2></div><div class="calc-grid">
+<label class="field">الطبيب<select id="linkDoctorSelect"></select></label><label class="field">العيادة<select id="linkClinicSelect"></select></label>
+<label class="field">سعر الكشف (جنيه)<input id="linkConsultationPrice" type="number" min="0" step=".01" value="150"></label>
+<label class="field">تفعيل الربط<select id="linkActive"><option value="false">غير مفعل حتى مراجعة الحساب</option><option value="true">مفعل</option></select></label>
+</div><div class="actions"><button class="btn" onclick="saveDoctorClinicLink()">حفظ ربط الطبيب بالعيادة</button></div><div id="doctorClinicMsg" class="muted"></div>
+<div class="table-wrap"><table><thead><tr><th>الطبيب</th><th>العيادة</th><th>سعر الكشف</th><th>الحالة</th></tr></thead><tbody id="doctorClinicRows"><tr><td colspan="4" class="empty">لا توجد روابط بعد.</td></tr></tbody></table></div>
+</div>
+<div class="panel" style="margin-top:16px"><div class="panel-head"><h2>جداول المواعيد والاستثناءات</h2></div><div class="calc-grid">
+<label class="field">الطبيب والعيادة<select id="scheduleDoctorClinic"></select></label>
+<label class="field">اليوم<select id="scheduleDay"><option value="0">الأحد</option><option value="1">الإثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></label>
+<label class="field">من الساعة<input id="scheduleOpen" type="time" value="10:00"></label><label class="field">إلى الساعة<input id="scheduleClose" type="time" value="18:00"></label>
+<label class="field">مدة الكشف بالدقائق<input id="scheduleSlot" type="number" min="5" max="240" step="5" value="30"></label>
+</div><div class="actions"><button class="btn" onclick="saveDoctorWeeklySchedule()">حفظ جدول اليوم</button></div><div id="scheduleMsg" class="muted"></div>
+<hr style="border:0;border-top:1px solid #e5e7eb;margin:18px 0">
+<h3>استثناء ليوم محدد</h3><div class="calc-grid"><label class="field">تاريخ الاستثناء<input id="exceptionDate" type="date"></label><label class="field">نوع الاستثناء<select id="exceptionType"><option value="closed">إغلاق اليوم</option><option value="modified">تعديل ساعات اليوم</option></select></label><label class="field">من الساعة (للتعديل)<input id="exceptionOpen" type="time"></label><label class="field">إلى الساعة (للتعديل)<input id="exceptionClose" type="time"></label><label class="field">ملاحظة<input id="exceptionNote" maxlength="180"></label></div><div class="actions"><button class="btn secondary" onclick="saveDoctorScheduleException()">حفظ الاستثناء</button></div><div id="exceptionMsg" class="muted"></div>
+<div class="table-wrap"><table><thead><tr><th>اليوم</th><th>الساعات</th><th>مدة الكشف</th><th>الحالة</th></tr></thead><tbody id="doctorScheduleRows"><tr><td colspan="4" class="empty">اختر طبيبًا وعيادة لعرض الجدول.</td></tr></tbody></table></div>
+</div><section class="section" id="pharmacies"><div class="heading"><div><h1>الصيدليات</h1><p>مراجعة بيانات الصيدليات وتفعيلها.</p></div><button class="btn" onclick="alert('نموذج إضافة صيدلية تجريبي.')">＋ إضافة صيدلية</button></div><div class="panel"><div class="empty">إدارة التراخيص، نطاق التوصيل، ساعات العمل وحالة التحقق.</div></div></section>
 <section class="section" id="prescriptions"><div class="heading"><div><h1>الروشتات</h1><p>متابعة الوصفات الطبية وتقسيم الأصناف على الصيدليات.</p></div></div><div class="panel"><div class="empty">ستظهر الروشتات بعد ربط حساب الطبيب والمريض ومسار موافقة المريض على عروض الصيدليات.</div></div></section>
 <section class="section" id="orders"><div class="heading"><div><h1>طلبات التوصيل</h1><p>متابعة المندوبين ومحطات الاستلام والتسليم.</p></div></div><div class="panel"><div class="empty">لوحة متابعة الطلبات والمسافات والفوترة حسب مسافة الخريطة، مع GPS للمراجعة فقط.</div></div></section>
 <section class="section" id="diagnostics"><div class="heading"><div><h1>التحاليل والأشعة</h1><p>إدارة مراكز التشخيص والطلبات والنتائج.</p></div></div><div class="panel"><div class="empty">ستظهر طلبات التحاليل والأشعة وملفات النتائج بعد ربط حسابات المراكز.</div></div></section>
@@ -176,7 +203,7 @@ function calcDelivery(){const km=Math.max(0,Number(document.getElementById('bill
 function zoneToggle(el){const card=el.closest('.zone-card'),status=card.querySelector('.status');status.className='status '+(el.checked?'ok':'bad');status.textContent=el.checked?'مفعلة تجريبيًا':'متوقفة تجريبيًا'}
 function addZone(){const n=prompt('اسم المنطقة الجديدة:');if(!n)return;const c=document.createElement('div');c.className='zone-card';c.innerHTML='<strong></strong><small>منطقة مضافة للمعاينة</small><p><span class="status bad">متوقفة</span></p><label><input class="switch" type="checkbox" onchange="zoneToggle(this)"> تفعيل تجريبي</label>';c.querySelector('strong').textContent=n;document.getElementById('zoneList').appendChild(c)}
  
-const _showPage=showPage;showPage=function(id){_showPage(id);if(id==="tracking")setTimeout(()=>{initMap();if(deliveryMap)deliveryMap.invalidateSize()},180);if(id==="pharmacyCouriers"&&currentAdmin)loadPharmacyCourierData();if(id==="clinics"&&currentAdmin)loadClinicAdminData();if(id==="zones"&&currentAdmin)loadZones();if(id==="settings"&&currentAdmin)loadGlobalSettings()};calcDelivery();
+const _showPage=showPage;showPage=function(id){_showPage(id);if(id==="tracking")setTimeout(()=>{initMap();if(deliveryMap)deliveryMap.invalidateSize()},180);if(id==="pharmacyCouriers"&&currentAdmin)loadPharmacyCourierData();if(id==="clinics"&&currentAdmin){loadClinicAdminData();loadDoctorAdminData();}if(id==="zones"&&currentAdmin)loadZones();if(id==="settings"&&currentAdmin)loadGlobalSettings()};calcDelivery();
 
 
 const sb=window.supabase.createClient("https://fsyfuscyctoblubatcxe.supabase.co","sb_publishable__QR2woMXJKQUDfEbePjMUw_tZna2XdX");
@@ -187,7 +214,7 @@ function closeAdminLogin(){byId('adminLoginModal').classList.remove('open')}
 function openCourierModal(){if(!currentAdmin){openAdminLogin();return}byId('courierError').style.display='none';byId('courierSuccess').style.display='none';byId('addCourierModal').classList.add('open')}
 function closeCourierModal(){byId('addCourierModal').classList.remove('open')}
 function msg(id,t){const e=byId(id);e.textContent=t;e.style.display='block'}
-async function adminLogin(e){e.preventDefault();const btn=byId('loginSubmit');btn.disabled=true;byId('loginError').style.display='none';try{const {data,error}=await sb.auth.signInWithPassword({email:byId('adminEmail').value.trim(),password:byId('adminPassword').value});if(error)throw error;const r=await sb.from('profiles').select('id,full_name,role,is_active').eq('user_id',data.user.id).maybeSingle();if(r.error)throw r.error;if(!r.data||r.data.role!=='admin'||!r.data.is_active){await sb.auth.signOut();throw Error('الحساب ليس مديرًا نشطًا.')}currentAdmin=r.data;currentAuthUserId=data.user.id;byId('adminSessionLabel').textContent=r.data.full_name||'مدير النظام';byId('adminLoginBtn').style.display='none';byId('adminLogoutBtn').style.display='inline-block';closeAdminLogin();await loadCourierData();await loadPharmacyCourierData();await loadClinicAdminData();await loadZones();await loadGlobalSettings()}catch(x){msg('loginError',x.message||'تعذر تسجيل الدخول')}finally{btn.disabled=false}}
+async function adminLogin(e){e.preventDefault();const btn=byId('loginSubmit');btn.disabled=true;byId('loginError').style.display='none';try{const {data,error}=await sb.auth.signInWithPassword({email:byId('adminEmail').value.trim(),password:byId('adminPassword').value});if(error)throw error;const r=await sb.from('profiles').select('id,full_name,role,is_active').eq('user_id',data.user.id).maybeSingle();if(r.error)throw r.error;if(!r.data||r.data.role!=='admin'||!r.data.is_active){await sb.auth.signOut();throw Error('الحساب ليس مديرًا نشطًا.')}currentAdmin=r.data;currentAuthUserId=data.user.id;byId('adminSessionLabel').textContent=r.data.full_name||'مدير النظام';byId('adminLoginBtn').style.display='none';byId('adminLogoutBtn').style.display='inline-block';closeAdminLogin();await loadCourierData();await loadPharmacyCourierData();await loadClinicAdminData();await loadDoctorAdminData();await loadZones();await loadGlobalSettings()}catch(x){msg('loginError',x.message||'تعذر تسجيل الدخول')}finally{btn.disabled=false}}
 async function adminLogout(){await sb.auth.signOut();currentAdmin=null;currentAuthUserId=null;courierRows=[];pharmacyCourierRows=[];serviceAreas=[];byId('adminSessionLabel').textContent='غير مسجل الدخول';byId('adminLoginBtn').style.display='inline-block';byId('adminLogoutBtn').style.display='none';byId('courierTotal').textContent=byId('courierActive').textContent=byId('courierAssigned').textContent='—';byId('courierTableBody').innerHTML='<tr><td colspan="5" class="empty">سجّل الدخول لعرض البيانات.</td></tr>';byId('zoneList').innerHTML='<div class="empty">سجّل الدخول لعرض إعدادات المناطق.</div>'}
 async function loadCourierData(){if(!currentAdmin)return;byId('courierTableBody').innerHTML='<tr><td colspan="5" class="empty">جارٍ التحميل…</td></tr>';const [p,a,j]=await Promise.all([sb.from('profiles').select('id,full_name,phone,area,is_active,created_at').eq('role','courier').eq('courier_kind','platform').order('created_at',{ascending:false}),sb.from('service_areas').select('name').eq('is_active',true).order('name'),sb.from('delivery_jobs').select('id').not('courier_profile_id','is',null)]);if(p.error||a.error||j.error){byId('courierTableBody').innerHTML='<tr><td colspan="5" class="empty">تعذر تحميل البيانات: '+(p.error||a.error||j.error).message+'</td></tr>';return}courierRows=p.data||[];byId('courierTotal').textContent=courierRows.length;byId('courierActive').textContent=courierRows.filter(x=>x.is_active).length;byId('courierAssigned').textContent=(j.data||[]).length;byId('courierAreaFilter').innerHTML='<option value="all">كل المناطق</option>';byId('newCourierArea').innerHTML='<option value="">اختر المنطقة</option>';(a.data||[]).forEach(x=>{for(const id of ['courierAreaFilter','newCourierArea']){const o=document.createElement('option');o.value=x.name;o.textContent=x.name;byId(id).appendChild(o)}});renderCouriers();byId('courierAuthNotice').textContent='متصل بقاعدة البيانات. الحسابات المعروضة حقيقية؛ التسجيل يرسل دعوة بريد ويظل غير مفعل حتى المراجعة.'}
 function renderCouriers(){const body=byId('courierTableBody');body.innerHTML='';if(!courierRows.length){body.innerHTML='<tr><td colspan="5" class="empty">لا توجد حسابات مندوبين حتى الآن. أضف أول مندوب من الزر بالأعلى.</td></tr>';return}courierRows.forEach(x=>{const tr=document.createElement('tr'),vals=[x.full_name||'—',x.phone||'—',x.area||'—',x.is_active?'مفعل':'بانتظار التفعيل',x.created_at?new Date(x.created_at).toLocaleDateString('ar-EG'):'—'];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3){const s=document.createElement('span');s.className='status '+(x.is_active?'ok':'wait');s.textContent=v;td.textContent='';td.appendChild(s)}tr.appendChild(td)});tr.dataset.q=[x.full_name,x.phone,x.area].join(' ').toLowerCase();tr.dataset.s=x.is_active?'active':'pending';tr.dataset.a=x.area||'';body.appendChild(tr)});filterCourierRows()}
@@ -208,6 +235,78 @@ function openClinicForm(c){if(!currentAdmin){openAdminLogin();return}const x=c||
 function closeClinicForm(){byId('clinicEditPanel').style.display='none'}
 async function loadClinicAdminData(){if(!currentAdmin)return;const body=byId('clinicAdminRows');body.innerHTML='<tr><td colspan="6" class="empty">جارٍ التحميل…</td></tr>';const {data,error}=await sb.from('clinics').select('id,name,address,area,latitude,longitude,building_number,floor_number,unit_number,landmark,phone,is_active').order('name');if(error){body.innerHTML='<tr><td colspan="6" class="empty">تعذر التحميل: '+esc(error.message)+'</td></tr>';return}clinicAdminRows=data||[];body.innerHTML='';if(!clinicAdminRows.length){body.innerHTML='<tr><td colspan="6" class="empty">لا توجد عيادات مسجلة. أضف أول عيادة وموقعها من الزر بالأعلى.</td></tr>';return}clinicAdminRows.forEach(x=>{const tr=document.createElement('tr');const vals=[x.name,x.address+' — '+x.area,x.latitude!=null&&x.longitude!=null?Number(x.latitude).toFixed(5)+', '+Number(x.longitude).toFixed(5):'لم يتم تحديد الموقع',[x.building_number?'مبنى '+x.building_number:'',x.floor_number?'دور '+x.floor_number:'',x.unit_number?'وحدة '+x.unit_number:''].filter(Boolean).join(' / ')||'—',x.is_active?'نشطة':'غير نشطة'];vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});const td=document.createElement('td'),b=document.createElement('button');b.className='small-btn';b.textContent='تعديل';b.addEventListener('click',()=>openClinicForm(x));td.appendChild(b);tr.appendChild(td);body.appendChild(tr)})}
 async function saveClinicRecord(){if(!currentAdmin){openAdminLogin();return}const name=byId('clinicName').value.trim(),address=byId('clinicAddress').value.trim(),lat=byId('clinicLat').value.trim(),lng=byId('clinicLng').value.trim();if(name.length<2||!address){byId('clinicFormNotice').textContent='اسم العيادة والعنوان مطلوبان.';return}if((lat&&!lng)||(!lat&&lng)){byId('clinicFormNotice').textContent='أدخل خط العرض والطول معًا.';return}const payload={name,address,area:byId('clinicArea').value.trim()||'العبور',building_number:byId('clinicBuilding').value.trim()||null,floor_number:byId('clinicFloor').value.trim()||null,unit_number:byId('clinicUnit').value.trim()||null,landmark:byId('clinicLandmark').value.trim()||null,latitude:lat?Number(lat):null,longitude:lng?Number(lng):null,phone:byId('clinicPhone').value.trim()||null,is_active:byId('clinicActive').value==='true'};const id=byId('clinicId').value,b=byId('clinicSaveBtn');b.disabled=true;try{const q=id?sb.from('clinics').update(payload).eq('id',id):sb.from('clinics').insert(payload);const {error}=await q;if(error)throw error;byId('clinicFormNotice').textContent='تم حفظ بيانات العيادة بنجاح.';closeClinicForm();await loadClinicAdminData()}catch(e){byId('clinicFormNotice').textContent='تعذر الحفظ: '+e.message}finally{b.disabled=false}}
+async function loadDoctorAdminData(){
+ if(!currentAdmin)return;
+ const [docs,clinics,specialties,links]=await Promise.all([
+  sb.from('profiles').select('id,full_name,phone,area,is_active').eq('role','doctor').order('created_at',{ascending:false}),
+  sb.from('clinics').select('id,name,is_active').order('name'),
+  sb.from('medical_specialties').select('id,name_ar').eq('is_active',true).order('name_ar'),
+  sb.from('doctor_clinics').select('id,doctor_id,clinic_id,consultation_price_piasters,is_active,profiles!doctor_clinics_doctor_id_fkey(full_name,is_active),clinics(name)').order('id')
+ ]);
+ const fail=[docs,clinics,specialties,links].find(x=>x.error);
+ if(fail){byId('doctorAdminRows').innerHTML='<tr><td colspan="5" class="empty">تعذر تحميل بيانات الأطباء: '+esc(fail.error.message)+'</td></tr>';return}
+ doctorAdminCache=docs.data||[];clinicAdminCache=clinics.data||[];doctorSpecialtyCache=specialties.data||[];doctorClinicCache=links.data||[];
+ const specByDoctor={};
+ const {data:ds,error:dsErr}=await sb.from('doctor_specialties').select('doctor_profile_id,specialty_id,medical_specialties(name_ar)').eq('is_active',true);
+ if(!dsErr)(ds||[]).forEach(x=>(specByDoctor[x.doctor_profile_id]??=[]).push(x.medical_specialties?.name_ar||''));
+ byId('doctorAdminRows').innerHTML=doctorAdminCache.length?doctorAdminCache.map(d=>'<tr><td>'+esc(d.full_name)+'</td><td>'+esc(d.phone||'—')+'</td><td>'+esc((specByDoctor[d.id]||[]).join('، ')||'—')+'</td><td><span class="status '+(d.is_active?'ok':'wait')+'">'+(d.is_active?'نشط':'بانتظار التفعيل')+'</span></td><td><button class="small-btn" onclick="toggleDoctorActivation(\''+d.id+'\')">'+(d.is_active?'تعطيل':'تفعيل بعد المراجعة')+'</button></td></tr>').join(''):'<tr><td colspan="5" class="empty">لا يوجد أطباء مسجلون بعد.</td></tr>';
+ byId('newDoctorSpecialties').innerHTML=doctorSpecialtyCache.map(s=>'<option value="'+s.id+'">'+esc(s.name_ar)+'</option>').join('');
+ byId('linkDoctorSelect').innerHTML='<option value="">اختر الطبيب</option>'+doctorAdminCache.map(d=>'<option value="'+d.id+'">'+esc(d.full_name)+(d.is_active?'':' — غير مفعل')+'</option>').join('');
+ byId('linkClinicSelect').innerHTML='<option value="">اختر العيادة</option>'+clinicAdminCache.map(c=>'<option value="'+c.id+'">'+esc(c.name)+(c.is_active?'':' — غير نشطة')+'</option>').join('');
+ byId('scheduleDoctorClinic').innerHTML='<option value="">اختر الطبيب والعيادة</option>'+doctorClinicCache.map(x=>'<option value="'+x.id+'">'+esc(x.profiles?.full_name||'طبيب')+' — '+esc(x.clinics?.name||'عيادة')+'</option>').join('');
+ byId('doctorClinicRows').innerHTML=doctorClinicCache.length?doctorClinicCache.map(x=>'<tr><td>'+esc(x.profiles?.full_name||'—')+'</td><td>'+esc(x.clinics?.name||'—')+'</td><td>'+(Number(x.consultation_price_piasters)/100).toFixed(2)+' جنيه</td><td>'+(x.is_active?'مفعل':'غير مفعل')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لم يتم ربط أطباء بعيادات بعد.</td></tr>';
+ await loadSelectedDoctorSchedule();
+}
+let doctorAdminCache=[],clinicAdminCache=[],doctorSpecialtyCache=[],doctorClinicCache=[];
+async function createDoctorInvite(){
+ const btn=byId('createDoctorBtn'),msgEl=byId('doctorInviteMsg');if(!currentAdmin){openAdminLogin();return}
+ const full_name=byId('newDoctorName').value.trim(),email=byId('newDoctorEmail').value.trim(),phone=byId('newDoctorPhone').value.trim(),area=byId('newDoctorArea').value.trim()||'العبور',specialty_ids=[...byId('newDoctorSpecialties').selectedOptions].map(o=>o.value);
+ btn.disabled=true;msgEl.textContent='جارٍ إرسال دعوة آمنة…';
+ try{const {data,error}=await sb.functions.invoke('admin-create-doctor',{body:{full_name,email,phone,area,specialty_ids}});if(error)throw error;if(data?.error)throw Error(data.error);msgEl.textContent=data.message||'تم إرسال الدعوة.';byId('newDoctorName').value=byId('newDoctorEmail').value=byId('newDoctorPhone').value='';await loadDoctorAdminData()}catch(e){msgEl.textContent='تعذر إنشاء الحساب: '+(e.message||'خطأ غير معروف')}finally{btn.disabled=false}
+}
+async function toggleDoctorActivation(id){
+ const d=doctorAdminCache.find(x=>x.id===id);if(!d)return;const next=!d.is_active;
+ if(next&&!confirm('هل راجعت بيانات الطبيب وتريد تفعيل حسابه؟'))return;
+ const {error}=await sb.from('profiles').update({is_active:next}).eq('id',id);
+ if(error){alert('تعذر تحديث حالة الطبيب: '+error.message);return}
+ if(!next)await sb.from('doctor_clinics').update({is_active:false}).eq('doctor_id',id);
+ await loadDoctorAdminData();
+}
+async function saveDoctorClinicLink(){
+ const doctor_id=byId('linkDoctorSelect').value,clinic_id=byId('linkClinicSelect').value,price=Math.round(Number(byId('linkConsultationPrice').value)*100);
+ const d=doctorAdminCache.find(x=>x.id===doctor_id),c=clinicAdminCache.find(x=>x.id===clinic_id);
+ if(!d||!c||!Number.isInteger(price)||price<0){byId('doctorClinicMsg').textContent='اختر طبيبًا وعيادة وأدخل سعرًا صحيحًا.';return}
+ const active=byId('linkActive').value==='true'&&d.is_active&&c.is_active;
+ const {error}=await sb.from('doctor_clinics').upsert({doctor_id,clinic_id,consultation_price_piasters:price,is_active:active},{onConflict:'doctor_id,clinic_id'});
+ if(error){byId('doctorClinicMsg').textContent='تعذر الربط: '+error.message;return}
+ byId('doctorClinicMsg').textContent=active?'تم ربط الطبيب بالعيادة وتفعيل الربط.':'تم حفظ الربط غير مفعل لحين استكمال المراجعة.';
+ await loadDoctorAdminData();
+}
+async function saveDoctorWeeklySchedule(){
+ const id=byId('scheduleDoctorClinic').value,day=Number(byId('scheduleDay').value),opens_at=byId('scheduleOpen').value,closes_at=byId('scheduleClose').value,slot_minutes=Number(byId('scheduleSlot').value);
+ if(!id||!opens_at||!closes_at||opens_at>=closes_at||!Number.isInteger(slot_minutes)||slot_minutes<5||slot_minutes>240){byId('scheduleMsg').textContent='راجع اختيار الطبيب وساعات العمل ومدة الكشف.';return}
+ const {error}=await sb.from('doctor_weekly_schedules').upsert({doctor_clinic_id:id,day_of_week:day,opens_at,closes_at,slot_minutes,is_active:true},{onConflict:'doctor_clinic_id,day_of_week'});
+ byId('scheduleMsg').textContent=error?'تعذر حفظ الجدول: '+error.message:'تم حفظ جدول اليوم.';
+ await loadSelectedDoctorSchedule();
+}
+async function saveDoctorScheduleException(){
+ const id=byId('scheduleDoctorClinic').value,exception_date=byId('exceptionDate').value,exception_type=byId('exceptionType').value,opens_at=byId('exceptionOpen').value||null,closes_at=byId('exceptionClose').value||null,note=byId('exceptionNote').value.trim()||null;
+ if(!id||!exception_date||(exception_type==='modified'&&(!opens_at||!closes_at||opens_at>=closes_at))){byId('exceptionMsg').textContent='أكمل بيانات الاستثناء.';return}
+ const {error}=await sb.from('doctor_schedule_exceptions').upsert({doctor_clinic_id:id,exception_date,exception_type,opens_at:exception_type==='modified'?opens_at:null,closes_at:exception_type==='modified'?closes_at:null,note,created_by:currentAdmin.id},{onConflict:'doctor_clinic_id,exception_date'});
+ byId('exceptionMsg').textContent=error?'تعذر حفظ الاستثناء: '+error.message:'تم حفظ الاستثناء.';
+ await loadSelectedDoctorSchedule();
+}
+async function loadSelectedDoctorSchedule(){
+ const id=byId('scheduleDoctorClinic')?.value,body=byId('doctorScheduleRows');if(!body)return;
+ if(!id){body.innerHTML='<tr><td colspan="4" class="empty">اختر طبيبًا وعيادة لعرض الجدول.</td></tr>';return}
+ const [s,a]=await Promise.all([sb.from('doctor_weekly_schedules').select('*').eq('doctor_clinic_id',id).order('day_of_week'),sb.from('doctor_attendance_confirmations').select('session_date,status,confirmed_at').eq('doctor_clinic_id',id).gte('session_date',new Date().toISOString().slice(0,10)).order('session_date').limit(10)]);
+ if(s.error||a.error){body.innerHTML='<tr><td colspan="4" class="empty">تعذر تحميل الجدول أو تأكيدات الحضور.</td></tr>';return}
+ const days=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],rows=(s.data||[]).map(x=>'<tr><td>'+days[x.day_of_week]+'</td><td>'+x.opens_at.slice(0,5)+' – '+x.closes_at.slice(0,5)+'</td><td>'+x.slot_minutes+' دقيقة</td><td>'+(x.is_active?'نشط':'متوقف')+'</td></tr>');
+ const attend=(a.data||[]).map(x=>'<tr><td>'+x.session_date+'</td><td colspan="2">تأكيد الحضور</td><td>'+(x.status==='ready'?'أكد الحضور':x.status==='absent'?'اعتذر عن الحضور':'بانتظار التأكيد')+'</td></tr>');
+ body.innerHTML=rows.concat(attend).join('')||'<tr><td colspan="4" class="empty">لا يوجد جدول أو تأكيد حضور مسجل.</td></tr>';
+}
+byId('scheduleDoctorClinic')?.addEventListener('change',loadSelectedDoctorSchedule);
+
 function openZoneModal(id){if(!currentAdmin){openAdminLogin();return}const z=id?serviceAreas.find(x=>x.id===id):null;byId('zoneModalTitle').textContent=z?'تعديل إعدادات المنطقة':'إضافة منطقة';byId('zoneId').value=z?.id||'';byId('zoneName').value=z?.name||'';byId('zoneCity').value=z?.city||'';byId('zoneRadius').value=z?.delivery_radius_km??'';byId('zoneMaxCouriers').value=z?.max_couriers??0;byId('zoneMaxPharmacyCouriers').value=z?.max_pharmacy_couriers??0;byId('zoneCourierModel').value=z?.courier_model||'platform_only';byId('zoneMinOrder').value=((z?.minimum_order_piasters||0)/100).toFixed(2);byId('zoneStart').value=(z?.operating_start||'09:00').slice(0,5);byId('zoneEnd').value=(z?.operating_end||'23:00').slice(0,5);byId('zoneLat').value=z?.center_latitude??'';byId('zoneLng').value=z?.center_longitude??'';byId('zoneActive').checked=!!z?.is_active;byId('zoneBooking').checked=z?z.booking_enabled!==false:true;byId('zoneDelivery').checked=z?z.delivery_enabled!==false:true;byId('zonePharmacy').checked=z?z.pharmacy_orders_enabled!==false:true;byId('zoneError').style.display='none';byId('zoneModal').classList.add('open')}
 function closeZoneModal(){byId('zoneModal').classList.remove('open')}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
