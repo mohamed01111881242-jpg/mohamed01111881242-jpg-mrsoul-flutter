@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>موعدك فارما | اختيار الطبيب</title>
+<style>
+:root{--navy:#123247;--teal:#087f83;--bg:#f4f7fa;--ink:#1d2c3a;--muted:#718096;--line:#e4ebf0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Tahoma,Arial}.top{background:var(--navy);color:white;padding:18px max(18px,calc((100% - 1050px)/2));font-size:20px;font-weight:bold}.top span{color:#8ce0d3}.wrap{max-width:1050px;margin:28px auto;padding:0 16px}.intro h1{font-size:25px;margin:0 0 8px}.intro p{color:var(--muted);margin:0 0 22px}.filters,.doctor{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}.filters{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;align-items:end}label{display:block;color:#536477;font-size:13px;margin-bottom:8px}select,input{width:100%;border:1px solid #d9e2e9;border-radius:9px;padding:12px;background:white;color:var(--ink);font:inherit}.hint{color:var(--muted);font-size:12px;line-height:1.8;margin-top:12px}.summary{display:flex;justify-content:space-between;align-items:center;margin:22px 2px 12px}.summary h2{font-size:18px;margin:0}.summary small{color:var(--muted)}.doctor{display:grid;grid-template-columns:68px 1fr auto;gap:15px;align-items:center}.avatar{width:64px;height:64px;border-radius:18px;background:#e4f3f2;color:var(--teal);display:grid;place-items:center;font-size:26px}.name{font-size:17px;font-weight:bold;margin-bottom:6px}.meta{font-size:13px;color:var(--muted);line-height:1.9}.hours{margin-top:7px;font-size:13px}.status{display:inline-block;padding:6px 10px;border-radius:30px;font-size:12px;margin-bottom:8px}.available{background:#e9f7ef;color:#218252}.busy{background:#fff3df;color:#98631b}.closed{background:#eef1f4;color:#657384}.next{font-size:12px;color:#4b5e70;margin:5px 0 9px}.book{background:var(--teal);color:white;border:0;border-radius:9px;padding:10px 15px;font:inherit;cursor:pointer}.book:disabled{background:#c5cdd4;cursor:not-allowed}.empty{background:#fff8e8;border-radius:12px;padding:14px;color:#775b2c;line-height:1.8}.foot{color:var(--muted);font-size:12px;line-height:1.8;margin:22px 4px}@media(max-width:650px){.filters{grid-template-columns:1fr}.doctor{grid-template-columns:52px 1fr}.avatar{width:50px;height:50px}.action{grid-column:2}.summary{align-items:start;gap:8px;flex-direction:column}}
+</style></head>
+<body><header class="top"><span>✚</span> موعدك فارما</header><main class="wrap">
+<div class="intro"><h1>اختار دكتورك واحجز في الوقت المناسب</h1><p>حدد التخصص واليوم والساعة، وشوف مواعيد الأطباء وساعات عمل كل عيادة بوضوح.</p></div>
+<section class="filters">
+<div><label for="specialty">التخصص</label><select id="specialty"><option>باطنة</option><option>أطفال</option><option>عظام</option><option>جلدية</option></select></div>
+<div><label for="day">اليوم</label><input id="day" type="date" value="2026-12-25"></div>
+<div><label for="time">الوقت المطلوب</label><input id="time" type="time" value="18:00"></div>
+</section>
+<div class="hint">الحالة بتتحدد من جدول الطبيب والحجوزات وتأكيد حضوره، مش من فتح العيادة فقط.</div>
+<div class="summary"><h2 id="resultTitle">الأطباء ومواعيدهم</h2><small id="resultCount">٣ أطباء في بيانات المعاينة</small></div>
+<div id="doctors"></div>
+<div class="foot">هذه شاشة توضيحية ببيانات وأوقات افتراضية. عند الربط الفعلي ستُقرأ ساعات العمل والاستثناءات والحجوزات وتأكيد حضور الطبيب من قاعدة البيانات. «مغلق حاليًا» لا يعني أن الطبيب غير متاح في كل الأيام، و«غير متاح في الوقت المطلوب» لا يمنع عرض أقرب موعد بديل.</div>
+</main>
+<script>
+const data=[
+{name:"د. أحمد محمود",spec:"باطنة",clinic:"مركز العبور الطبي",address:"الحي الأول - العبور",hours:"يوميًا من 4:00 م إلى 10:00 م",start:16,end:22,slots:["16:00","16:30","17:00","19:00","20:00","21:30"],booked:["18:00","18:30"],attendance:"confirmed",price:"٣٠٠ جنيه",rating:"٤٫٨"},
+{name:"د. سارة علي",spec:"باطنة",clinic:"عيادات الشفاء",address:"الحي الثاني - العبور",hours:"من 9:00 ص إلى 2:00 م",start:9,end:14,slots:["09:00","10:00","11:30","12:00","13:30"],booked:[],attendance:"confirmed",price:"٢٥٠ جنيه",rating:"٤٫٩"},
+{name:"د. محمود حسن",spec:"باطنة",clinic:"عيادة النور",address:"الحي الخامس - العبور",hours:"من 5:00 م إلى 9:00 م",start:17,end:21,slots:["17:00","17:30","18:30","19:30","20:30"],booked:[],attendance:"pending",price:"٢٢٠ جنيه",rating:"٤٫٦"},
+{name:"د. منى إبراهيم",spec:"أطفال",clinic:"مركز العبور الطبي",address:"الحي الأول - العبور",hours:"من 3:00 م إلى 8:00 م",start:15,end:20,slots:["15:00","16:00","17:00","18:00"],booked:["18:00"],attendance:"confirmed",price:"٢٨٠ جنيه",rating:"٤٫٧"},
+{name:"د. خالد سمير",spec:"عظام",clinic:"عيادات الشفاء",address:"الحي الثاني - العبور",hours:"من 6:00 م إلى 11:00 م",start:18,end:23,slots:["18:00","19:00","20:00","21:00"],booked:[],attendance:"absent",price:"٣٥٠ جنيه",rating:"٤٫٨"}
+];
+const $=id=>document.getElementById(id);
+function render(){
+ const spec=$("specialty").value, time=$("time").value, [h,m]=time.split(":").map(Number), mins=h*60+m;
+ const list=data.filter(d=>d.spec===spec);
+ $("resultTitle").textContent="أطباء "+spec+" ومواعيدهم";
+ $("resultCount").textContent=list.length+" أطباء في بيانات المعاينة";
+ $("doctors").innerHTML=list.map(d=>{
+  const inHours=mins>=d.start*60&&mins<d.end*60;
+  const booked=d.booked.includes(time);
+  let status,cls,detail,canBook=false;
+  if(d.attendance==="absent"){status="أبلغ عن الغياب";cls="closed";detail="الحجز متوقف لحين تحديث جدول الطبيب";}
+  else if(!inHours){status="مغلق في الوقت ده";cls="closed";detail="ساعات العمل: "+d.hours;}
+  else if(booked){status="غير متاح في الوقت ده";cls="busy";detail="الوقت المطلوب محجوز بالفعل.";}
+  else if(d.attendance==="pending"){status="بانتظار تأكيد الطبيب";cls="busy";detail="لن نؤكد الحجز قبل رد الطبيب على تأكيد الجاهزية.";}
+  else{status="متاح في الوقت ده";cls="available";detail="يمكن طلب الحجز في الوقت المحدد.";canBook=true;}
+  const next=d.slots.find(s=>s>time&&!d.booked.includes(s));
+  return '<article class="doctor"><div class="avatar">✚</div><div><div class="name">'+d.name+'</div><div class="meta">'+d.clinic+' · '+d.address+'<br>⭐ '+d.rating+' · كشف '+d.price+'</div><div class="hours">'+d.hours+'</div><div class="next">'+detail+(next?' · أقرب وقت بديل: '+next:'')+'</div></div><div class="action"><span class="status '+cls+'">'+status+'</span><br><button class="book" '+(canBook?'':'disabled')+' onclick="alert(\'طلب حجز تجريبي فقط — غير متصل بالنظام\')">'+(canBook?'اطلب الحجز':'غير قابل للحجز')+'</button></div></article>';
+ }).join("")||'<div class="empty">لا يوجد أطباء لهذا التخصص في بيانات المعاينة.</div>';
+}
+["specialty","day","time"].forEach(id=>$(id).addEventListener("change",render));render();
+</script></body></html>
