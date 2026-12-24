@@ -79,34 +79,7 @@
 <label class="field">خط الطول Longitude<input id="clinicLng" type="number" step="any" min="-180" max="180" placeholder="31.xxxxxx"></label><label class="field">هاتف العيادة<input id="clinicPhone" maxlength="30"></label>
 <label class="field">حالة العيادة<select id="clinicActive"><option value="true">نشطة</option><option value="false">غير نشطة</option></select></label></div>
 <div class="notice" id="clinicFormNotice">أدخل إحداثيات دقيقة من موقع العيادة حتى تظهر المسافة للمريض.</div><p><button class="btn" id="clinicSaveBtn" onclick="saveClinicRecord()">حفظ بيانات العيادة</button></p></div></section>
-<div class="panel" style="margin-top:16px"><div class="panel-head"><h2>تسجيل الأطباء وربطهم بالعيادات</h2><button class="small-btn" onclick="loadDoctorAdminData()">تحديث البيانات</button></div>
-<div class="notice">دعوة الطبيب تُرسل إلى بريده الإلكتروني، ويبدأ الحساب غير مفعل. فعّل الحساب بعد التحقق من بياناته، ثم اربطه بعيادة وجدول عمل. لا تظهر المواعيد للمريض إلا بعد تأكيد الطبيب حضوره.</div>
-<div class="calc-grid">
-<label class="field">اسم الطبيب<input id="newDoctorName" maxlength="120" placeholder="الاسم بالكامل"></label>
-<label class="field">البريد الإلكتروني<input id="newDoctorEmail" type="email" placeholder="doctor@example.com"></label>
-<label class="field">رقم الهاتف<input id="newDoctorPhone" maxlength="25"></label>
-<label class="field">منطقة الطبيب<input id="newDoctorArea" value="العبور" maxlength="100"></label>
-<label class="field" style="grid-column:1/-1">التخصصات (يمكن اختيار أكثر من تخصص)<select id="newDoctorSpecialties" multiple size="5" style="min-height:115px"></select></label>
-</div><div class="actions"><button class="btn" id="createDoctorBtn" onclick="createDoctorInvite()">إرسال دعوة الطبيب</button><span id="doctorInviteMsg" class="muted"></span></div>
-<div class="table-wrap"><table><thead><tr><th>الطبيب</th><th>الهاتف</th><th>التخصص</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="doctorAdminRows"><tr><td colspan="5" class="empty">سجّل دخول المدير لعرض الأطباء.</td></tr></tbody></table></div>
-</div>
-<div class="panel" style="margin-top:16px"><div class="panel-head"><h2>ربط الطبيب بالعيادة وتحديد سعر الكشف</h2></div><div class="calc-grid">
-<label class="field">الطبيب<select id="linkDoctorSelect"></select></label><label class="field">العيادة<select id="linkClinicSelect"></select></label>
-<label class="field">سعر الكشف (جنيه)<input id="linkConsultationPrice" type="number" min="0" step=".01" value="150"></label>
-<label class="field">تفعيل الربط<select id="linkActive"><option value="false">غير مفعل حتى مراجعة الحساب</option><option value="true">مفعل</option></select></label>
-</div><div class="actions"><button class="btn" onclick="saveDoctorClinicLink()">حفظ ربط الطبيب بالعيادة</button></div><div id="doctorClinicMsg" class="muted"></div>
-<div class="table-wrap"><table><thead><tr><th>الطبيب</th><th>العيادة</th><th>سعر الكشف</th><th>الحالة</th></tr></thead><tbody id="doctorClinicRows"><tr><td colspan="4" class="empty">لا توجد روابط بعد.</td></tr></tbody></table></div>
-</div>
-<div class="panel" style="margin-top:16px"><div class="panel-head"><h2>جداول المواعيد والاستثناءات</h2></div><div class="calc-grid">
-<label class="field">الطبيب والعيادة<select id="scheduleDoctorClinic"></select></label>
-<label class="field">اليوم<select id="scheduleDay"><option value="0">الأحد</option><option value="1">الإثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></label>
-<label class="field">من الساعة<input id="scheduleOpen" type="time" value="10:00"></label><label class="field">إلى الساعة<input id="scheduleClose" type="time" value="18:00"></label>
-<label class="field">مدة الكشف بالدقائق<input id="scheduleSlot" type="number" min="5" max="240" step="5" value="30"></label>
-</div><div class="actions"><button class="btn" onclick="saveDoctorWeeklySchedule()">حفظ جدول اليوم</button></div><div id="scheduleMsg" class="muted"></div>
-<hr style="border:0;border-top:1px solid #e5e7eb;margin:18px 0">
-<h3>استثناء ليوم محدد</h3><div class="calc-grid"><label class="field">تاريخ الاستثناء<input id="exceptionDate" type="date"></label><label class="field">نوع الاستثناء<select id="exceptionType"><option value="closed">إغلاق اليوم</option><option value="modified">تعديل ساعات اليوم</option></select></label><label class="field">من الساعة (للتعديل)<input id="exceptionOpen" type="time"></label><label class="field">إلى الساعة (للتعديل)<input id="exceptionClose" type="time"></label><label class="field">ملاحظة<input id="exceptionNote" maxlength="180"></label></div><div class="actions"><button class="btn secondary" onclick="saveDoctorScheduleException()">حفظ الاستثناء</button></div><div id="exceptionMsg" class="muted"></div>
-<div class="table-wrap"><table><thead><tr><th>اليوم</th><th>الساعات</th><th>مدة الكشف</th><th>الحالة</th></tr></thead><tbody id="doctorScheduleRows"><tr><td colspan="4" class="empty">اختر طبيبًا وعيادة لعرض الجدول.</td></tr></tbody></table></div>
-</div><section class="section" id="pharmacies"><div class="heading"><div><h1>الصيدليات</h1><p>مراجعة بيانات الصيدليات وتفعيلها.</p></div><button class="btn" onclick="alert('نموذج إضافة صيدلية تجريبي.')">＋ إضافة صيدلية</button></div><div class="panel"><div class="empty">إدارة التراخيص، نطاق التوصيل، ساعات العمل وحالة التحقق.</div></div></section>
+<section class="section" id="pharmacies"><div class="heading"><div><h1>الصيدليات</h1><p>مراجعة بيانات الصيدليات وتفعيلها.</p></div><button class="btn" onclick="alert('نموذج إضافة صيدلية تجريبي.')">＋ إضافة صيدلية</button></div><div class="panel"><div class="empty">إدارة التراخيص، نطاق التوصيل، ساعات العمل وحالة التحقق.</div></div></section>
 <section class="section" id="prescriptions"><div class="heading"><div><h1>الروشتات</h1><p>متابعة الوصفات الطبية وتقسيم الأصناف على الصيدليات.</p></div></div><div class="panel"><div class="empty">ستظهر الروشتات بعد ربط حساب الطبيب والمريض ومسار موافقة المريض على عروض الصيدليات.</div></div></section>
 <section class="section" id="orders"><div class="heading"><div><h1>طلبات التوصيل</h1><p>متابعة المندوبين ومحطات الاستلام والتسليم.</p></div></div><div class="panel"><div class="empty">لوحة متابعة الطلبات والمسافات والفوترة حسب مسافة الخريطة، مع GPS للمراجعة فقط.</div></div></section>
 <section class="section" id="diagnostics"><div class="heading"><div><h1>التحاليل والأشعة</h1><p>إدارة مراكز التشخيص والطلبات والنتائج.</p></div></div><div class="panel"><div class="empty">ستظهر طلبات التحاليل والأشعة وملفات النتائج بعد ربط حسابات المراكز.</div></div></section>
