@@ -30,3 +30,11 @@ This document distinguishes database objects from user-facing, tested workflows.
 - No real payment collection, automatic deductions or transfers.
 - Use synthetic test data only until legal, clinical, privacy and operational reviews are complete.
 - Existing production deployments and Supabase configuration must be preserved.
+
+## Patient doctor-availability selection prototype
+
+- Added `prototype/patient/availability.html`, a standalone patient-facing demonstration for specialty, date and requested-time selection.
+- The demo distinguishes: available at requested time, outside the doctor's working hours, requested slot already booked, doctor attendance not yet confirmed, and doctor-reported absence.
+- It displays clinic address, working hours, consultation price, rating and a next alternative slot when sample data provides one.
+- This is synthetic front-end data only. It is not connected to Supabase and does not create a real booking.
+- Production availability must be calculated server-side from doctor weekly schedules, date-specific exceptions/holidays, appointment slot capacity and active bookings, plus the doctor's attendance confirmation for that session. A clinic being open must not imply every doctor is available.
