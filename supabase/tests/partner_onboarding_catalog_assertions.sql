@@ -105,5 +105,36 @@ begin
     raise exception 'Missing normalized pharmacy-license uniqueness index';
   end if;
 
+
+  -- Delivery configuration must not be readable by ordinary authenticated users.
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public'
+      and tablename='delivery_settings'
+      and policyname='delivery_settings_read_authenticated'
+  ) then
+    raise exception 'Broad authenticated read policy remains on delivery_settings';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public'
+      and tablename='delivery_settings'
+      and policyname='delivery_settings_admin_only'
+      and cmd='ALL'
+      and qual like '%is_active_admin%'
+  ) then
+    raise exception 'Missing active-admin-only delivery settings policy';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public'
+      and tablename='delivery_settings'
+      and policyname='delivery_settings_admin_update'
+  ) then
+    raise exception 'Redundant overlapping delivery settings UPDATE policy remains';
+  end if;
+
   raise notice 'PASS: partner onboarding catalog assertions';
 end $$;
