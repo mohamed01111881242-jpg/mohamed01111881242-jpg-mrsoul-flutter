@@ -38,7 +38,7 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 ### Pharmacy
 - Create inactive profile and a `pharmacies` row with submitted organization name, facility address, area, phone, and license number.
 - `is_verified=false`, `is_active=false`, `delivery_available=false` until human verification and operational setup.
-- Enforce unique normalized license number at the database layer before enabling production provisioning.
+- [x] Enforce unique normalized license number at the database layer. Migration `20261225210000_partner_facility_verification.sql` adds `pharmacies_license_normalized_uidx`; the disposable PostgreSQL CI confirms case/whitespace-normalized duplicates are rejected.
 
 ### Courier
 - Create inactive profile with explicit `courier_kind`.
@@ -55,9 +55,11 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 - Add an explicit `approved` state or a separate approval record; current state constraint does not support approval.
 - [x] Add admin-only courier type and verified-pharmacy affiliation selection.
 - The applicant form now collects diagnostic facility type and facility license number; admin preflight validates both, while original document verification remains manual.
-- [ ] Add a database-level unique normalized pharmacy license constraint after a duplicate-data audit.
+- [x] Add a database-level unique normalized pharmacy license constraint. CI applies the migration and verifies normalized duplicate rejection. Before production, still run a read-only duplicate audit against live pharmacy data before applying the migration.
 - Confirm whether organization owners can own clinics and diagnostic centers simultaneously and whether one profile may own multiple facilities.
-- Run the migration and RPC against an isolated disposable database, including rollback and concurrency tests, before production.
+- [x] Run the five partner migrations against isolated PostgreSQL 16 in CI and verify catalog assertions, application submission, admin review/approval, audit trigger, service-role provisioned transition, RLS isolation, courier assignment immutability, and normalized license uniqueness (run `51802819297`).
+- [ ] Implement a dedicated atomic provisioner RPC + Edge Function with row locking, idempotency, rollback, and one role-specific transaction; then add concurrent same-key/different-key tests.
+- [ ] Confirm organization ownership rules for clinics and diagnostic centers before enabling multi-facility provisioning.
 
 ## Acceptance tests
 
@@ -97,4 +99,5 @@ The read-only preflight and admin button are branch-only. They are not deployed.
 - Preflight requires approved status and validates all available role-specific fields.
 - Approved courier affiliation is immutable; platform/pharmacy courier requirements are enforced only when approving, so an application can enter review before final assignment.
 - Admin/applicant page inline JavaScript syntax checks pass.
-- These changes remain un-deployed and un-applied; isolated database tests and Deno function checks remain mandatory.
+- The five migrations have passed disposable PostgreSQL 16 integration tests in CI. A defensive null-result guard was added to the read-only preflight. Deno type-check has now been added to the CI workflow and is pending its next run. These changes remain un-deployed and un-applied.
+- Next implementation gate: atomic provisioner RPC/Edge Function with row locks, idempotency, rollback, and role-specific record creation. Do not reuse the invite-based account-creation functions because applicants already own Auth identities.
