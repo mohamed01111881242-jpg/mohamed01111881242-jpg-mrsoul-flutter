@@ -57,11 +57,11 @@ Deno.serve(async (req: Request) => {
     const { data: existingProfile, error: profileError } = await db.from("profiles")
       .select("id,user_id,role,is_active,full_name,area").eq("user_id", app.user_id).maybeSingle();
     if (profileError) return json(503, { error: "تعذر فحص ملف المستخدم الحالي." });
-    const roleCompatible = !existingProfile || existingProfile.role === app.requested_role;
-    add("profile_conflict", "تعارض نوع الحساب", roleCompatible,
-      !existingProfile ? "لا يوجد ملف مستخدم بعد." :
-      existingProfile.role === app.requested_role ? "يوجد ملف بنفس الدور؛ يلزم فحص الربط قبل أي تغيير." :
+    const noExistingProfile = !existingProfile;
+    add("profile_conflict", "عدم وجود ملف مستخدم سابق", noExistingProfile,
+      noExistingProfile ? "لا يوجد ملف مستخدم بعد." :
       existingProfile.role === "patient" ? "الحساب الحالي مريض. يمنع تحويله تلقائياً أو المساس بسجل المريض." :
+      existingProfile.role === app.requested_role ? "يوجد ملف بنفس الدور بالفعل؛ يلزم فحصه يدويًا ومنع إنشاء ملف مكرر." :
       "يوجد ملف بدور مختلف؛ يلزم حل التعارض يدويًا.");
 
     if (app.requested_role === "doctor") {
@@ -98,6 +98,17 @@ Deno.serve(async (req: Request) => {
     }
 
     const blockers = checks.filter(x => !x.ok);
+    const { error: auditError } = await db.from("partner_provisioning_events").insert({
+      application_id: app.id,
+      applicant_user_id: app.user_id,
+      actor_admin_profile_id: actor.id,
+      action: "preflight",
+      outcome: blockers.length ? "blocked" : "succeeded",
+      idempotency_key: "preflight:" + app.id + ":" + crypto.randomUUID(),
+      details: { check_codes: checks.map(x => ({ code: x.code, ok: x.ok })) },
+    });
+    if (auditError) return json(503, { error: "تعذر تسجيل الفحص في سجل التدقيق؛ لم يتم تنفيذ أي إنشاء." });
+
     return json(200, {
       application_id: app.id,
       requested_role: app.requested_role,
