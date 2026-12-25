@@ -51,7 +51,7 @@ check("provisioning migration adds diagnostic license uniqueness", /diagnostic_c
 check("provisioner locks approved application", /for update/i.test(sql[5]) && /status <> 'approved'/i.test(sql[5]));
 check("provisioner blocks existing profile conversion", sql[5].includes("if exists(select 1 from public.profiles where user_id = app.user_id)"));
 check("provisioner writes success audit and final state", /partner_provisioning_events/i.test(sql[5]) && /status='provisioned'/i.test(sql[5]));
-check("provisioner RPC is service-role only", /grant execute on function public\\.provision_approved_partner[\\s\\S]*to service_role/i.test(sql[5]));
+check("provisioner RPC is service-role only", sql[5].includes("grant execute on function public.provision_approved_partner(uuid,uuid,text) to service_role;"));
 check("Edge Function validates active admin", /role !== "admin"/i.test(provisioner) && /is_active !== true/i.test(provisioner));
 check("Edge Function does not create or invite Auth identity", !/inviteUserByEmail|auth\\.admin\\.createUser/i.test(provisioner));
 check("admin UI requires confirmation and preflight before provisioning", /window\\.confirm/i.test(adminUi) && /admin-preflight-partner-application/i.test(adminUi) && /admin-provision-approved-partner/i.test(adminUi));
