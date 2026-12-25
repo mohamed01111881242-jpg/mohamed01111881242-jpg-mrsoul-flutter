@@ -8,7 +8,27 @@ const sb=window.supabase.createClient("https://fsyfuscyctoblubatcxe.supabase.co"
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function doctorLogin(e){e.preventDefault();$("loginBtn").disabled=true;$("loginError").textContent="";try{const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;const {data:p,error:pe}=await sb.from("profiles").select("id,full_name,role,is_active").eq("user_id",data.user.id).maybeSingle();if(pe)throw pe;if(!p||p.role!=="doctor"||!p.is_active){await sb.auth.signOut();throw Error("الحساب ليس حساب طبيب نشطًا.")}doctorProfile=p;$("doctorName").textContent="مرحبًا د. "+p.full_name;$("loginPanel").style.display="none";$("appPanel").style.display="block";await loadAppointments();await loadAttendancePanel()}catch(x){$("loginError").textContent=x.message||"تعذر تسجيل الدخول"}finally{$("loginBtn").disabled=false}}
-async function loadAppointments(){const box=$("appointments");box.innerHTML='<div class="empty">جارٍ تحميل المواعيد…</div>';const {data,error}=await sb.from("appointments").select("id,starts_at,status,price_piasters,clinics(name,address,area,latitude,longitude,building_number,floor_number,unit_number,landmark)").eq("doctor_id",doctorProfile.id).order("starts_at",{ascending:true});if(error){box.innerHTML='<div class="empty">تعذر تحميل المواعيد: '+esc(error.message)+'</div>';return}if(!data?.length){box.innerHTML='<div class="empty">لا توجد مواعيد مسجلة حاليًا.</div>';return}box.innerHTML=data.map(a=>{const c=a.clinics||{},date=new Date(a.starts_at).toLocaleString("ar-EG",{dateStyle:"full",timeStyle:"short"}),dest=c.latitude!=null&&c.longitude!=null?c.latitude+","+c.longitude:[c.address,c.area,c.name].filter(Boolean).join(" "),mapUrl='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest)+'&travelmode=driving';return '<article class="appointment"><h2>موعد '+date+'</h2><div class="meta">حالة الحجز: '+esc(a.status)+' · سعر الكشف: '+(Number(a.price_piasters)/100).toFixed(2)+' جنيه<br>العيادة: '+esc(c.name||"غير محددة")+' — '+esc(c.address||"")+' '+esc(c.area||"")+'<br>'+(c.building_number?"مبنى "+esc(c.building_number)+" · ":"")+(c.floor_number?"الدور "+esc(c.floor_number)+" · ":"")+(c.unit_number?"وحدة "+esc(c.unit_number)+" · ":"")+esc(c.landmark||"")+'</div><a class="map" target="_blank" rel="noopener" href="'+esc(mapUrl)+'">فتح موقع العيادة ↗</a></article>'}).join("")}
+async function loadAppointments(){
+ const box=$("appointments");box.innerHTML='<div class="empty">جارٍ تحميل المواعيد…</div>';
+ const {data,error}=await sb.from("appointments").select("id,starts_at,status,price_piasters,clinics(name,address,area,latitude,longitude,building_number,floor_number,unit_number,landmark)").eq("doctor_id",doctorProfile.id).order("starts_at",{ascending:true});
+ if(error){box.innerHTML='<div class="empty">تعذر تحميل المواعيد: '+esc(error.message)+'</div>';return}
+ if(!data?.length){box.innerHTML='<div class="empty">لا توجد مواعيد مسجلة حاليًا.</div>';return}
+ const statusLabels={pending:"بانتظار ردك",confirmed:"تم تأكيد الموعد",cancelled:"ملغي",completed:"مكتمل"};
+ box.innerHTML=data.map(a=>{
+  const c=a.clinics||{},date=new Date(a.starts_at).toLocaleString("ar-EG",{dateStyle:"full",timeStyle:"short"}),dest=c.latitude!=null&&c.longitude!=null?c.latitude+","+c.longitude:[c.address,c.area,c.name].filter(Boolean).join(" "),mapUrl="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dest)+"&travelmode=driving";
+  const actions=a.status==="pending"?'<div class="actions"><button class="btn" onclick="respondToAppointment(\''+a.id+'\',\'confirm\')">قبول الحجز</button><button class="btn secondary" onclick="respondToAppointment(\''+a.id+'\',\'decline\')">الاعتذار عن الحجز</button></div>':"";
+  return '<article class="appointment"><h2>موعد '+date+'</h2><div class="meta">حالة الحجز: '+esc(statusLabels[a.status]||a.status)+' · سعر الكشف: '+(Number(a.price_piasters)/100).toFixed(2)+' جنيه<br>العيادة: '+esc(c.name||"غير محددة")+' — '+esc(c.address||"")+' '+esc(c.area||"")+'<br>'+(c.building_number?"مبنى "+esc(c.building_number)+" · ":"")+(c.floor_number?"الدور "+esc(c.floor_number)+" · ":"")+(c.unit_number?"وحدة "+esc(c.unit_number)+" · ":"")+esc(c.landmark||"")+'</div><a class="map" target="_blank" rel="noopener" href="'+esc(mapUrl)+'">فتح موقع العيادة ↗</a>'+actions+'</article>';
+ }).join("");
+}
+async function respondToAppointment(id,action){
+ const label=action==="confirm"?"قبول الحجز":"الاعتذار عن الحجز";
+ if(!["confirm","decline"].includes(action)||!confirm("هل تريد "+label+"؟"))return;
+ const {data,error}=await sb.rpc("doctor_respond_to_appointment",{p_appointment_id:id,p_action:action});
+ if(error){alert("تعذر تحديث الحجز: "+error.message);return}
+ const status=data?.[0]?.appointment_status;
+ alert(status==="confirmed"?"تم تأكيد الحجز وإبلاغ المريض.":"تم الاعتذار عن الحجز وإبلاغ المريض.");
+ await loadAppointments();
+}
 function cairoToday(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v={};parts.forEach(p=>v[p.type]=p.value);return v.year+'-'+v.month+'-'+v.day}
 async function loadAttendancePanel(){
  const box=$('attendancePanel');if(!box||!doctorProfile)return;box.innerHTML='<div class="empty">جارٍ تحميل العيادات…</div>';
