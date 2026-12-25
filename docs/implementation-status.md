@@ -145,3 +145,5 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Added an admin financial page linked from the dispatch screen. An admin can record a cash collection against the courier's platform debt with an optional receipt reference.
 - The page displays courier share due separately; it does not initiate payouts or bank transfers. A payout/reconciliation workflow still needs an explicit business rule and approval.
 - The financial migration and UI are branch-only and have not been applied/deployed or tested with a real admin/courier account.
+
+- Added a shortcut to the courier financial review page from the main admin dashboard.
