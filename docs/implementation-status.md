@@ -202,3 +202,18 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - The current route Edge Function sends courier-start, pharmacy-stop, and patient-destination coordinates to the public OSRM demo service. It is prototype-only; do not process real patient locations until an approved routing provider and privacy/consent approach are selected.
 - Safe release order: complete isolated migration and role tests; coordinate database migration with the matching frontend release; deploy the route function only after routing/privacy approval; then run synthetic end-to-end tests for patient, doctor, pharmacies, admin, and courier.
 - No database migrations, Edge Function deployments, Vercel deployments, or pull-request merges were performed during this review.
+
+
+## Production rollout update (2026-12-25)
+
+- PR #2 was marked ready and squash-merged into `mawedak-pharma-foundation` at commit `b98cad43aec5454b4f40534cfa2fb724b9a08c34`.
+- Vercel production deployment `dpl_3F7DtbuB8CBc8CTdzTVHsLKFApTT` completed with state `READY` from that commit. Existing SSO protection remains enabled and unchanged.
+- All eight workflow migrations were applied successfully to Supabase project `fsyfuscyctoblubatcxe`. Supabase recorded these migration history versions in execution order: `20261225021046`, `20261225021048`, `20261225021050`, `20261225021052`, `20261225021055`, `20261225021057`, `20261225021058`, `20261225021101`.
+- A follow-up migration `revoke_delivery_guard_execute` was applied at history version `20261225021136` to revoke direct API execution of the pharmacy-preparation trigger function after the Security Advisor flagged it.
+- SQL authorization regression scripts for doctor prescriptions, pharmacy quotes, courier dispatch, and doctor reviews were executed in rollback transactions using a synthetic authenticated identity. They passed the expected denial and privilege checks; no synthetic business records were retained.
+- Post-migration grants were verified: anonymous users cannot execute the protected RPCs; authenticated users cannot call the legacy appointment or browser-supplied courier-distance RPCs; the server-only route RPC is not executable by authenticated users.
+- The Security Advisor now reports no anonymous-callable SECURITY DEFINER warning for the new trigger. Remaining warnings include leaked-password protection disabled, 28 authenticated-callable SECURITY DEFINER functions (each workflow RPC performs role/ownership checks), and multiple permissive RLS policies flagged as performance warnings.
+- The `courier-start-delivery` Edge Function remains intentionally undeployed because it sends courier, pharmacy, and patient coordinates to the public OSRM demo endpoint. Do not use that endpoint with real patient locations.
+- No multi-account end-to-end test has been completed. No real patient, doctor, pharmacy, or courier accounts or records were created.
+- GitHub Actions returned no workflow runs or commit statuses for the PR head SHA during this rollout; the PR description's prior CI statement was not independently reproduced.
+- The Supabase migration API assigned execution-time version identifiers. The repository's original SQL filenames still use their authored timestamps; reconcile those filenames with the recorded remote history before using `supabase db push` or another CLI migration workflow.
