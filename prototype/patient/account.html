@@ -36,4 +36,4 @@ async function loadAppointmentHistory(){const box=$("appointmentHistory");if(!bo
 async function submitReview(button){const card=button.closest("[data-appointment]");button.disabled=true;try{const {error}=await sb.rpc("patient_submit_doctor_review",{p_appointment_id:card.dataset.appointment,p_rating:Number(card.querySelector("[data-rating]").value),p_review:card.querySelector("[data-review]").value.trim()||null});if(error)throw error;alert("شكرًا لك، تم تسجيل تقييمك.");await loadAppointmentHistory();}catch(e){card.querySelector("[data-error]").textContent=e.message||"تعذر إرسال التقييم.";}finally{button.disabled=false;}}
 async function logout(){await sb.auth.signOut();profile=null;$("records").hidden=true;$("login").hidden=false;}
 $("loginForm").addEventListener("submit",login);init().catch(e=>{$("loginError").textContent=e.message||"تعذر فتح الملف الطبي"});
-</script></body></html>
+</script><script src="/prototype/shared/media-notifications.js" defer></script></body></html>
