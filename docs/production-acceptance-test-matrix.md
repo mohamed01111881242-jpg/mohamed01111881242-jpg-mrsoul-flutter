@@ -55,6 +55,8 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Notification broadcast target counts match eligible active users; in-app delivery and read states work.
 
 ## Partner onboarding migration regression
+
+CI evidence (2026-12-25): GitHub Actions run [51802819297](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51802819297) passed on disposable PostgreSQL 16. It applied the five branch migrations, ran the catalog assertions, and passed the behavioral checks below for applicant/admin/service-role transitions, audit RLS, immutable courier assignment, and normalized license uniqueness. This harness is intentionally not a full Supabase Auth or Edge Runtime emulator; retain the remaining staging/live acceptance tests below.
 - [ ] Apply all partner migrations in timestamp order to a disposable PostgreSQL/Supabase database, never directly to production as a test.
 - [ ] Run `supabase/tests/partner_onboarding_catalog_assertions.sql`; it must pass and remains read-only.
 - [ ] Verify the pending -> reviewing -> approved/rejected state transitions with an active synthetic admin.
