@@ -20,11 +20,19 @@ Environment: production Supabase project `fsyfuscyctoblubatcxe`; GitHub branches
 ## Partner onboarding — current verified state
 
 - PR #15 contains the application schema, admin review flow, explicit approval, courier assignment rules, facility identity fields, audit trigger, and a preflight-only Edge Function. It remains a branch/PR change, not production schema.
-- PR #16 now includes a read-only catalog assertion script at `supabase/tests/partner_onboarding_catalog_assertions.sql`. It must run only after migrations are applied to a disposable/staging database.
+- PR #16 now includes a read-only catalog assertion script and a disposable PostgreSQL 16 CI integration job. Successful run #14 (`51802819297`) applied all five partner migrations in order, passed catalog assertions, and exercised applicant submission, active-admin review/approval, transactional audit, service-role provisioning, applicant escalation rejection, approved courier assignment immutability, non-admin audit isolation, and normalized pharmacy-license uniqueness. The CI database is ephemeral and destroyed after the job; it is not the hosted Supabase project.
 - Production has zero pharmacy rows at the time of this audit; normalized pharmacy-license duplicate audit therefore has no live sample to evaluate. Do not infer that a future dataset is duplicate-free.
 - Existing live schema has `profiles`, `pharmacies`, `doctor_specialties`, `medical_specialties`, and `pharmacy_couriers`; it does not have a standalone `doctors` or `couriers` table. Role provisioning must use the actual profile and role-specific table design, not guessed table names.
 - The live courier profile trigger enforces service-area delivery enablement, courier model, area capacity, and pharmacy-courier linkage. Any future provisioner must satisfy these invariants and create the pharmacy_couriers relationship before activating a pharmacy courier.
 - The current preflight function is preflight-only. It does not create Auth users, profiles, pharmacies, doctor specialty links, or invitations. No provisioner is ready for deployment.
+
+## Partner migration CI evidence (2026-12-25)
+
+- GitHub Actions run #14 is green: [workflow run 51802819297](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51802819297).
+- Both static migration/preflight checks and the PostgreSQL integration job passed.
+- The PostgreSQL job uses a disposable PostgreSQL 16 service plus a minimal Supabase-compatible test harness (`auth.uid`, `auth.jwt`, `auth.role`, roles, profiles, pharmacies, and active-admin helper). It validates real PostgreSQL migration syntax, constraints, RLS policies, triggers, grants, and selected role transitions, but it is not a full Supabase Auth/Edge Runtime replica.
+- No hosted Supabase schema/data/Auth settings were changed. No migrations were applied to production; no Supabase branch was created or billed.
+- Remaining coverage: full Supabase-managed Auth/JWT behavior, Edge Function Deno typecheck/runtime, all role-specific provisioning paths, concurrent/idempotent provisioner behavior, and the complete app journey remain unverified.
 
 ## Release blockers (P0)
 
@@ -60,4 +68,4 @@ A release is GO only when every P0 gate has evidence, no critical security issue
 - PR #13 modern patient UI: previously open, not merged; re-check before release.
 - PR #14 password recovery: draft; live Auth journey untested.
 - PR #15 partner onboarding: draft; migration absent from production.
-- PR #16 readiness audit: documentation and catalog assertion script only; no live schema changes.
+- PR #16 readiness audit: documentation, static guard, disposable PostgreSQL integration tests and catalog assertions; no live schema changes.
