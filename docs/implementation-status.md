@@ -61,3 +61,22 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - No real payment collection, automatic deductions, or transfers are established.
 - Map billing distance and GPS audit settings exist in the database, but a complete production delivery workflow has not been verified.
 - Preserve existing production deployments and Supabase configuration. Never expose service-role secrets in browser code.
+
+
+## Progress in `feature/doctor-prescription-followup` (2026-12-25)
+
+- Added `doctor_issue_prescription`, a SECURITY DEFINER RPC with an empty search path. It verifies the signed-in active doctor owns the appointment, requires a confirmed/completed appointment, validates the follow-up date and medicine list, and writes the prescription and its items atomically.
+- Revoked direct INSERT/UPDATE/DELETE/TRUNCATE on `prescriptions` and `prescription_items` from client roles; reads remain governed by the existing RLS policies.
+- Added a doctor-side prescription/follow-up form and a patient medical-history page linked from the booking session.
+- The migration was syntax/permission checked inside a transaction against the current project and rolled back. The check confirmed authenticated users cannot directly insert prescriptions/items, while the RPC is executable; a caller without an active doctor profile was rejected.
+- **The migration has not been applied to the live database.** The branch has not been merged or deployed. No real patient/doctor end-to-end test has been performed.
+
+## Remaining product work
+
+- Pharmacy workflow is not complete: pharmacy onboarding/verification, per-pharmacy quote entry, missing-item forwarding, patient split approval, and order preparation/acceptance need authenticated server-side workflows and role-specific screens.
+- Delivery workflow is not complete: dispatch, multi-pharmacy pickup sequence, map-distance billing snapshot, GPS audit, cash collection, proof of delivery, failure/retry, and courier settlement need server-side transitions and tests.
+- Patient prescription history UI is present on the feature branch but depends on the un-applied prescription migration. Medication delivery request is not yet enabled.
+- Patient case-difficulty capture, live doctor ratings/reviews, appointment history, and real notification delivery remain incomplete.
+- Doctor attendance currently has a basic confirmation screen; reminders/escalation and patient rebooking flow are not fully implemented.
+- Support, diagnostics, admin management, storage permissions, and all exposed tables still require role-by-role security and end-to-end verification.
+- Clinical, privacy, legal, and operational review is required before real patient or pharmacy data is used.
