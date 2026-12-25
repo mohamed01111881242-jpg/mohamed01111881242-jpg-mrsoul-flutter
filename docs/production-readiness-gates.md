@@ -183,3 +183,15 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 - [ ] Run Android/desktop UI acceptance and preserve sanitized evidence.
 
 **Important:** the runbook is prepared, not executed. Passing partner-onboarding CI does not prove the complete patient-to-courier journey and does not authorize production launch. No production account, patient data, migration, deployment, secret, SSO setting, or paid resource was changed for this preparation.
+
+
+## Migration source-of-truth blocker — 2026-12-25
+
+- [ ] Recover/review the 25 hosted schema migrations missing from the repository or create one reviewed, data-free baseline.
+- [ ] Reconcile 12 source migration filenames with the versions recorded in hosted migration history.
+- [ ] Resolve the duplicate `20261225190000` migration version in the repository.
+- [ ] Prove a clean local Supabase stack can replay the full schema before running role-based end-to-end tests.
+
+See [production migration history reconciliation](production-migration-history-reconciliation.md) for the read-only inventory and safe recovery sequence.
+
+**Release status:** full Supabase E2E remains BLOCKED until the source migration chain can reconstruct the application schema from an empty local environment. Do not use production as a test environment.
