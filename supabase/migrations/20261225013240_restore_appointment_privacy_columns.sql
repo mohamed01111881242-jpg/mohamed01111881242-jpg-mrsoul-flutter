@@ -2,6 +2,8 @@
 -- absent from the historical migration statements. These fields are deliberately
 -- not granted to authenticated users; patient-facing writes use validated RPCs.
 alter table public.appointments
+  add column if not exists follow_up_at timestamptz,
+  add column if not exists follow_up_note text,
   add column if not exists patient_address_snapshot jsonb,
   add column if not exists patient_address_shared boolean not null default false,
   add column if not exists patient_location_latitude numeric,
