@@ -85,6 +85,8 @@ create index if not exists delivery_gps_samples_job_time_idx on public.delivery_
 alter table public.delivery_gps_samples enable row level security;
 revoke all on public.delivery_gps_samples from public,anon,authenticated;
 
+drop function if exists public.courier_record_gps_sample(uuid,numeric,numeric);
+
 create or replace function public.courier_record_gps_sample(
   p_delivery_job_id uuid,p_latitude numeric,p_longitude numeric
 )
