@@ -172,3 +172,13 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - The doctor page can mark an eligible confirmed appointment complete before issuing a prescription.
 - The admin review page can hide or restore a review; public doctor listing calculates average rating and count from visible reviews.
 - These functions and UI are in the feature branch only. The migration has not been applied to the live database and the patient/doctor review cycle has not been tested with real role accounts.
+
+
+## Final courier hardening additions
+
+- Added a pharmacy preparation confirmation step after patient split approval. Admin dispatch now lists only orders for which every accepted pharmacy has confirmed preparation, and the pickup RPC independently enforces that confirmation.
+- Moved route calculation out of the browser into the `courier-start-delivery` Edge Function. It validates the signed-in courier, reads the assigned job and stop coordinates server-side, obtains the OSRM driving route, and invokes a service-role-only database function. The service-role key is not sent to the browser; authenticated clients cannot call the server-only route RPC or submit their own billing distance.
+- GPS audit samples are stored in a private table and the final delivery RPC calculates the GPS distance from those samples. Direct client reads/writes to the sample table are revoked.
+- Final delivery now requires a proof image uploaded by the assigned courier into their own folder in the private storage bucket. The database verifies the path and file owner before marking the job delivered.
+- Added an admin courier financial summary page separating platform debt from courier delivery-share totals, plus the existing debt collection action.
+- These are still branch-only changes. The Edge Function has not been deployed, migrations have not been applied, and no production route, GPS trail, proof upload, cash collection, or pharmacy preparation has been exercised end to end.
