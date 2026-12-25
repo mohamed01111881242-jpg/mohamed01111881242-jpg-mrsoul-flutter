@@ -147,3 +147,19 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - The financial migration and UI are branch-only and have not been applied/deployed or tested with a real admin/courier account.
 
 - Added a shortcut to the courier financial review page from the main admin dashboard.
+
+
+## Appointment difficulty and doctor reviews progress (2026-12-25)
+
+- Added patient case-difficulty selection (simple/moderate/difficult) to the booking flow and a restricted database column; the doctor sees the selected level on the appointment.
+- Added a doctor completion action. Issuing a prescription also marks the appointment completed, and the server prevents a prescription from being issued before the appointment time.
+- Added one review per completed appointment, with a 1–5 rating and optional text. Patient-side appointment history supports review submission; the doctor directory shows average rating and count.
+- Added admin review moderation (hide/show) without deleting the underlying review. Public client reads expose only review fields, not the reviewer's profile identity.
+- Added an admin review moderation page and link from the admin dashboard.
+- These additions are on the feature branch only and depend on the un-applied migration. No real patient/doctor review was created.
+
+## Remaining product decisions / gaps
+
+- Payment collection for the consultation is not integrated with a payment provider. No provider, merchant account, or payment fees have been authorized; do not mark a visit paid based on a client-side button.
+- Appointment cancellation/refunds, patient notifications beyond in-app records, and reminder delivery need end-to-end verification.
+- Review moderation currently has a basic hide/show screen; audit history and report/appeal handling remain to be added.
