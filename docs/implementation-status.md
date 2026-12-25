@@ -18,7 +18,7 @@ The patient availability page is connected to Supabase. It calls:
 
 The patient page displays clinic directions. If the patient grants browser geolocation permission, the coordinates are used locally to estimate distance and open directions; the booking request explicitly sends no patient address or location to the doctor.
 
-The doctor page supports sign-in, viewing appointments, clinic location, confirming or declining attendance for a clinic session, and now exposes accept/decline actions for pending appointment requests. Those actions call the `doctor_respond_to_appointment` RPC, which verifies the active doctor, locks the appointment row, and permits only pending-to-confirmed or pending-to-cancelled transitions. The new response flow has passed an unauthenticated-access rejection check but still needs a real doctor-account end-to-end test. A complete prescription editor and follow-up entry are not yet available. The patient page does not yet collect case difficulty and displays a placeholder instead of live doctor ratings.
+The doctor page supports sign-in, viewing appointments, clinic location, confirming or declining attendance for a clinic session, and now exposes accept/decline actions for pending appointment requests. Those actions call the `doctor_respond_to_appointment` RPC, which verifies the active doctor, locks the appointment row, and permits only pending-to-confirmed or pending-to-cancelled transitions. The new response flow has passed an unauthenticated-access rejection check but still needs a real doctor-account end-to-end test. The doctor page includes a prescription/follow-up form. The patient availability page collects case difficulty, computes visible rating averages/counts from doctor_reviews, and displays clinic directions. These screens and workflows still need real-account end-to-end verification.
 
 The admin dashboard includes clinic management, doctor invitation and activation, doctor-clinic links and consultation prices, weekly schedules, date exceptions, platform couriers, pharmacy couriers, service areas, and delivery settings. These screens still require account-based verification.
 
@@ -45,8 +45,8 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 
 - Create and verify the test doctor through the admin invitation flow; link the doctor to the inactive test clinic; add a test specialty, schedule, and attendance confirmation.
 - Test booking with a real patient account and doctor account, including slot conflicts, attendance absence, date exceptions, notifications, and doctor response.
-- Patient case-difficulty capture and a real doctor-rating/review source.
-- Patient appointment history, prescription creation/editing, and follow-up handling.
+- Real-account end-to-end verification of patient case-difficulty capture and doctor-rating/review submission/moderation.
+- Real-account end-to-end verification of patient appointment history, prescription creation/editing, and follow-up handling.
 - Pharmacy onboarding and authenticated pharmacy screens/RPCs for quotes, item availability, missing-item forwarding, patient split approval, and order preparation.
 - Courier assignment, multi-pharmacy pickup, route distance calculation, GPS audit, cash collection, proof of delivery, failure handling, and courier settlement.
 - Support ticket lifecycle with real support-agent permissions and notifications.
@@ -75,7 +75,7 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 
 - Pharmacy quote and preparation workflows, patient split approval, admin dispatch, courier pickup sequencing, route-based map billing, GPS audit capture, cash collection confirmation, and delivery completion now have code on the feature branch. They remain un-applied/un-deployed and have not passed a full real-account end-to-end test.
 - Courier settlement/reconciliation views, pharmacy stock/availability maintenance, pickup dispute handling, refunds/cancellations, and delivery exception escalation still need implementation and policy review.
-- Patient case-difficulty capture, doctor ratings/reviews, and patient appointment history now have branch UI/RPC/migration coverage. They remain un-applied/un-deployed and have not passed a full patient/doctor account test. Dependable SMS/WhatsApp/push notifications remain incomplete.
+- Patient case-difficulty capture, doctor ratings/reviews, and patient appointment history are included in the merged baseline. Their complete patient/doctor account journey still needs end-to-end verification. Dependable SMS/WhatsApp/push notifications remain incomplete.
 - Doctor attendance reminders/escalation and patient rebooking flow are not fully implemented.
 - Support, diagnostics, admin management, storage permissions, and all exposed tables still require role-by-role security and end-to-end verification.
 - The prototype route function currently uses the public OSRM demo endpoint; it must be replaced with an approved routing provider before real patient coordinates or production billing are used.
@@ -95,7 +95,7 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Courier dispatch and route sequencing across selected pharmacies, including route-distance billing snapshots and GPS audit.
 - Courier and pharmacy-courier screens for pickup/drop-off events, cash collection, proof of delivery, failed delivery, and settlement.
 - Admin screens for reviewing pharmacy split/order lifecycle and dispatching jobs; current dashboard contains several visual sections without complete live workflow connections.
-- Patient case difficulty, live doctor ratings/reviews, full appointment history, reminders/escalation, and diagnostic/support E2E tests.
+- End-to-end verification of patient case difficulty, live doctor ratings/reviews, full appointment history, reminders/escalation, and diagnostic/support workflows.
 
 
 ## Courier dispatch and delivery progress (2026-12-25)
@@ -116,7 +116,7 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Verify OSRM availability/rate limits in the target region; it is a public routing service, not a guaranteed production SLA.
 - Add recovery/monitoring for GPS interruptions, route-provider failures, failed deliveries after pickup, refunds/cancellations, and pharmacy settlement reconciliation.
 - Add visible patient delivery tracking and a complete admin courier finance/reassignment screen.
-- Complete appointment case-difficulty capture, doctor ratings/reviews, appointment completion/payment state, reminders, and a full role-by-role audit of every table, RPC, and storage policy.
+- End-to-end verify appointment case difficulty, doctor ratings/reviews, appointment completion/payment state, and reminders; complete a full role-by-role audit of every table, RPC, and storage policy.
 
 
 ## Courier dispatch and delivery implementation (feature branch only, 2026-12-25)

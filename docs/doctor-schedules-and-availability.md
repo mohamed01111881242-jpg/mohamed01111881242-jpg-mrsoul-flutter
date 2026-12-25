@@ -25,7 +25,7 @@
 
 ## Important limitations / next integration work
 
-- Existing frontend demo still uses synthetic sample data; it is not yet wired to this RPC.
+- The patient availability page is connected to the directory and slot RPCs; it loads active doctor/clinic listings and date-specific slots from Supabase. It also collects case difficulty and displays clinic directions. This integration still needs real-account end-to-end verification.
 - Existing doctor-clinic relationships and specialty assignments must be populated before real doctors appear.
 - Weekly schedule rows, date exceptions, and daily attendance confirmations must be entered through a doctor/admin UI.
 - The current RPC evaluates exact requested start times and pending/confirmed appointment occupancy. Before production, align the slot grid, consultation duration, buffers, timezone handling, and booking transaction/locking so simultaneous requests cannot double-book.
