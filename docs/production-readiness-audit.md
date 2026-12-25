@@ -1,6 +1,6 @@
 # Mawa3edak Pharma — Production Readiness Audit
 
-Audit date: 2026-12-25 (UTC)
+Audit date: 2026-12-25 (UTC; refreshed after partner-provisioning and patient-account review)
 Environment: production Supabase project `fsyfuscyctoblubatcxe`; GitHub branch `mawedak-pharma-foundation`; Vercel preview project `mawedak-pharma-roles-preview`.
 
 ## Executive decision
@@ -20,8 +20,8 @@ Environment: production Supabase project `fsyfuscyctoblubatcxe`; GitHub branch `
 
 | Gate | Current evidence | Required pass evidence |
 |---|---|---|
-| Authentication and recovery | PR #14 adds reset UI and recovery page but is draft; live redirect allowlist, SMTP delivery, and real reset journey not verified | Signup/login/logout/reset/recovery tested for each supported role; expired/used links rejected; email templates and redirect allowlist confirmed |
-| Partner onboarding | PR #15 adds application table/UI but is draft and migration is not in live history | Migration tested in isolated DB; applicant cannot self-activate or change review status; admin approval provisions the correct role through trusted server-side function; audit event recorded |
+| Authentication and recovery | PR #14 adds reset UI and recovery page but is draft; patient account portal now includes a self-signup control on the PR branch, and the booking portal already had patient signup. Live redirect allowlist, SMTP delivery, and real reset journey are not verified. | Signup/login/logout/reset/recovery tested for each supported role; profile creation is idempotent; expired/used links rejected; email templates and redirect allowlist confirmed |
+| Partner onboarding | PR #15 adds application table/UI but is draft and migration is not in live history. The review UI was hardened to remove the manual `provisioned` status. Existing `admin-create-doctor` creates a new invite/profile rather than provisioning the already-registered applicant; `admin-create-pharmacy-courier` creates a pharmacy-linked courier, not a pharmacy account. No verified generic pharmacy-provisioning action is present. | Migration tested in isolated DB; applicant cannot self-activate or change review status; approval is tied to the exact applicant identity and invokes a trusted role-specific provisioning function; pharmacy creation is supported separately; audit event recorded |
 | Patient booking | DB RPCs and web page exist | Synthetic patient+doctor test proves schedule, attendance, area, conflict, cancellation, notifications, and no patient GPS/address exposure to doctor |
 | Doctor workflow | Prescription RPC and follow-up exist | Doctor ownership, appointment completion, prescription validation, follow-up, edit/correction policy, and patient visibility tested end to end |
 | Pharmacy workflow | Quotes, missing-item forwarding, split approval, and prepared gate exist | Two pharmacy accounts prove only missing items forward, prices/splits are correct, patient approval is required, and pharmacy never sees patient delivery address |
@@ -70,6 +70,7 @@ A release is GO only when all P0 gates are marked PASS with test evidence and na
 
 - PR #13 modern patient-first UI: open, not merged.
 - PR #14 password recovery: open draft, not merged; no production Auth config change.
-- PR #15 partner onboarding: open draft, not merged; migration not applied to production.
+- PR #15 partner onboarding: open draft, not merged; migration not applied to production. Manual `provisioned` state has been removed; secure applicant-linked provisioning remains unfinished.
+- PR #14 now adds patient self-signup to `patient/account.html` as well as the recovery UI; JavaScript syntax passes, but Auth email confirmation and profile creation have not been tested end-to-end.
 
 Do not merge drafts or deploy them to production until their documented gates are passed.
