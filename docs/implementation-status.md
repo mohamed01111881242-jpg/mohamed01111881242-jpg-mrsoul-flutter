@@ -35,6 +35,7 @@ The admin dashboard includes clinic management, doctor invitation and activation
 At the last database check:
 - One active admin profile exists.
 - The test clinic "عيادة موعدك فارما التجريبية" exists in Al-Obour and remains inactive.
+- No patient account/profile has been created for the configured patient email yet.
 - No doctor account/profile has been created for the test doctor email yet.
 - No doctor-clinic links, schedules, attendance confirmations, appointments, prescriptions, pharmacies, delivery jobs, or support agents are registered.
 
