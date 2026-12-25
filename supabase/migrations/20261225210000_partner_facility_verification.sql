@@ -28,6 +28,12 @@ create index if not exists role_applications_facility_license_idx
   on public.role_applications(lower(trim(facility_license_number)))
   where requested_role = 'diagnostic_center' and facility_license_number is not null;
 
+-- Normalize pharmacy license values so spacing/case variants cannot create duplicates.
+-- This intentionally fails closed if existing pharmacy records contain normalized duplicates.
+create unique index if not exists pharmacies_license_normalized_uidx
+  on public.pharmacies (lower(regexp_replace(btrim(license_number), '\\s+', '', 'g')))
+  where license_number is not null and btrim(license_number) <> '';
+
 create or replace function public.guard_role_application_review_update()
 returns trigger
 language plpgsql
