@@ -92,7 +92,24 @@ Use fictional clinic `TEST Clinic - Al Obour`, fictional doctor `TEST Doctor D-0
 9. Assert the unified courier debt limit is enforced atomically. A courier over the limit cannot start another job.
 10. Assert route-provider timeout, malformed response, redirect, missing secret, and non-HTTPS endpoint fail closed without exposing coordinates or creating a live delivery.
 
-## 5. Required negative and concurrency scenarios
+## 5. Existing workflow RPC inventory to cover
+
+The current database catalog exposes the following relevant workflow RPCs. Exercise them through the application/session context in the isolated environment; do not call server-only functions as a browser client.
+
+| Journey segment | Current RPC surface |
+|---|---|
+| Patient booking | `create_patient_appointment_with_difficulty` (and legacy `create_patient_appointment`, which must remain appropriately restricted) |
+| Doctor visit | `doctor_respond_to_appointment`, `doctor_complete_appointment`, `doctor_issue_prescription` |
+| Patient history | `get_patient_appointment_history` |
+| Pharmacy request and quotes | `patient_request_pharmacy_delivery`, `pharmacy_get_my_pending_quotes`, `pharmacy_submit_quote`, `pharmacy_get_my_accepted_orders`, `pharmacy_mark_quote_ready` |
+| Patient split approval | `patient_approve_pharmacy_split` |
+| Admin dispatch | `admin_get_available_couriers`, `admin_dispatch_pharmacy_order` |
+| Courier job | `courier_get_my_delivery_jobs`, `courier_pickup_delivery_stop`, `courier_record_gps_sample`, `courier_report_delivery_issue`, `courier_complete_delivery` |
+| Admin courier operations | `admin_get_failed_delivery_jobs`, `admin_reassign_failed_delivery`, `admin_record_courier_debt_payment`, `admin_get_courier_financials` |
+
+The server-only `courier_start_delivery_server` path must remain callable only by its trusted Edge Function/service role. The browser-facing courier start RPC must not accept a client-invented map distance as the billing authority. Verify grants and caller identity before positive-path testing. Some functions have overloads; test the exact signature used by the app.
+
+## 6. Required negative and concurrency scenarios
 
 Run each case with the role named and with an unrelated identity:
 
@@ -113,7 +130,7 @@ Run each case with the role named and with an unrelated identity:
 
 For the 28 authenticated-executable SECURITY DEFINER workflow RPCs, maintain a per-function evidence row for: valid role/owner success, wrong role, inactive role, unrelated record, anonymous denial, and idempotent retry where applicable. Do not revoke grants in bulk to silence advisor warnings.
 
-## 6. Evidence and pass criteria
+## 7. Evidence and pass criteria
 
 For every case, save only sanitized evidence:
 
@@ -125,14 +142,14 @@ For every case, save only sanitized evidence:
 
 A journey is **PASS** only when every positive and negative assertion passes in the isolated environment. Any missing service, untested role, skipped scenario, or manual-only assumption is **BLOCKED**, not PASS.
 
-## 7. Cleanup
+## 8. Cleanup
 
 - Reset/destroy the disposable environment after exporting sanitized test results.
 - Verify test identities, profiles, appointments, prescriptions, quotes, orders, delivery jobs, GPS samples, storage objects, and ledger rows are absent from the disposable environment after reset.
 - Verify production was not contacted and production row counts/migration history were not changed by this test run.
 - Retain only sanitized test reports and CI artifacts.
 
-## 8. Release gates after this runbook
+## 9. Release gates after this runbook
 
 The synthetic journey is only one release gate. Official operation additionally requires:
 
