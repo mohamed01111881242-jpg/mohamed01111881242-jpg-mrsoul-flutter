@@ -39,7 +39,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check partner preflight Edge Function
-        run: deno check <(git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts)
+        run: git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts && deno check /tmp/admin-preflight-partner-application.ts
       - name: Validate partner migrations and preflight safety
         run: node scripts/validate-partner-onboarding.mjs
 
