@@ -147,6 +147,13 @@ begin
     raise exception 'لا يمكن إنهاء التوصيل قبل استلام كل الأصناف من الصيدليات.';
   end if;
   if not coalesce(p_cash_collected,false) then raise exception 'أكد استلام المبلغ النقدي من المريض قبل إتمام التسليم.'; end if;
+  if p_proof_of_delivery_path is null or char_length(p_proof_of_delivery_path)>500
+     or p_proof_of_delivery_path not like (auth.uid()::text || '/delivery-proof/%')
+     or not exists(select 1 from storage.objects so
+       where so.bucket_id='mawedak-private-files' and so.name=p_proof_of_delivery_path
+         and so.owner_id=auth.uid()::text) then
+    raise exception 'ارفع صورة إثبات التسليم من حسابك قبل إتمام الطلب.';
+  end if;
   if p_recipient_name is null or char_length(btrim(p_recipient_name))<2 or char_length(p_recipient_name)>120
      or p_recipient_confirmation is null or char_length(btrim(p_recipient_confirmation))<3 or char_length(p_recipient_confirmation)>500 then
     raise exception 'أدخل اسم المستلم وتأكيد التسليم.';
