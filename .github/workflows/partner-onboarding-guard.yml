@@ -37,18 +37,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch partner implementation branch
-        run: git fetch --no-tags origin feature/partner-onboarding-requests
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - name: Type-check partner Edge Functions
         run: |
-          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts
-          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-provision-approved-partner/index.ts > /tmp/admin-provision-approved-partner.ts
-          deno check /tmp/admin-preflight-partner-application.ts
-          deno check /tmp/admin-provision-approved-partner.ts
+          deno check supabase/functions/admin-preflight-partner-application/index.ts
+          deno check supabase/functions/admin-provision-approved-partner/index.ts
       - name: Validate partner migrations and preflight safety
         run: node scripts/validate-partner-onboarding.mjs
       - name: Validate admin settings page safety
@@ -109,7 +105,7 @@ jobs:
             20261226110000_restrict_delivery_settings_visibility.sql
           do
             echo "Applying $migration"
-            git show "origin/feature/partner-onboarding-requests:supabase/migrations/$migration" | psql -v ON_ERROR_STOP=1
+            psql -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"
           done
       - name: Run catalog assertions
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_catalog_assertions.sql
