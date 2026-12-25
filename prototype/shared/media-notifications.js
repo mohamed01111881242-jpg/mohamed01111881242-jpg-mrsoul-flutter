@@ -62,11 +62,21 @@
     return { type, id };
   }
   async function loadAttachments() {
-    const box = $("mpExistingFiles"), value = $("mpRecordSelect").value; if (!value) { box.textContent = "ستظهر المرفقات هنا بعد اختيار سجل."; return; }
+    const box = $("mpExistingFiles"), value = $("mpRecordSelect").value;
+    if (!value) { box.textContent = "ستظهر المرفقات هنا بعد اختيار سجل."; return; }
     const pair = value.split(":"), type = pair[0], id = pair[1];
-    if (role === "doctor" && type === "appointment") { const { data: prescription } = await sb.from("prescriptions").select("id").eq("appointment_id", id).maybeSingle(); if (prescription && prescription.id) { const { data: files } = await sb.from("workflow_attachments").select("id,attachment_kind,file_path,mime_type,created_at").eq("record_type", "prescription").eq("record_id", prescription.id).order("created_at", { ascending: false }); if (files && files.length) return renderAttachments(files, box); } }
-    const { data, error } = await sb.from("workflow_attachments").select("id,attachment_kind,file_path,mime_type,created_at").eq("record_type", type).eq("record_id", id).order("created_at", { ascending: false }).limit(30);
-    if (error) { box.textContent = "تعذر تحميل المرفقات: " + error.message; return; } renderAttachments(data || [], box);
+    const { data: baseFiles, error: baseError } = await sb.from("workflow_attachments").select("id,attachment_kind,file_path,mime_type,created_at").eq("record_type", type).eq("record_id", id).order("created_at", { ascending: false }).limit(30);
+    if (baseError) { box.textContent = "تعذر تحميل المرفقات: " + baseError.message; return; }
+    let items = baseFiles || [];
+    if ((role === "doctor" || role === "patient") && type === "appointment") {
+      const { data: prescription } = await sb.from("prescriptions").select("id").eq("appointment_id", id).maybeSingle();
+      if (prescription && prescription.id) {
+        const { data: rxFiles, error: rxError } = await sb.from("workflow_attachments").select("id,attachment_kind,file_path,mime_type,created_at").eq("record_type", "prescription").eq("record_id", prescription.id).order("created_at", { ascending: false }).limit(30);
+        if (!rxError && rxFiles) items = items.concat(rxFiles);
+      }
+    }
+    items.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+    renderAttachments(items, box);
   }
   async function renderAttachments(items, box) {
     box.innerHTML = ""; if (!items.length) { box.textContent = "لا توجد مرفقات لهذا السجل حتى الآن."; return; }
