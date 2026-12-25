@@ -41,5 +41,6 @@ select current_user test_role,
  has_function_privilege(current_user,'public.pharmacy_mark_quote_ready(uuid)','EXECUTE') pharmacy_ready_rpc,
  has_function_privilege(current_user,'public.patient_request_pharmacy_delivery(uuid,text,text)','EXECUTE') legacy_delivery_rpc,
  has_function_privilege(current_user,'public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric)','EXECUTE') coordinate_delivery_rpc,
- has_function_privilege(current_user,'public.admin_dispatch_pharmacy_order(uuid,uuid,uuid[])','EXECUTE') admin_dispatch_rpc;
+ has_function_privilege(current_user,'public.admin_dispatch_pharmacy_order(uuid,uuid,uuid[])','EXECUTE') admin_dispatch_rpc,
+ has_function_privilege(current_user,'public.admin_get_courier_financials()','EXECUTE') financial_summary_rpc;
 rollback;
