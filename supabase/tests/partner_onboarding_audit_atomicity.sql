@@ -40,6 +40,7 @@ begin
   begin
     update public.role_applications
     set status='approved',
+        courier_kind='platform',
         reviewed_by=(select id from public.profiles where user_id=auth.uid()),
         reviewed_at='2026-12-26 12:00:00+00'
     where user_id='10000000-0000-4000-8000-000000000002';
