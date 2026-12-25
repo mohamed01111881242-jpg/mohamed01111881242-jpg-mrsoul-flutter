@@ -18,7 +18,7 @@ The patient availability page is connected to Supabase. It calls:
 
 The patient page displays clinic directions. If the patient grants browser geolocation permission, the coordinates are used locally to estimate distance and open directions; the booking request explicitly sends no patient address or location to the doctor.
 
-The doctor page supports sign-in, viewing appointments, clinic location, and confirming or declining attendance for a clinic session. It does not yet provide a complete prescription editor or full appointment lifecycle actions.
+The doctor page supports sign-in, viewing appointments, clinic location, and confirming or declining attendance for a clinic session. It does not yet provide doctor accept/reject actions for appointment requests, a complete prescription editor, or follow-up entry. The patient page does not yet collect case difficulty and displays a placeholder instead of live doctor ratings.
 
 The admin dashboard includes clinic management, doctor invitation and activation, doctor-clinic links and consultation prices, weekly schedules, date exceptions, platform couriers, pharmacy couriers, service areas, and delivery settings. These screens still require account-based verification.
 
@@ -44,8 +44,9 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 
 - Create and verify the test doctor through the admin invitation flow; link the doctor to the inactive test clinic; add a test specialty, schedule, and attendance confirmation.
 - Test booking with a real patient account and doctor account, including slot conflicts, attendance absence, date exceptions, notifications, and doctor response.
-- Complete appointment lifecycle actions, patient appointment history, prescription creation/editing, and follow-up handling.
-- Pharmacy onboarding and authenticated pharmacy screens for quotes, item availability, missing-item forwarding, patient split approval, and order preparation.
+- Patient case-difficulty capture and a real doctor-rating/review source.
+- Doctor accept/reject actions for pending appointment requests, patient appointment history, prescription creation/editing, and follow-up handling.
+- Pharmacy onboarding and authenticated pharmacy screens/RPCs for quotes, item availability, missing-item forwarding, patient split approval, and order preparation.
 - Courier assignment, multi-pharmacy pickup, route distance calculation, GPS audit, cash collection, proof of delivery, failure handling, and courier settlement.
 - Support ticket lifecycle with real support-agent permissions and notifications.
 - Full RLS/policy review and role-based tests for every exposed table and storage bucket.
