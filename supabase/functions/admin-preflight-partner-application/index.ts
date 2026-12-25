@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
       return json(400, { error: "رقم الطلب غير صحيح." });
 
     const { data: app, error: appError } = await db.from("role_applications")
-      .select("id,user_id,requested_role,full_name,contact_email,phone,area,organization_name,facility_address,requested_specialty_ids,pharmacy_license_number,professional_registration,status")
+      .select("id,user_id,requested_role,full_name,contact_email,phone,area,organization_name,facility_address,requested_specialty_ids,pharmacy_license_number,professional_registration,status,courier_kind,assigned_pharmacy_id,facility_type,facility_license_number")
       .eq("id", applicationId).maybeSingle();
     if (appError) return json(503, { error: "جدول طلبات الشركاء غير جاهز. طبّق Migration بعد اختبارها أولاً." });
     if (!app) return json(404, { error: "الطلب غير موجود." });
@@ -76,9 +76,10 @@ Deno.serve(async (req: Request) => {
 
     if (app.requested_role === "pharmacy") {
       const addressOk = String(app.facility_address ?? "").trim().length >= 8;
+      const nameOk = String(app.organization_name ?? "").trim().length >= 2;
       const licenseOk = String(app.pharmacy_license_number ?? "").trim().length >= 4;
-      add("pharmacy_documents", "بيانات الصيدلية", addressOk && licenseOk,
-        addressOk && licenseOk ? "العنوان ورقم الترخيص موجودان؛ يلزم التحقق البشري من المستند الأصلي." : "العنوان أو رقم الترخيص ناقص.");
+      add("pharmacy_documents", "بيانات الصيدلية", addressOk && nameOk && licenseOk,
+        addressOk && nameOk && licenseOk ? "الاسم والعنوان ورقم الترخيص موجودة؛ يلزم التحقق البشري من المستند الأصلي." : "اسم الصيدلية أو العنوان أو رقم الترخيص ناقص.");
       if (licenseOk) {
         const { data: duplicate, error: duplicateError } = await db.from("pharmacies")
           .select("id").eq("license_number", app.pharmacy_license_number).limit(1);
@@ -97,8 +98,18 @@ Deno.serve(async (req: Request) => {
     }
 
     if (app.requested_role === "courier") {
-      add("courier_review", "مراجعة المندوب", String(app.phone ?? "").trim().length >= 7,
-        String(app.phone ?? "").trim().length >= 7 ? "رقم التواصل موجود؛ يلزم فحص الهوية والمستندات واختيار نوع المندوب." : "رقم التواصل ناقص.");
+      const kindOk = ["platform","pharmacy"].includes(app.courier_kind);
+      let affiliationOk = app.courier_kind === "platform" ? !app.assigned_pharmacy_id : false;
+      if (app.courier_kind === "pharmacy" && app.assigned_pharmacy_id) {
+        const { data: linkedPharmacy, error: linkedPharmacyError } = await db.from("pharmacies")
+          .select("id").eq("id", app.assigned_pharmacy_id).eq("is_active", true).eq("is_verified", true).maybeSingle();
+        affiliationOk = !linkedPharmacyError && !!linkedPharmacy;
+      }
+      const phoneOk = String(app.phone ?? "").trim().length >= 7;
+      add("courier_assignment", "نوع المندوب وربطه", kindOk && affiliationOk && phoneOk,
+        !kindOk ? "حدد مندوب منصة أو مندوب صيدلية." :
+        !affiliationOk ? "مندوب الصيدلية يحتاج صيدلية نشطة وموثقة، ومندوب المنصة لا يرتبط بصيدلية." :
+        "نوع المندوب والارتباط ورقم التواصل مستوفاة.");
     }
 
     const blockers = checks.filter(x => !x.ok);
