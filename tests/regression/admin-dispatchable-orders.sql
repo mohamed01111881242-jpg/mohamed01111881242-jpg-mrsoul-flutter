@@ -29,6 +29,15 @@ begin
     raise exception 'Regression: dispatch queue must order accepted quotes by submitted_at';
   end if;
 
+  select pg_get_functiondef('public.pharmacy_get_my_accepted_orders()'::regprocedure)
+    into v_definition;
+  if position('q.created_at' in v_definition) > 0 then
+    raise exception 'Regression: pharmacy accepted-orders function still references missing pharmacy_quotes.created_at';
+  end if;
+  if position('q.submitted_at' in v_definition) = 0 then
+    raise exception 'Regression: pharmacy accepted-orders function must order quotes by submitted_at';
+  end if;
+
   select count(*) into v_count
   from public.admin_get_dispatchable_orders();
 
