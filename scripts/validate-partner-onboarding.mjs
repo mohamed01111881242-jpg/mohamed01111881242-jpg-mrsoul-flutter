@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 
 const root = process.cwd();
-const read = (path) => fs.readFileSync(new URL(path, `file://${root}/`), "utf8");
+const read = (path) => execFileSync("git", ["show", `origin/feature/partner-onboarding-requests:${path}`], { encoding: "utf8" });
 const migrations = [
   "supabase/migrations/20261225150000_partner_role_applications.sql",
   "supabase/migrations/20261225190000_partner_admin_approval.sql",
@@ -13,7 +14,7 @@ const migrations = [
 const sql = migrations.map(read);
 const joined = sql.join("\n");
 const fn = read("supabase/functions/admin-preflight-partner-application/index.ts");
-const catalog = read("supabase/tests/partner_onboarding_catalog_assertions.sql");
+const catalog = fs.readFileSync(new URL("supabase/tests/partner_onboarding_catalog_assertions.sql", `file://${root}/`), "utf8");
 const checks = [];
 
 function check(name, condition, detail = "") {
@@ -22,7 +23,7 @@ function check(name, condition, detail = "") {
 }
 
 for (const path of migrations) {
-  check(`migration exists: ${path}`, fs.existsSync(new URL(path, `file://${root}/`)));
+  check(`migration exists on partner branch: ${path}`, Boolean(read(path)));
 }
 check("migration order is chronological", migrations.every((p, i) => i === 0 || migrations[i - 1] < p));
 check("role applications table has RLS", /create table if not exists public\.role_applications/i.test(sql[0]) && /enable row level security/i.test(sql[0]));
