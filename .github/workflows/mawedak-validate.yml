@@ -6,6 +6,7 @@ on:
       - "prototype/**/*.html"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
+      - "supabase/functions/**/*.ts"
       - ".github/workflows/mawedak-validate.yml"
   push:
     branches:
@@ -27,6 +28,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check server-side courier route function
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check courier route Edge Function
+        run: deno check supabase/functions/courier-start-delivery/index.ts
       - name: Check inline JavaScript syntax in prototype pages
         shell: bash
         run: |
