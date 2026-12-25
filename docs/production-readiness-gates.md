@@ -144,3 +144,6 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 - A corrected read-only query using `submitted_at NULLS LAST, pharmacy name, quote ID` compiled and returned zero eligible orders. The proposed function replacement and rollback-only regression check are in PR #25; the production function remains unchanged and broken until an approved migration is applied.
 - All smoke-test calls were wrapped in a transaction and rolled back. No production records or schema were changed.
 - This test does not prove successful patient, doctor, pharmacy, or courier journeys. Keep the dispatch workflow and full release gate open until the fix is reviewed/applied and all role journeys pass in an isolated test environment.
+
+
+- A follow-up rollback-wrapped admin smoke test also exercised four mutation RPCs with non-existent synthetic IDs. Dispatch, failed-job reassignment, courier debt payment, and review-visibility changes each returned their expected validation errors; no data was changed. These checks validate negative paths only, not successful operations.
