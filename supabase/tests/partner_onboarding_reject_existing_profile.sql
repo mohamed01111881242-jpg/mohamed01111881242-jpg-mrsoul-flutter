@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 insert into auth.users(id,email)
 values ('12000000-0000-4000-8000-000000000001','existing-patient@example.test');
 insert into public.profiles(user_id,full_name,role,is_active)
