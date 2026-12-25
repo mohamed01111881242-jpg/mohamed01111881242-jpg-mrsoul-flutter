@@ -49,11 +49,17 @@ begin
     raise exception 'تحديث حالة إنشاء الحساب متاح لوظيفة الخادم فقط.';
   end if;
 
-  select p.id into active_admin_profile
-  from public.profiles p
-  where p.user_id = auth.uid() and p.role = 'admin' and p.is_active = true;
-  if active_admin_profile is null or new.reviewed_by is distinct from active_admin_profile or new.reviewed_at is null then
-    raise exception 'يجب تسجيل القرار بهوية مدير النظام النشط.';
+  if new.status = 'provisioned' and coalesce(auth.role(),'') = 'service_role' then
+    if new.reviewed_by is distinct from old.reviewed_by or new.reviewed_at is distinct from old.reviewed_at then
+      raise exception 'وظيفة الخادم لا يجوز لها تغيير هوية قرار الموافقة.';
+    end if;
+  else
+    select p.id into active_admin_profile
+    from public.profiles p
+    where p.user_id = auth.uid() and p.role = 'admin' and p.is_active = true;
+    if active_admin_profile is null or new.reviewed_by is distinct from active_admin_profile or new.reviewed_at is null then
+      raise exception 'يجب تسجيل القرار بهوية مدير النظام النشط.';
+    end if;
   end if;
 
   if new.requested_role <> 'courier' and (new.courier_kind is not null or new.assigned_pharmacy_id is not null) then
