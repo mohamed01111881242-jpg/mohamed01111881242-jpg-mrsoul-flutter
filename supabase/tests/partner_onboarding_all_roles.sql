@@ -71,5 +71,5 @@ begin
  if diagnostic_profile_id is null then raise exception 'Diagnostic center profile missing, active, or wrong role'; end if;
  if (select count(*) from public.diagnostic_centers where owner_profile_id=diagnostic_profile_id and license_number='DIAG-003' and center_type='laboratory' and not is_active and not is_verified) <> 1 then raise exception 'Diagnostic facility was not safely provisioned'; end if;
 
- if (select count(*) from public.partner_provisioning_events where action='provision' and outcome='succeeded') <> 3 then raise exception 'Expected three provisioning success audit events'; end if;
+ if (select count(*) from public.partner_provisioning_events where action='provision' and outcome='succeeded' and details->>'role' in ('doctor','pharmacy','diagnostic_center')) <> 3 then raise exception 'Expected three provisioning success audit events'; end if;
 end $$;
