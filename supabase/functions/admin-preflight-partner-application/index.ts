@@ -81,10 +81,24 @@ Deno.serve(async (req: Request) => {
       add("pharmacy_documents", "بيانات الصيدلية", addressOk && nameOk && licenseOk,
         addressOk && nameOk && licenseOk ? "الاسم والعنوان ورقم الترخيص موجودة؛ يلزم التحقق البشري من المستند الأصلي." : "اسم الصيدلية أو العنوان أو رقم الترخيص ناقص.");
       if (licenseOk) {
-        const { data: duplicate, error: duplicateError } = await db.from("pharmacies")
-          .select("id").eq("license_number", app.pharmacy_license_number).limit(1);
-        add("pharmacy_license_unique", "عدم تكرار الترخيص", !duplicateError && (duplicate ?? []).length === 0,
-          duplicateError ? "تعذر فحص تكرار الترخيص." : (duplicate ?? []).length ? "رقم الترخيص مستخدم في سجل صيدلية آخر." : "لم يظهر ترخيص مطابق في السجلات الحالية.");
+        const normalizeLicense = (value: string) => value.trim().toLowerCase().replace(/\\s+/g, "");
+        const requestedLicense = normalizeLicense(app.pharmacy_license_number);
+        let duplicateFound = false;
+        let duplicateError: unknown = null;
+        let offset = 0;
+        const pageSize = 500;
+        while (!duplicateFound && !duplicateError) {
+          const { data: rows, error } = await db.from("pharmacies")
+            .select("id,license_number").not("license_number", "is", null)
+            .range(offset, offset + pageSize - 1);
+          if (error) { duplicateError = error; break; }
+          const batch = rows ?? [];
+          duplicateFound = batch.some(row => normalizeLicense(String(row.license_number ?? "")) === requestedLicense);
+          if (batch.length < pageSize) break;
+          offset += pageSize;
+        }
+        add("pharmacy_license_unique", "عدم تكرار الترخيص", !duplicateError && !duplicateFound,
+          duplicateError ? "تعذر فحص تكرار الترخيص." : duplicateFound ? "رقم الترخيص مستخدم بالفعل بعد توحيد المسافات وحالة الأحرف." : "لم يظهر ترخيص مطابق بعد توحيد المسافات وحالة الأحرف.");
       }
     }
 
