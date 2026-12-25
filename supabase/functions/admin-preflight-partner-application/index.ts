@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
 
     const checks: Array<{ code: string; label: string; ok: boolean; detail: string }> = [];
     const add = (code: string, label: string, ok: boolean, detail: string) => checks.push({ code, label, ok, detail });
-    add("review_state", "حالة الطلب", app.status === "reviewing", app.status === "reviewing" ? "الطلب قيد المراجعة." : "يجب نقل الطلب إلى قيد المراجعة أولاً.");
+    add("review_state", "حالة الطلب", app.status === "approved", app.status === "approved" ? "الطلب حاصل على موافقة الإدارة." : "يجب موافقة الإدارة على الطلب أولاً.");
 
     const { data: applicantAuth, error: applicantAuthError } = await db.auth.admin.getUserById(app.user_id);
     add("auth_identity", "هوية مقدم الطلب", !applicantAuthError && !!applicantAuth.user,
