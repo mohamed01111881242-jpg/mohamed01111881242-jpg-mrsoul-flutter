@@ -1,0 +1,34 @@
+-- Permission and authorization regression tests. Run in a disposable project or transaction.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000000',true);
+
+do $$ begin
+  begin
+    perform * from public.patient_request_pharmacy_delivery(
+      '00000000-0000-0000-0000-000000000000'::uuid,'عنوان تجريبي','العبور'
+    );
+    raise exception 'FAIL_UNEXPECTED_PATIENT_SUCCESS';
+  exception when others then
+    if sqlerrm='FAIL_UNEXPECTED_PATIENT_SUCCESS' then raise; end if;
+    if sqlerrm not like '%حساب مريض نشط%' then raise exception 'Unexpected patient rejection: %',sqlerrm; end if;
+  end;
+end $$;
+
+do $$ begin
+  begin
+    perform * from public.pharmacy_get_my_pending_quotes();
+    raise exception 'FAIL_UNEXPECTED_PHARMACY_SUCCESS';
+  exception when others then
+    if sqlerrm='FAIL_UNEXPECTED_PHARMACY_SUCCESS' then raise; end if;
+    if sqlerrm not like '%حساب صيدلية مفعّل%' then raise exception 'Unexpected pharmacy rejection: %',sqlerrm; end if;
+  end;
+end $$;
+
+select current_user as test_role,
+  has_table_privilege(current_user,'public.pharmacy_orders','INSERT') as direct_order_insert,
+  has_table_privilege(current_user,'public.pharmacy_quotes','INSERT') as direct_quote_insert,
+  has_table_privilege(current_user,'public.pharmacy_quote_items','UPDATE') as direct_quote_item_update,
+  has_function_privilege(current_user,'public.patient_request_pharmacy_delivery(uuid,text,text)','EXECUTE') as can_call_patient_rpc,
+  has_function_privilege(current_user,'public.pharmacy_submit_quote(uuid,jsonb)','EXECUTE') as can_call_pharmacy_rpc;
+rollback;
