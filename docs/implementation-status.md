@@ -216,4 +216,4 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - The `courier-start-delivery` Edge Function remains intentionally undeployed because it sends courier, pharmacy, and patient coordinates to the public OSRM demo endpoint. Do not use that endpoint with real patient locations.
 - No multi-account end-to-end test has been completed. No real patient, doctor, pharmacy, or courier accounts or records were created.
 - GitHub Actions returned no workflow runs or commit statuses for the PR head SHA during this rollout; the PR description's prior CI statement was not independently reproduced.
-- The Supabase migration API assigned execution-time version identifiers. The repository's original SQL filenames still use their authored timestamps; reconcile those filenames with the recorded remote history before using `supabase db push` or another CLI migration workflow.
+- The Supabase migration API assigned execution-time version identifiers. The repository SQL filenames were renamed to match the exact versions recorded remotely, so future CLI migration checks do not treat these already-applied migrations as pending.
