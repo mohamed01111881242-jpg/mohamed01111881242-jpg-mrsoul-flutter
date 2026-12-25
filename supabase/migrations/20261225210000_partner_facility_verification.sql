@@ -84,13 +84,21 @@ begin
   if new.requested_role <> 'courier' and (new.courier_kind is not null or new.assigned_pharmacy_id is not null) then
     raise exception 'تعيين المندوب متاح لطلبات المندوب فقط.';
   end if;
-  if new.requested_role = 'courier' then
-    if new.courier_kind not in ('platform','pharmacy') then raise exception 'اختر نوع المندوب.'; end if;
+  if old.status in ('approved','provisioned')
+    and (new.courier_kind is distinct from old.courier_kind
+      or new.assigned_pharmacy_id is distinct from old.assigned_pharmacy_id) then
+    raise exception 'لا يمكن تغيير نوع المندوب أو الصيدلية بعد الموافقة.';
+  end if;
+
+  -- Courier details are optional while the application is pending/reviewing.
+  -- They become mandatory only at the approval boundary.
+  if new.requested_role = 'courier' and new.status in ('approved','provisioned') then
+    if new.courier_kind not in ('platform','pharmacy') then raise exception 'اختر نوع المندوب قبل الموافقة.'; end if;
     if new.courier_kind = 'platform' and new.assigned_pharmacy_id is not null then raise exception 'مندوب المنصة لا يرتبط بصيدلية.'; end if;
     if new.courier_kind = 'pharmacy' then
-      select exists(select 1 from public.pharmacies ph where ph.id = new.assigned_pharmacy_id and ph.is_active and ph.is_verified)
+      select exists(select 1 from public.pharmacies ph where ph.id = new.assigned_pharmacy_id and ph.is_active and ph.is_verified and ph.delivery_available)
       into pharmacy_is_eligible;
-      if not pharmacy_is_eligible then raise exception 'اختر صيدلية نشطة وموثقة.'; end if;
+      if not pharmacy_is_eligible then raise exception 'اختر صيدلية نشطة وموثقة ومفعّل لديها التوصيل.'; end if;
     end if;
   end if;
   new.updated_at := now();
