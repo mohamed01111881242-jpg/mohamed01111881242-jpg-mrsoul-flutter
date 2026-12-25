@@ -4,7 +4,7 @@
 
 The hosted `supabase_migrations.schema_migrations` ledger contains **49 applied migrations**. Its `statements` array retains the SQL statements for each applied migration, so the source files were reconstructed from that authoritative record rather than recreated from memory or inferred from the live schema.
 
-- Restored: 49 applied migration files.
+- Restored: 49 applied migration files, matching all 49 hosted applied versions.\n- Added `20261224143000_restore_private_admin_schema_prerequisite.sql` after the live replay exposed a pre-existing production prerequisite: the `private` schema and `private.is_active_admin()` exist in production but are not created by any of the 49 recorded migration statements. The new idempotent migration records that prerequisite for clean rebuilds; it is a new local migration and has not been applied to production.
 - Applied history versions: `20261216063838` through `20261225185003`.
 - Each recovered file contains the corresponding ledger row's `statements`, joined in their stored order.
 - The three ledger names that already embedded a former timestamp were normalized in the filename only; the leading 14-digit filename version matches the hosted `version`.
@@ -13,13 +13,13 @@ The hosted `supabase_migrations.schema_migrations` ledger contains **49 applied 
 
 ## Pending migration kept separate
 
-The courier-ledger serialization migration was **not** present in the hosted applied ledger. It remains pending and was moved to `20261226130000_courier_ledger_serialization.sql`, after the latest currently-applied hosted version. It must not be applied until its multi-session concurrency test passes.
+The courier-ledger serialization migration was **not** present in the hosted applied ledger. It remains pending at `20261226130000_courier_ledger_serialization.sql` and is excluded from the full-history replay until its multi-session concurrency test passes.
 
 ## Safe verification after this PR
 
-1. Check out the branch and run `supabase migration list --remote` against project `fsyfuscyctoblubatcxe`. The 49 applied versions should line up with the 49 recovered files; the courier-ledger serialization migration should be the only local-only pending version.
+1. Check out the branch and run `supabase migration list --remote` against project `fsyfuscyctoblubatcxe`. The 49 hosted applied versions should line up with the 49 recovered files. The new private-schema prerequisite is an additional local migration awaiting a separately reviewed production release; the courier-ledger serialization migration remains held for concurrency testing.
 2. Review the restored SQL diff and confirm each file's timestamp is the corresponding hosted ledger version.
-3. In a disposable local PostgreSQL/Supabase environment, replay all migrations from an empty database and run the repository's SQL/CI checks.
+3. In a disposable local Supabase environment, replay the 49 hosted migrations plus the newly recorded private-schema prerequisite from an empty database, excluding the pending courier-ledger serialization migration.
 4. Only after that, prepare a separate, reviewed production release plan.
 
 ## Production safety
