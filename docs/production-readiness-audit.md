@@ -150,3 +150,16 @@ This section supersedes earlier statements in this document that the partner-onb
 - Leaked-password protection is disabled on the current plan. Do not upgrade or incur cost without explicit approval.
 - 28 authenticated SECURITY DEFINER RPC warnings remain. Their role guards must be tested individually; do not silence the linter by removing intended workflow grants.
 - Multiple permissive RLS policy performance warnings remain. Review and consolidate only with policy-equivalence tests; do not delete policies solely to silence the advisor.
+
+
+## Follow-up live verification — 2026-12-25 (PR #21–#25)
+
+- PRs #21, #22, #23, #24, and #25 are merged into `main`. This does not change the Vercel production branch `mawedak-pharma-foundation`.
+- Production Supabase migration `20261225184516` applies the fix for the two quote-ordering RPCs. Both functions now use `pharmacy_quotes.submitted_at`. The admin dispatch RPC passed a rollback-wrapped positive admin execution test and returned zero eligible orders. The pharmacy RPC was not positively executed because there is no pharmacy account.
+- Production migration `20261225185003` applies the three `role_applications` RLS init-plan optimizations. Rollback-only role simulation exercised positive admin INSERT/SELECT/UPDATE and negative non-admin SELECT/UPDATE/forged INSERT; no test rows remained afterward.
+- PR #23's Deno router tests passed 4/4. The courier-ledger serialization migration was compiled and its static lock-order/privilege assertions passed inside a rollback transaction, but the migration remains unapplied pending a real independent-session concurrency test.
+- Latest advisor findings: 28 authenticated-callable SECURITY DEFINER functions, 26 multiple-permissive-policy findings, 30 unindexed foreign keys, 47 unused indexes, one RLS-enabled/no-policy table (`delivery_gps_samples`), and leaked-password protection disabled on the current plan. All 28 authenticated-callable SECURITY DEFINER functions have empty search_path; zero are anon-callable. Do not bulk-revoke workflow RPC grants or remove policies solely to silence warnings.
+- Production still has no patient, doctor, pharmacy, courier, or support accounts; no doctor-clinic assignments or real workflow records exist. No successful multi-role E2E test has passed.
+- The private router URL/token and SMTP sender remain unconfigured. Password recovery remains unverified end-to-end.
+- Vercel production remains on the existing READY `b98cad43` deployment with SSO enabled. The public demo is simulation-only; no new production deployment was created.
+- No paid branch was created: the quoted development-branch price was $0.01344/hour. No paid setting or service was enabled.
