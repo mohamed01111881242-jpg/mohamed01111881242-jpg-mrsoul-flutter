@@ -66,7 +66,7 @@ begin
   if exists (
     select 1 from public.prescriptions pr
     where pr.appointment_id = p_appointment_id
-      and pr.status <> 'cancelled'::public.prescription_status
+      
   ) then
     raise exception 'تم إصدار روشتة لهذا الحجز بالفعل.';
   end if;
