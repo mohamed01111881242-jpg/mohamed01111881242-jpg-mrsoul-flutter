@@ -110,3 +110,15 @@ Read-only inspection of production column grants and RLS policy definitions foun
 - The appointment INSERT policy rejects patient address snapshots and patient GPS fields and requires the sharing flags to remain false.
 
 These are catalog/privilege observations, not authenticated runtime tests. Verify them again after any policy or grant migration, and exercise each role with unrelated fixture records before launch.
+
+
+## Partial production runtime smoke test — 2026-12-25
+
+A read-only, rollback-wrapped SQL session simulated the existing active admin identity under the `authenticated` database role:
+
+- 19 RPC calls for doctor, patient, platform-courier, and pharmacy workflows were denied with their expected active-role guard messages.
+- Four admin read RPCs executed successfully, and the scoped support-contact RPC accepted the admin path (using a non-existent synthetic ticket ID, so no contact row was returned).
+- The same smoke pass exposed a defect in `admin_get_dispatchable_orders()`: its aggregate orders by `pharmacy_quotes.created_at`, a column that does not exist. The live table uses `submitted_at`. A corrected read-only query using `submitted_at NULLS LAST, pharmacy name, quote ID` compiled and returned zero eligible orders.
+- The test transaction was rolled back. No records, orders, prescriptions, settings, or schema were changed.
+
+This is useful negative-role evidence for the active admin identity, but it does not test successful patient, doctor, pharmacy, or courier operations. The dispatch queue fix is proposed separately in PR #25 and has not been applied to production.
