@@ -20,7 +20,7 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 1. Edge Function requires a valid admin JWT and verifies `profiles.role='admin' AND is_active=true`.
 2. Request body contains only `application_id` and a client-generated idempotency key. It must never accept applicant user ID, email, role, name, pharmacy ID, or profile ID as authority.
 3. Server loads the application and the Auth user by the stored `user_id`; it compares Auth email with `contact_email`.
-4. Application must be in the reviewed/approved state. Current schema has only pending/reviewing/rejected, so an explicit approved state and admin approval metadata are required before provisioning can exist.
+4. Application must be in the reviewed/approved state. A branch-only migration now adds the explicit approved state. Only a reviewed application may move to approved; provisioning remains a separate server-side transition.
 5. Reject every pre-existing profile for that Auth user. Never mutate a patient profile into a professional profile.
 6. Verify original submitted evidence and role-specific requirements; automatic checks are not a substitute for human review of licensing documents.
 7. Create a single role profile and all role-linked rows in one database transaction. Use a narrowly scoped server-only RPC with execute permission only for service_role. RPC validates the application and admin actor again, locks the application row, enforces idempotency, and writes audit success in the same transaction.
@@ -44,7 +44,7 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 - Create inactive profile with explicit `courier_kind`.
 - Platform courier: no pharmacy link.
 - Pharmacy courier: require an explicit verified pharmacy affiliation selected by admin; create `pharmacy_couriers(profile_id, pharmacy_id, created_by)`.
-- Current application form has no pharmacy affiliation field; add an admin-only assignment step before pharmacy-courier provisioning. Never accept a pharmacy ID from the applicant as trusted authority.
+- The admin review screen now requires an explicit platform/pharmacy courier choice and selects only active, verified pharmacies for pharmacy-courier affiliation. Never accept a pharmacy ID from the applicant as trusted authority.
 
 ### Diagnostic center
 - Create inactive profile and `diagnostic_centers` row with submitted organization name/address/area/phone.
@@ -54,7 +54,7 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 
 - Add an explicit `approved` state or a separate approval record; current state constraint does not support approval.
 - Decide/implement pharmacy courier affiliation selection in admin UI.
-- Confirm any required diagnostic-center type and license/document fields.
+- The applicant form now collects diagnostic facility type and facility license number; admin preflight validates both, while original document verification remains manual.
 - Add a unique constraint/index for normalized pharmacy license number after checking duplicates.
 - Confirm whether organization owners can own clinics and diagnostic centers simultaneously and whether one profile may own multiple facilities.
 - Run the migration and RPC against an isolated disposable database, including rollback and concurrency tests, before production.
@@ -79,3 +79,12 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 ## Current implementation status
 
 The read-only preflight and admin button are branch-only. They are not deployed. The partner migration is not applied to the live project. No provisioning function is implemented or deployed by this plan.
+
+
+## New branch-only approval workflow
+- Added an explicit `approved` state and admin-controlled courier assignment fields.
+- Admin can approve only after moving a request to `reviewing`; the database trigger enforces allowed transitions and validates a pharmacy courier's selected pharmacy is active and verified.
+- Approval/rejection decisions are written to the provisioning audit table in the same database transaction by an after-update trigger.
+- The admin screen cannot manually select `provisioned`; that status is reserved for the future atomic provisioning transaction.
+- Preflight now requires `approved` and checks pharmacy organization name, address, license duplication, diagnostic center type/license, and courier affiliation.
+- The applicant form captures diagnostic center type and facility license; applicant-supplied courier affiliation remains prohibited.
