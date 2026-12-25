@@ -38,7 +38,7 @@ Environment: production Supabase project `fsyfuscyctoblubatcxe`; GitHub branches
 
 | Gate | Current evidence | Required pass evidence |
 |---|---|---|
-| Authentication and recovery | PR #14 adds reset UI and patient signup but remains draft; live SMTP, redirect allowlist, and reset journey are not verified. | Test signup/login/logout/reset for supported roles, idempotent profile creation, expired/reused links and approved redirects. |
+| Authentication and recovery | PR #14 adds reset UI and patient signup but remains draft. A follow-up fix now creates the patient profile on first login after email confirmation, so the no-session signup path can complete; inline JavaScript syntax passed. Live SMTP, redirect allowlist, expired/reused reset links, and the full reset journey are not verified. | Test signup/login/logout/reset for supported roles, idempotent profile creation, expired/reused links and approved redirects. |
 | Partner onboarding | PR #15 is not merged and migrations are absent from production. Existing doctor creation flow creates a new invite/profile; pharmacy-specific account provisioning is not verified. | Apply migrations in isolated DB, pass catalog assertions and RLS/transition tests, then implement identity-bound atomic provisioners per role. |
 | Patient booking | DB RPCs and web page exist. | Synthetic multi-account tests prove schedules, attendance, area, conflict, cancellation, notifications, and doctor location privacy. |
 | Doctor workflow | Prescription RPC and follow-up exist. | Prove ownership, completion, prescription validation, follow-up, correction policy, and patient visibility. |
