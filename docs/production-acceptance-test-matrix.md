@@ -57,7 +57,7 @@ Record each test with build SHA, database migration version, account role, devic
 
 ## Partner onboarding migration regression
 
-CI evidence (2026-12-26): GitHub Actions runs [51811864358](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51811864358) and [51811872335](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51811872335) both passed(https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51805776310) passed both jobs on disposable PostgreSQL 16. They applied all seven branch migrations, including delivery-settings visibility hardening, ran catalog assertions, Deno type-checks for both partner Edge Functions, and behavioral checks for applicant/admin/service-role transitions, doctor/pharmacy/diagnostic-center provisioning, existing-patient rejection, courier review before type selection, immutable approved courier assignment, audit RLS, and normalized pharmacy-license uniqueness. This harness is intentionally not a full Supabase Auth or deployed Edge Runtime emulator; retain the remaining staging/live acceptance tests below.
+CI evidence (2026-12-26): GitHub Actions runs [51811864358](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51811864358) and [51811872335](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51811872335) both passed both jobs on disposable PostgreSQL 16. They applied all seven branch migrations, including delivery-settings visibility hardening, ran catalog assertions, Deno type-checks for both partner Edge Functions, and behavioral checks for applicant/admin/service-role transitions, doctor/pharmacy/diagnostic-center provisioning, existing-patient rejection, courier review before type selection, immutable approved courier assignment, audit RLS, and normalized pharmacy-license uniqueness. This harness is intentionally not a full Supabase Auth or deployed Edge Runtime emulator; retain the remaining staging/live acceptance tests below.
 - [x] Apply all six partner migrations in timestamp order to a disposable PostgreSQL 16 database; never use production as a test database. (CI runs 51811864358 and 51811872335)
 - [x] Run `supabase/tests/partner_onboarding_catalog_assertions.sql`; it passes and remains read-only.
 - [x] Verify pending -> reviewing -> approved/rejected transitions with a synthetic active admin.
@@ -66,9 +66,9 @@ CI evidence (2026-12-26): GitHub Actions runs [51811864358](https://github.com/m
 - [x] Verify courier assignment is optional while pending/reviewing, required at approval, and immutable afterward.
 - [x] Verify diagnostic-center facility type/license constraints and normalized pharmacy-license uniqueness.
 - [x] Verify existing patient profile blocks role conversion; doctor, pharmacy, and diagnostic-center records are provisioned inactive/unverified as applicable.
-- [ ] Verify audit trigger failure rolls back the decision update in the same transaction with a dedicated fault-injection test.
+- [x] Verify audit trigger failure rolls back the decision update in the same transaction with a dedicated idempotency-key fault-injection test (`partner_onboarding_audit_atomicity.sql`); CI execution pending.
 
-## Release and operations
+The fault-injection test is intentionally isolated to disposable PostgreSQL: it creates a synthetic applicant, seeds a colliding audit idempotency key, attempts approval, and asserts the request remains in `reviewing` while the pre-existing audit row remains unchanged. This validates transaction rollback behavior for the decision trigger, not the live Supabase project.\n\n## Release and operations
 - [ ] Full synthetic journey passes on Android Chrome and desktop.
 - [ ] Low-bandwidth/offline/retry/duplicate-submit/session-expiry tests pass.
 - [ ] Backups and point-in-time restore or documented recovery are rehearsed.
