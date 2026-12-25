@@ -89,7 +89,11 @@ Deno.serve(async (req: Request) => {
 
     if (app.requested_role === "diagnostic_center") {
       const addressOk = String(app.facility_address ?? "").trim().length >= 8;
-      add("facility_address", "عنوان مركز التشخيص", addressOk, addressOk ? "العنوان موجود؛ يلزم التحقق البشري من الترخيص." : "عنوان المنشأة ناقص.");
+      const nameOk = String(app.organization_name ?? "").trim().length >= 2;
+      const typeOk = ["laboratory","radiology","both"].includes(app.facility_type);
+      const licenseOk = String(app.facility_license_number ?? "").trim().length >= 4;
+      add("facility_identity", "بيانات مركز التشخيص", addressOk && nameOk && typeOk && licenseOk,
+        addressOk && nameOk && typeOk && licenseOk ? "الاسم والعنوان والنوع ورقم الترخيص موجودة؛ يلزم فحص المستند الأصلي." : "استكمل اسم المنشأة والعنوان ونوع المركز ورقم الترخيص.");
     }
 
     if (app.requested_role === "courier") {
