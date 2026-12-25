@@ -173,7 +173,7 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 **Release decision remains NOT READY for real patient data, prescriptions, medicine fulfillment or cash collection.** The public demo is simulation-only. No paid service, new Vercel production deployment, SSO change or real-role account provisioning was performed.
 
 
-## Synthetic four-role journey preparation — 2026-12-26
+## Synthetic four-role journey preparation — 2026-12-25
 
 - [x] Add `docs/synthetic-four-role-test-runbook.md` with isolated synthetic actors (patient, doctor, two pharmacies, courier, admin, support), the full booking → visit → prescription/follow-up → pharmacy split → patient approval → courier pickup/delivery → cash-simulation/ledger journey, negative role cases, concurrency cases, evidence requirements, and cleanup.
 - [x] Confirm partner-onboarding disposable PostgreSQL workflow run [51834599835](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51834599835) completed successfully: both static validation and PostgreSQL integration jobs passed, including migration application, catalog assertions, audit rollback fault injection, doctor/pharmacy/diagnostic-center provisioning, existing-patient rejection, courier review/assignment guards, audit RLS, and normalized license uniqueness.
