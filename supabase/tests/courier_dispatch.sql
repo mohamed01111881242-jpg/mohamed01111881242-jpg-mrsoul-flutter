@@ -1,31 +1,36 @@
--- Authorization and direct-write regression tests. Run after the courier migrations in a disposable project or rollback transaction.
+-- Authorization and direct-write regression tests. Run after courier migrations in a disposable project or rollback transaction.
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000000',true);
 
-do $$ begin
-  begin perform * from public.admin_get_dispatchable_orders(); raise exception 'FAIL_ADMIN_READ'; exception when others then if sqlerrm='FAIL_ADMIN_READ' then raise; end if; if sqlerrm not like '%غير مصرح%' then raise exception 'Unexpected admin rejection: %',sqlerrm; end if; end;
-end $$;
-do $$ begin
-  begin perform * from public.courier_get_my_delivery_jobs(); raise exception 'FAIL_COURIER_READ'; exception when others then if sqlerrm='FAIL_COURIER_READ' then raise; end if; if sqlerrm not like '%حساب مندوب منصة نشط%' then raise exception 'Unexpected courier rejection: %',sqlerrm; end if; end;
-end $$;
-do $$ begin
-  begin perform * from public.courier_record_gps_sample('00000000-0000-0000-0000-000000000000'::uuid,30.2,31.4); raise exception 'FAIL_GPS'; exception when others then if sqlerrm='FAIL_GPS' then raise; end if; if sqlerrm not like '%حساب مندوب منصة نشط%' then raise exception 'Unexpected GPS rejection: %',sqlerrm; end if; end;
-end $$;
-
-do $ begin
-  begin perform * from public.pharmacy_get_my_accepted_orders(); raise exception 'FAIL_PHARMACY_READY_LIST'; exception when others then if sqlerrm='FAIL_PHARMACY_READY_LIST' then raise; end if; if sqlerrm not like '%حساب صيدلية مفعّل%' then raise exception 'Unexpected pharmacy ready-list rejection: %',sqlerrm; end if; end;
-end $;
-do $ begin
-  begin perform * from public.pharmacy_mark_quote_ready('00000000-0000-0000-0000-000000000000'::uuid); raise exception 'FAIL_PHARMACY_READY'; exception when others then if sqlerrm='FAIL_PHARMACY_READY' then raise; end if; if sqlerrm not like '%حساب صيدلية نشط%' then raise exception 'Unexpected pharmacy ready rejection: %',sqlerrm; end if; end;
-end $;
-do $ declare v_check text; begin
+do $test$ begin
+  begin perform * from public.admin_get_dispatchable_orders(); raise exception 'FAIL_ADMIN_READ';
+  exception when others then if sqlerrm='FAIL_ADMIN_READ' then raise; end if; if sqlerrm not like '%غير مصرح%' then raise exception 'Unexpected admin rejection: %',sqlerrm; end if; end;
+end $test$;
+do $test$ begin
+  begin perform * from public.courier_get_my_delivery_jobs(); raise exception 'FAIL_COURIER_READ';
+  exception when others then if sqlerrm='FAIL_COURIER_READ' then raise; end if; if sqlerrm not like '%حساب مندوب منصة نشط%' then raise exception 'Unexpected courier rejection: %',sqlerrm; end if; end;
+end $test$;
+do $test$ begin
+  begin perform * from public.courier_record_gps_sample('00000000-0000-0000-0000-000000000000'::uuid,30.2,31.4); raise exception 'FAIL_GPS';
+  exception when others then if sqlerrm='FAIL_GPS' then raise; end if; if sqlerrm not like '%حساب مندوب منصة نشط%' then raise exception 'Unexpected GPS rejection: %',sqlerrm; end if; end;
+end $test$;
+do $test$ begin
+  begin perform * from public.pharmacy_get_my_accepted_orders(); raise exception 'FAIL_PHARMACY_READY_LIST';
+  exception when others then if sqlerrm='FAIL_PHARMACY_READY_LIST' then raise; end if; if sqlerrm not like '%حساب صيدلية مفعّل%' then raise exception 'Unexpected pharmacy ready-list rejection: %',sqlerrm; end if; end;
+end $test$;
+do $test$ begin
+  begin perform * from public.pharmacy_mark_quote_ready('00000000-0000-0000-0000-000000000000'::uuid); raise exception 'FAIL_PHARMACY_READY';
+  exception when others then if sqlerrm='FAIL_PHARMACY_READY' then raise; end if; if sqlerrm not like '%حساب صيدلية نشط%' then raise exception 'Unexpected pharmacy ready rejection: %',sqlerrm; end if; end;
+end $test$;
+do $test$ declare v_check text; begin
   select pg_get_constraintdef(c.oid) into v_check
   from pg_constraint c where c.conrelid='public.notifications'::regclass and c.conname='notifications_event_type_check';
   if v_check is null or v_check not like '%pharmacy_quote_requested%' or v_check not like '%delivery_job_assigned%' or v_check not like '%delivery_completed%' then
     raise exception 'Notification event constraint is missing pharmacy/courier event types.';
   end if;
-end $;
+end $test$;
+
 select current_user test_role,
  has_table_privilege(current_user,'public.delivery_jobs','UPDATE') direct_job_update,
  has_table_privilege(current_user,'public.delivery_jobs','INSERT') direct_job_insert,
