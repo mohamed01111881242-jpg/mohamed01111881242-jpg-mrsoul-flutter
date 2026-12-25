@@ -72,3 +72,13 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Partner preflight detects email mismatch, missing/inactive doctor specialties, duplicate pharmacy license, and incomplete facility data.
 - [ ] Partner preflight records only minimal check codes/outcomes in the audit table and fails closed if audit write fails.
 - [ ] Partner preflight never creates Auth users, profiles, pharmacy/clinic rows, invitations, or role activations.
+
+- [ ] Provisioning requires an explicit approved state; pending/reviewing/rejected applications cannot provision.
+- [ ] Provisioning reuses the applicant's existing Auth identity and never sends a duplicate invite.
+- [ ] Role profile and role-specific rows are created atomically with the audit success event.
+- [ ] Doctor specialty links are active and exactly one specialty is primary; clinic and schedule setup remain separate.
+- [ ] Pharmacy profile starts inactive/unverified with delivery disabled; duplicate normalized license numbers are rejected.
+- [ ] Platform and pharmacy courier modes are distinct; pharmacy affiliation requires an active verified pharmacy and admin assignment.
+- [ ] Diagnostic center profile starts inactive/unverified and requires document review.
+- [ ] Concurrent/retried provisioning is idempotent and cannot create duplicate role records.
+- [ ] Failure rolls back all DB writes and does not alter the applicant Auth identity.
