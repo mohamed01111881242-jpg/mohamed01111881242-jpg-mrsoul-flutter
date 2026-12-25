@@ -1,29 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parsePrivateRouter } from "./router.ts";
 
 const cors={
  "Access-Control-Allow-Origin":"*",
  "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
  "Access-Control-Allow-Methods":"POST, OPTIONS"
 };
-
-function configuredPrivateRouter(): { baseUrl: URL; token: string } | null {
- const rawUrl=Deno.env.get("ROUTING_SERVICE_URL")?.trim();
- const token=Deno.env.get("ROUTING_SERVICE_TOKEN")?.trim();
- if(!rawUrl||!token)return null;
- try{
-  const baseUrl=new URL(rawUrl);
-  if(baseUrl.protocol!=="https:"||baseUrl.username||baseUrl.password||baseUrl.search||baseUrl.hash)return null;
-  const blockedHosts=new Set([
-   "router.project-osrm.org",
-   "valhalla.openstreetmap.de",
-   "valhalla1.openstreetmap.de"
-  ]);
-  if(blockedHosts.has(baseUrl.hostname.toLowerCase()))return null;
-  baseUrl.pathname=baseUrl.pathname.replace(/\/+$/,"")+"/";
-  return {baseUrl,token};
- }catch{return null;}
-}
 
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -41,7 +24,7 @@ Deno.serve(async(req:Request)=>{
   if(profileErr||!profile||profile.role!=="courier"||profile.courier_kind!=="platform"||profile.is_active!==true)return json(403,{error:"بدء المهمة متاح لمندوب منصة نشط فقط."});
 
   // Fail closed before reading any patient or pharmacy coordinates.
-  const router=configuredPrivateRouter();
+  const router=parsePrivateRouter(Deno.env.get("ROUTING_SERVICE_URL"),Deno.env.get("ROUTING_SERVICE_TOKEN"));
   if(!router)return json(503,{error:"خدمة المسارات الخاصة غير مضبوطة. لم يتم إرسال أي إحداثيات إلى خدمة خارجية."});
 
   const body=await req.json();
