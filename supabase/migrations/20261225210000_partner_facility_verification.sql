@@ -93,7 +93,7 @@ begin
   -- Courier details are optional while the application is pending/reviewing.
   -- They become mandatory only at the approval boundary.
   if new.requested_role = 'courier' and new.status in ('approved','provisioned') then
-    if new.courier_kind not in ('platform','pharmacy') then raise exception 'اختر نوع المندوب قبل الموافقة.'; end if;
+    if new.courier_kind is null or new.courier_kind not in ('platform','pharmacy') then raise exception 'اختر نوع المندوب قبل الموافقة.'; end if;
     if new.courier_kind = 'platform' and new.assigned_pharmacy_id is not null then raise exception 'مندوب المنصة لا يرتبط بصيدلية.'; end if;
     if new.courier_kind = 'pharmacy' then
       select exists(select 1 from public.pharmacies ph where ph.id = new.assigned_pharmacy_id and ph.is_active and ph.is_verified and ph.delivery_available)
