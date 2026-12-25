@@ -28,7 +28,7 @@ for (const path of migrations) {
 check("migration order is chronological", migrations.every((p, i) => i === 0 || migrations[i - 1] < p));
 check("role applications table has RLS", /create table if not exists public\.role_applications/i.test(sql[0]) && /enable row level security/i.test(sql[0]));
 check("applicant insert is identity-bound", /auth\.uid\(\)/i.test(sql[0]) && /requested_role/i.test(sql[0]));
-check("applicant cannot self-approve or assign courier", /auth\\.uid\\(\\)/i.test(sql[0]) && /courier_kind\\s+is\\s+null/i.test(sql[1]) && /assigned_pharmacy_id\\s+is\\s+null/i.test(sql[1]));
+check("applicant cannot self-approve or assign courier", /auth\.uid\(\)/i.test(sql[0]) && /courier_kind\s+is\s+null/i.test(sql[1]) && /assigned_pharmacy_id\s+is\s+null/i.test(sql[1]));
 check("partner audit table is created", /create table if not exists public\.partner_provisioning_events/i.test(joined));
 check("partner audit table has RLS", /partner_provisioning_events[\s\S]*?enable row level security/i.test(joined));
 check("partner audit browser writes are revoked", /revoke all on public\.partner_provisioning_events from anon, authenticated/i.test(joined));
