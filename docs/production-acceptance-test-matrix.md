@@ -82,3 +82,14 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Diagnostic center profile starts inactive/unverified and requires document review.
 - [ ] Concurrent/retried provisioning is idempotent and cannot create duplicate role records.
 - [ ] Failure rolls back all DB writes and does not alter the applicant Auth identity.
+
+- [ ] Pending partner request can only move to reviewing; direct approval from pending is rejected.
+- [ ] Reviewing request can be approved or rejected only by active admin identity; decision is audited in the same transaction.
+- [ ] Rejected and provisioned applications cannot be reopened or have their status changed through the review UI.
+- [ ] Admin UI cannot manually select provisioned; only the future atomic provisioner may set that state.
+- [ ] Courier approval requires explicit platform/pharmacy kind; pharmacy courier requires an active verified pharmacy selected by admin.
+- [ ] Applicant cannot set courier kind or pharmacy affiliation during submission.
+- [ ] Diagnostic center application requires organization name, address, facility type, and facility license number.
+- [ ] Diagnostic center facility type is constrained to laboratory, radiology, or both.
+- [ ] Preflight requires approved status and validates the new diagnostic/courier fields before returning ready.
+- [ ] Bearer authorization parsing handles standard whitespace after the Bearer scheme.
