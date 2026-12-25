@@ -75,7 +75,7 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 
 - Pharmacy quote and preparation workflows, patient split approval, admin dispatch, courier pickup sequencing, route-based map billing, GPS audit capture, cash collection confirmation, and delivery completion now have code on the feature branch. They remain un-applied/un-deployed and have not passed a full real-account end-to-end test.
 - Courier settlement/reconciliation views, pharmacy stock/availability maintenance, pickup dispute handling, refunds/cancellations, and delivery exception escalation still need implementation and policy review.
-- Patient case-difficulty capture, live doctor ratings/reviews, complete appointment history, and dependable SMS/WhatsApp/push notifications remain incomplete.
+- Patient case-difficulty capture, doctor ratings/reviews, and patient appointment history now have branch UI/RPC/migration coverage. They remain un-applied/un-deployed and have not passed a full patient/doctor account test. Dependable SMS/WhatsApp/push notifications remain incomplete.
 - Doctor attendance reminders/escalation and patient rebooking flow are not fully implemented.
 - Support, diagnostics, admin management, storage permissions, and all exposed tables still require role-by-role security and end-to-end verification.
 - The prototype route function currently uses the public OSRM demo endpoint; it must be replaced with an approved routing provider before real patient coordinates or production billing are used.
@@ -163,3 +163,12 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Payment collection for the consultation is not integrated with a payment provider. No provider, merchant account, or payment fees have been authorized; do not mark a visit paid based on a client-side button.
 - Appointment cancellation/refunds, patient notifications beyond in-app records, and reminder delivery need end-to-end verification.
 - Review moderation currently has a basic hide/show screen; audit history and report/appeal handling remain to be added.
+
+
+## Case difficulty, appointment history, and doctor reviews (feature branch only)
+
+- The patient booking page collects a simple/moderate/difficult self-assessment and calls the server-mediated booking RPC that stores the selected value.
+- The patient account page includes appointment history and a post-completion doctor review action. The patient may submit one 1–5-star review for a completed appointment.
+- The doctor page can mark an eligible confirmed appointment complete before issuing a prescription.
+- The admin review page can hide or restore a review; public doctor listing calculates average rating and count from visible reviews.
+- These functions and UI are in the feature branch only. The migration has not been applied to the live database and the patient/doctor review cycle has not been tested with real role accounts.
