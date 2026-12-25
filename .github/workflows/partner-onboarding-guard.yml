@@ -99,7 +99,7 @@ jobs:
             20261225200000_partner_decision_audit.sql \
             20261225210000_partner_facility_verification.sql \
             20261225220000_lock_approved_partner_assignments.sql \
-            20261226090000_atomic_partner_provisioning.sql
+            20261226090000_atomic_partner_provisioning.sql \
             20261226110000_restrict_delivery_settings_visibility.sql
           do
             echo "Applying $migration"
