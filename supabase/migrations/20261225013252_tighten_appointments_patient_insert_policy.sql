@@ -1,5 +1,3 @@
--- Defense in depth: even if INSERT is granted later, patients cannot place
--- their home address or GPS coordinates into an appointment row.
 DROP POLICY IF EXISTS appointments_patient_create ON public.appointments;
 CREATE POLICY appointments_patient_create
 ON public.appointments

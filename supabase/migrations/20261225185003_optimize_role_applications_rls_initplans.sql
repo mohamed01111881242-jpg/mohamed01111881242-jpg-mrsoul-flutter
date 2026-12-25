@@ -1,7 +1,3 @@
--- Preserve the existing role_applications policy logic while evaluating
--- auth.uid()/auth.jwt() once per statement instead of once per candidate row.
--- This is a performance-only rewrite; it does not broaden any role or row scope.
-
 drop policy if exists role_applications_admin_update on public.role_applications;
 create policy role_applications_admin_update
 on public.role_applications
