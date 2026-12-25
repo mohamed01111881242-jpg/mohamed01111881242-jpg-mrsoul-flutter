@@ -122,3 +122,14 @@ A read-only, rollback-wrapped SQL session simulated the existing active admin id
 - The test transaction was rolled back. No records, orders, prescriptions, settings, or schema were changed.
 
 This is useful negative-role evidence for the active admin identity, but it does not test successful patient, doctor, pharmacy, or courier operations. The dispatch queue fix is proposed separately in PR #25 and has not been applied to production.
+
+
+### Additional admin mutation negative-path checks — 2026-12-25
+
+Four admin-authorized mutation RPCs were called inside a rollback-wrapped transaction with non-existent synthetic record IDs:
+- `admin_dispatch_pharmacy_order` rejected a non-existent order.
+- `admin_reassign_failed_delivery` rejected a non-existent failed job.
+- `admin_record_courier_debt_payment` rejected a non-existent courier profile.
+- `admin_set_doctor_review_visibility` rejected a non-existent review.
+
+All four returned their expected validation errors and no records were changed. Together with the prior 19 wrong-role denials, this gives runtime negative-path evidence across all non-admin role groups and the admin mutation entry points. It still does not validate successful business mutations or the end-to-end workflow.
