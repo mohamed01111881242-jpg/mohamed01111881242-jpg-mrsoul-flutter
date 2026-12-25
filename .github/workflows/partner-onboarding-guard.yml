@@ -3,6 +3,7 @@ name: Partner onboarding migration guard
 on:
   pull_request:
     branches:
+      - main
       - mawedak-pharma-foundation
     paths:
       - "scripts/validate-partner-onboarding.mjs"
@@ -17,6 +18,7 @@ on:
       - ".github/workflows/partner-onboarding-guard.yml"
   push:
     branches:
+      - main
       - integration/partner-onboarding-current
     paths:
       - "scripts/validate-partner-onboarding.mjs"
