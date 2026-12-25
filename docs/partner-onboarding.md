@@ -77,3 +77,12 @@ No Edge Function has been deployed or invoked for partner provisioning. The curr
 The migration now defines `partner_provisioning_events` as a server-written audit trail. It records the application, applicant identity, active admin actor, action (preflight/provision/reject/rollback), outcome, unique idempotency key, bounded JSON details, and timestamp. Authenticated browser users receive SELECT only through the active-admin policy; there is no browser INSERT/UPDATE/DELETE policy. The future Edge Function must write audit events server-side and must not place secrets, full identity documents, or patient clinical data in the JSON details.
 
 The unique idempotency key is intended to prevent duplicate provisioning attempts from repeated clicks/retries. The event table is audit infrastructure only: it does not itself provision or activate an account.
+
+
+## Admin preflight before provisioning
+
+A new branch-only Edge Function, `admin-preflight-partner-application`, provides a read-only readiness check for a single application ID. It verifies the caller's active-admin identity, application review state, original Auth identity and email match, existing profile conflicts, active doctor specialties, pharmacy license duplication, and minimum facility/contact data. It blocks every existing profile, including patient profiles, so no patient account can be converted or overwritten automatically.
+
+The admin review card includes a "فحص جاهزية الطلب" action that invokes this function. The function writes a minimal preflight event to `partner_provisioning_events` (check codes and pass/fail only; no secrets or clinical data). If audit insertion fails, it fails closed and does not report a successful preflight.
+
+This is intentionally preflight-only: it never creates Auth users, changes profile roles, activates accounts, creates pharmacy/clinic rows, or sends invitations. It must not be deployed until the partner-application migration is tested and applied in the intended environment.
