@@ -70,3 +70,10 @@ Required design before implementation:
 7. Any failure rolls back created records and leaves the application in a retryable review state.
 
 No Edge Function has been deployed or invoked for partner provisioning. The current UI remains a review-only queue.
+
+
+## Provisioning audit events
+
+The migration now defines `partner_provisioning_events` as a server-written audit trail. It records the application, applicant identity, active admin actor, action (preflight/provision/reject/rollback), outcome, unique idempotency key, bounded JSON details, and timestamp. Authenticated browser users receive SELECT only through the active-admin policy; there is no browser INSERT/UPDATE/DELETE policy. The future Edge Function must write audit events server-side and must not place secrets, full identity documents, or patient clinical data in the JSON details.
+
+The unique idempotency key is intended to prevent duplicate provisioning attempts from repeated clicks/retries. The event table is audit infrastructure only: it does not itself provision or activate an account.
