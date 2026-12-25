@@ -1,6 +1,8 @@
 -- Patient case-difficulty capture, appointment completion, and doctor reviews.
 alter table public.appointments
   add column if not exists case_difficulty text not null default 'moderate';
+grant select(case_difficulty) on public.appointments to authenticated;
+
 alter table public.appointments
   drop constraint if exists appointments_case_difficulty_check,
   add constraint appointments_case_difficulty_check
