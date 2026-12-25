@@ -118,3 +118,14 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Add recovery/monitoring for GPS interruptions, route-provider failures, failed deliveries after pickup, refunds/cancellations, and pharmacy settlement reconciliation.
 - Add visible patient delivery tracking and a complete admin courier finance/reassignment screen.
 - Complete appointment case-difficulty capture, doctor ratings/reviews, appointment completion/payment state, reminders, and a full role-by-role audit of every table, RPC, and storage policy.
+
+
+## Courier dispatch and delivery implementation (feature branch only, 2026-12-25)
+
+- Added an admin dispatch page that lists patient-approved orders, accepted pharmacy stops, and active platform couriers in the same area; it submits the stop sequence and selected courier to a server-side dispatch RPC.
+- Added courier job actions for ordered pharmacy pickup, delivery issue reporting, cash-collection confirmation, recipient name/confirmation, and delivery completion.
+- Added a server-side route-start Edge Function. It verifies the signed-in active platform courier, loads only that courier's assigned job, obtains the ordered pharmacy stops and destination, requests a driving route from the public OSRM demo endpoint, and passes the resulting distance to a service-role-only RPC. Direct authenticated execution of the old client-supplied-distance RPC is revoked by the new migration.
+- Added a GPS audit-sample table and courier-only sample RPC. The completion RPC computes GPS distance from stored samples on the server; the caller-supplied GPS distance is no longer trusted. GPS remains audit-only and does not affect the map-distance invoice.
+- The route endpoint sends the courier start, pharmacy stop, and delivery destination coordinates to the public OSRM demo service. This is prototype-only: before real patient data is used, replace it with an approved routing provider and disclose/obtain any required consent under the privacy policy.
+- These migration and Edge Function files are on the feature branch only. They have not been applied/deployed to the live Supabase project. The courier page has not been tested with a real courier account, and no live delivery has been run.
+- The public OSRM demo endpoint has no production SLA or guaranteed availability. Do not use this configuration for production billing without provider approval, rate-limit review, fallback behavior, and route-result monitoring.
