@@ -88,7 +88,8 @@ begin
 exception when unique_violation then raise exception 'يوجد طلب توصيل قائم لهذه الروشتة بالفعل.';
 end;
 $function$;
-revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text) from public,anon,authenticated;\nrevoke all on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) from public,anon;
+revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text) from public,anon,authenticated;
+revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) from public,anon;
 grant execute on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) to authenticated;
 
 create or replace function public.admin_get_dispatchable_orders()
