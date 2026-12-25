@@ -116,13 +116,13 @@ Deno.serve(async (req: Request) => {
       let affiliationOk = app.courier_kind === "platform" ? !app.assigned_pharmacy_id : false;
       if (app.courier_kind === "pharmacy" && app.assigned_pharmacy_id) {
         const { data: linkedPharmacy, error: linkedPharmacyError } = await db.from("pharmacies")
-          .select("id").eq("id", app.assigned_pharmacy_id).eq("is_active", true).eq("is_verified", true).maybeSingle();
+          .select("id").eq("id", app.assigned_pharmacy_id).eq("is_active", true).eq("is_verified", true).eq("delivery_available", true).maybeSingle();
         affiliationOk = !linkedPharmacyError && !!linkedPharmacy;
       }
       const phoneOk = String(app.phone ?? "").trim().length >= 7;
       add("courier_assignment", "نوع المندوب وربطه", kindOk && affiliationOk && phoneOk,
         !kindOk ? "حدد مندوب منصة أو مندوب صيدلية." :
-        !affiliationOk ? "مندوب الصيدلية يحتاج صيدلية نشطة وموثقة، ومندوب المنصة لا يرتبط بصيدلية." :
+        !affiliationOk ? "مندوب الصيدلية يحتاج صيدلية نشطة وموثقة ومفعّل لديها التوصيل، ومندوب المنصة لا يرتبط بصيدلية." :
         "نوع المندوب والارتباط ورقم التواصل مستوفاة.");
     }
 
