@@ -101,3 +101,37 @@ The following live checks supersede the older status bullets above:
 - No patient, doctor, pharmacy, courier, or support accounts exist in the live profile table. No real end-to-end workflow has passed.
 
 Do not change the unchecked end-to-end acceptance boxes to complete until a dated test record, build SHA, role, browser/device, and sanitized evidence are attached. Do not launch with real patient data or live medicine delivery while any critical B/C/D/E/G gate remains open.
+
+
+---
+
+## Verified handoff checkpoint — 2026-12-25 (supersedes stale unchecked source bullets)
+
+### Completed and verified
+- [x] Source restoration and the password-recovery/partner-onboarding implementation are synchronized to `main`; no open pull requests were found at the last repository audit.
+- [x] An isolated Vercel Preview was built successfully from the synchronized application source. It remains SSO-protected; this is intentional and is not evidence of a public customer demo.
+- [x] Supabase production project is healthy; all 48/48 public tables have RLS enabled and zero public tables retain direct anon SELECT/INSERT/UPDATE/DELETE grants.
+- [x] Private workflow-file storage bucket is private with a restricted MIME allowlist and 10 MiB maximum object size.
+- [x] Partner application, approval, audit, facility-verification, assignment-lock and atomic-provisioning migrations are present in the live migration history.
+- [x] Partner preflight/provisioning functions are deployed and active with JWT verification. The courier-start function is active and fails closed without a valid private router.
+- [x] The seven server/trigger SECURITY DEFINER functions have empty search_path and are not executable by anon/authenticated roles.
+- [x] Partner onboarding disposable-PostgreSQL CI checks passed, including rollback fault injection for audit-trigger failure.
+
+### Not complete — release blockers
+- [ ] Create isolated synthetic accounts for patient, doctor, two pharmacies, courier and support; test the full workflow and all role-denial paths. Production currently has only the single admin profile and no role test accounts.
+- [ ] Test the 28 authenticated SECURITY DEFINER workflow RPCs individually with wrong-role, inactive-role, unrelated-record and valid-role cases. Their empty search_path is verified, but advisor warnings remain until access behavior is proven.
+- [ ] Run a genuine two-independent-session courier debt concurrency test; only then review and apply the source-only courier-ledger serialization migration.
+- [ ] Provision an owner-controlled private HTTPS routing endpoint and server-side token; test it with synthetic coordinates. Until then, courier route start must remain blocked.
+- [ ] Configure approved Supabase Auth redirect URLs and a real SMTP sender; test reset delivery, expired/reused links and non-enumerating responses.
+- [ ] Run Android Chrome and desktop acceptance, including low-bandwidth, offline/retry, duplicate submission, session expiry and storage cross-role denial.
+- [ ] Rehearse backup/restore, deployment rollback, incident response and manual fallback.
+- [ ] Obtain independent legal, clinical, privacy and licensing review plus written pilot-clinic acceptance before any real patient or medicine-delivery operation.
+
+### Owner decisions / inputs required (no paid changes made)
+1. Private router: provide an already-owned always-on host/domain and permission to configure it, or explicitly approve a hosting/provider choice. Do not send patient coordinates to public demo routers.
+2. Email: provide/choose an SMTP sender and authorize its use; secrets must be entered in Supabase Secrets by the owner, not committed to Git.
+3. Preview access: explicitly approve any change to Vercel SSO. Current protection remains enabled.
+4. Security setting: leaked-password protection is disabled on the current Supabase plan. Decide whether to keep the current plan/risk or approve a paid upgrade after seeing its price.
+5. Pilot operations: nominate the clinic, two pharmacies, courier and support operator for a synthetic/staged pilot, then obtain their consent and documents before real onboarding.
+
+**Release decision:** not production-ready for real patients, prescriptions, medicine fulfillment or cash collection. A synthetic demonstration is allowed; the separate public demo remains simulation-only. No production migration, paid upgrade, SSO change, real account provisioning or live delivery was performed as part of this checkpoint.
