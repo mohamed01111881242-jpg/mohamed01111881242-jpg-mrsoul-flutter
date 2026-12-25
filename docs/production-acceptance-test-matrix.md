@@ -10,7 +10,8 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Admin can save a review note without changing a pending status; rejected requests cannot be reopened through the review screen.
 - [ ] Admin approval is bound to the exact applicant user ID; no second identity is invited or created accidentally.
 - [ ] Doctor provisioning reuses the applicant identity or explicitly rejects mismatched identities; pharmacy account provisioning has its own verified server-side path.
-- [ ] Doctor application requires at least one active specialty; submitted specialty IDs are checked against the live active specialty catalog.
+- [x] Doctor application requires at least one active specialty; submitted specialty IDs are checked against the active specialty catalog in disposable CI.
+- [ ] Re-run the specialty validation against the live catalog after migrations are approved for staging.
 - [ ] Pharmacy application requires a facility address and license number; diagnostic-center application requires a facility address.
 - [ ] Admin review screen resolves specialty IDs to names and shows the facility address/license for verification.
 - [ ] Existing patient profiles and patient-history conflicts are detected before any professional-role conversion; no patient data is orphaned.
@@ -93,7 +94,8 @@ CI evidence (2026-12-25): GitHub Actions run [51805776310](https://github.com/mo
 - [ ] Pharmacy profile starts inactive/unverified with delivery disabled; duplicate normalized license numbers are rejected.
 - [ ] Platform and pharmacy courier modes are distinct; pharmacy affiliation requires an active verified pharmacy with delivery enabled and admin assignment. Approval guard and admin selector enforce this; full courier provisioning path remains to be exercised.
 - [ ] Diagnostic center profile starts inactive/unverified and requires document review.
-- [ ] Concurrent/retried provisioning is idempotent and cannot create duplicate role records (SQL row lock and already-provisioned return path are implemented; dedicated concurrency/retry stress test remains).
+- [ ] Concurrent provisioning requests cannot create duplicate role records (SQL row lock is implemented; simultaneous-session stress test remains).
+- [x] Sequential retry after successful provisioning returns the existing profile and does not duplicate the profile, pharmacy-courier link, or success audit event (covered by `partner_onboarding_behavior.sql` in CI run 51805776310).
 - [ ] Failure rolls back all DB writes and does not alter the applicant Auth identity.
 
 - [ ] Pending partner request can only move to reviewing; direct approval from pending is rejected.
