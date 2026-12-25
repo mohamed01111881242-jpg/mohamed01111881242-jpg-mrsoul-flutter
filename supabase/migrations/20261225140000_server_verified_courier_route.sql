@@ -71,3 +71,124 @@ $function$;
 revoke all on function public.courier_start_delivery(uuid,numeric,numeric,numeric) from public,anon,authenticated;
 revoke all on function public.courier_start_delivery_server(uuid,uuid,numeric,numeric,numeric) from public,anon,authenticated;
 grant execute on function public.courier_start_delivery_server(uuid,uuid,numeric,numeric,numeric) to service_role;
+
+-- GPS is an audit trail only. Clients can append points only for their own active delivery.
+create table if not exists public.delivery_gps_samples(
+  id uuid primary key default gen_random_uuid(),
+  delivery_job_id uuid not null references public.delivery_jobs(id) on delete cascade,
+  courier_profile_id uuid not null references public.profiles(id) on delete restrict,
+  latitude numeric not null check(latitude between -90 and 90),
+  longitude numeric not null check(longitude between -180 and 180),
+  created_at timestamptz not null default now()
+);
+create index if not exists delivery_gps_samples_job_time_idx on public.delivery_gps_samples(delivery_job_id,created_at,id);
+alter table public.delivery_gps_samples enable row level security;
+revoke all on public.delivery_gps_samples from public,anon,authenticated;
+
+create or replace function public.courier_record_gps_sample(
+  p_delivery_job_id uuid,p_latitude numeric,p_longitude numeric
+)
+returns table(recorded boolean,sample_time timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_courier_id uuid;v_last timestamptz;v_now timestamptz:=now();
+begin
+  select p.id into v_courier_id from public.profiles p
+  where p.user_id=(select auth.uid()) and p.role='courier'::public.account_role
+    and p.courier_kind='platform' and p.is_active;
+  if v_courier_id is null then raise exception 'يجب تسجيل الدخول بحساب مندوب منصة نشط.'; end if;
+  if p_latitude is null or p_longitude is null or p_latitude not between -90 and 90 or p_longitude not between -180 and 180 then
+    raise exception 'إحداثيات GPS غير صالحة.';
+  end if;
+  if not exists(select 1 from public.delivery_jobs j where j.id=p_delivery_job_id
+    and j.courier_profile_id=v_courier_id and j.status='in_progress'::public.delivery_status) then
+    raise exception 'لا يمكن تسجيل GPS إلا للمهمة المسندة إليك والقيد التنفيذ.';
+  end if;
+  select max(s.created_at) into v_last from public.delivery_gps_samples s where s.delivery_job_id=p_delivery_job_id;
+  if v_last is not null and v_now-v_last<interval '5 seconds' then
+    return query select false,v_last; return;
+  end if;
+  insert into public.delivery_gps_samples(delivery_job_id,courier_profile_id,latitude,longitude,created_at)
+  values(p_delivery_job_id,v_courier_id,p_latitude,p_longitude,v_now);
+  return query select true,v_now;
+end;
+$function$;
+revoke all on function public.courier_record_gps_sample(uuid,numeric,numeric) from public,anon;
+grant execute on function public.courier_record_gps_sample(uuid,numeric,numeric) to authenticated;
+
+create or replace function public.courier_complete_delivery(
+  p_delivery_job_id uuid,
+  p_gps_distance_km numeric,
+  p_cash_collected boolean,
+  p_recipient_name text,
+  p_recipient_confirmation text,
+  p_proof_of_delivery_path text default null
+)
+returns table(delivery_job_id uuid,job_status public.delivery_status,delivered_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_courier_id uuid;v_job public.delivery_jobs%rowtype;v_gps_enabled boolean;
+  v_gps_distance numeric;v_sample_count integer;v_now timestamptz:=now();
+begin
+  select p.id into v_courier_id from public.profiles p
+  where p.user_id=(select auth.uid()) and p.role='courier'::public.account_role
+    and p.courier_kind='platform' and p.is_active;
+  if v_courier_id is null then raise exception 'يجب تسجيل الدخول بحساب مندوب منصة نشط.'; end if;
+  select * into v_job from public.delivery_jobs j
+  where j.id=p_delivery_job_id and j.courier_profile_id=v_courier_id and j.status='in_progress'::public.delivery_status
+  for update;
+  if not found then raise exception 'مهمة التوصيل غير موجودة أو ليست قيد التنفيذ.'; end if;
+  if exists(select 1 from public.delivery_stops s where s.delivery_job_id=v_job.id and s.picked_up_at is null) then
+    raise exception 'لا يمكن إنهاء التوصيل قبل استلام كل الأصناف من الصيدليات.';
+  end if;
+  if not coalesce(p_cash_collected,false) then raise exception 'أكد استلام المبلغ النقدي من المريض قبل إتمام التسليم.'; end if;
+  if p_recipient_name is null or char_length(btrim(p_recipient_name))<2 or char_length(p_recipient_name)>120
+     or p_recipient_confirmation is null or char_length(btrim(p_recipient_confirmation))<3 or char_length(p_recipient_confirmation)>500 then
+    raise exception 'أدخل اسم المستلم وتأكيد التسليم.';
+  end if;
+  v_gps_enabled:=coalesce((v_job.settings_snapshot->>'gps_audit_enabled')::boolean,true);
+  with ordered as (
+    select latitude,longitude,
+      lag(latitude) over(order by created_at,id) prev_lat,
+      lag(longitude) over(order by created_at,id) prev_lng
+    from public.delivery_gps_samples where delivery_job_id=v_job.id
+  )
+  select count(*)::integer,
+    coalesce(sum(case when prev_lat is null then 0 else
+      2*6371*asin(sqrt(least(1.0,greatest(0.0,
+        power(sin(radians(latitude-prev_lat)/2),2)+
+        cos(radians(prev_lat))*cos(radians(latitude))*power(sin(radians(longitude-prev_lng)/2),2)
+      )))) end),0)
+  into v_sample_count,v_gps_distance from ordered;
+  if v_gps_enabled and v_sample_count<2 then
+    raise exception 'بيانات GPS للمراجعة غير كافية. استمر في مشاركة الموقع ثم أعد المحاولة.';
+  end if;
+  update public.delivery_jobs set status='delivered'::public.delivery_status,delivered_at=v_now,
+    gps_distance_km=case when v_gps_enabled then v_gps_distance else null end,
+    cash_collected=true,recipient_name=btrim(p_recipient_name),
+    recipient_confirmation=btrim(p_recipient_confirmation),
+    proof_of_delivery_path=nullif(btrim(p_proof_of_delivery_path),'')
+  where id=v_job.id;
+  update public.pharmacy_orders set status='delivered'::public.pharmacy_order_status,updated_at=v_now where id=v_job.order_id;
+  if v_job.courier_share_piasters>0 then
+    insert into public.courier_ledger(courier_profile_id,delivery_job_id,entry_type,amount_piasters,note,created_by)
+    values(v_courier_id,v_job.id,'delivery_share'::public.ledger_entry_type,v_job.courier_share_piasters,'حصة المندوب من رسوم التوصيل',auth.uid());
+  end if;
+  if v_job.platform_share_piasters>0 then
+    insert into public.courier_ledger(courier_profile_id,delivery_job_id,entry_type,amount_piasters,note,created_by)
+    values(v_courier_id,v_job.id,'platform_fee'::public.ledger_entry_type,v_job.platform_share_piasters,'مستحق المنصة من التحصيل النقدي',auth.uid());
+  end if;
+  insert into public.notifications(recipient_profile_id,event_type,title,message,related_type,related_id)
+  select o.patient_id,'delivery_completed','تم تسليم طلب الدواء',
+    'تم تسليم طلبك بنجاح. شكرًا لاستخدام موعدك فارما.','delivery_job',v_job.id
+  from public.pharmacy_orders o where o.id=v_job.order_id;
+  return query select v_job.id,'delivered'::public.delivery_status,v_now;
+end;
+$function$;
+revoke all on function public.courier_complete_delivery(uuid,numeric,boolean,text,text,text) from public,anon;
+grant execute on function public.courier_complete_delivery(uuid,numeric,boolean,text,text,text) to authenticated;
