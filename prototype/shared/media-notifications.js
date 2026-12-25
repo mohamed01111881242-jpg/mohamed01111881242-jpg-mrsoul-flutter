@@ -58,7 +58,7 @@
   async function selectedRecord() {
     const value = $("mpRecordSelect").value; if (!value) throw new Error("اختر الموعد أو الطلب المرتبط بالملف.");
     const pair = value.split(":"), type = pair[0], id = pair[1]; if (!records.some(x => x.type === type && x.id === id)) throw new Error("السجل المختار غير صالح.");
-    if (role === "doctor" && type === "appointment") { const { data } = await sb.from("prescriptions").select("id").eq("appointment_id", id).maybeSingle(); if (data && data.id) return { type: "prescription", id: data.id }; }
+    if ((role === "doctor" || role === "patient") && type === "appointment") { const { data } = await sb.from("prescriptions").select("id").eq("appointment_id", id).maybeSingle(); if (data && data.id) return { type: "prescription", id: data.id }; }
     return { type, id };
   }
   async function loadAttachments() {
