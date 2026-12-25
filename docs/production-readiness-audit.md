@@ -107,3 +107,46 @@ A read-only policy inspection found that `delivery_settings_read_authenticated` 
 - Added `scripts/validate-admin-settings.mjs` to check inline JavaScript syntax, active-admin revalidation, audit sources, and the read-only guard. It is included in CI.
 - CI run [51821716434](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51821716434) passed both jobs, including the new settings-page safety smoke check and all PostgreSQL partner/RLS tests.
 - The settings page remains a branch-only change and has not been deployed. Browser login, actual audit-row display, and settings update/rollback behavior have not been exercised with a real admin session. Settings remain intentionally read-only until dedicated write-path tests and production RLS remediation are approved.
+
+
+---
+
+## Superseding live verification — 2026-12-25 18:05 UTC
+
+This section supersedes earlier statements in this document that the partner-onboarding migrations and functions were absent from production. A fresh read-only inspection of the linked production Supabase project was completed after the migrations and function deployments.
+
+### Current source and CI state
+- PR #1 restored the prototype source to `main`; PR #19 synchronized password recovery and partner onboarding source/tests to `main` (merge commit `f34d7cdc064bdc62cf540de0700c5edb3344a915`).
+- PR #5–#9 security/routing changes are present in the default source. PR #17 integrated the partner onboarding source and acceptance tests into the foundation branch; PR #19 synchronized those files to `main`.
+- PR #17 passed both `Partner onboarding migration guard` and `Mawaedak prototype validation`. PR #19 passed `Mawaedak prototype validation`.
+- A new Vercel Preview for the `main` merge is READY. The existing Vercel SSO protection remains enabled; automated unauthenticated page fetches return `login_required`. Do not describe the preview as public.
+
+### Current production Supabase verification
+- Project status: `ACTIVE_HEALTHY`.
+- All 48 public tables have RLS enabled (48/48); none are missing RLS.
+- Direct anon table privileges were removed and rechecked: zero public tables retain direct anon SELECT/INSERT/UPDATE/DELETE privileges.
+- Seven server/trigger SECURITY DEFINER functions have an empty search_path and are not executable by anon or authenticated users.
+- A further catalog count found 28 SECURITY DEFINER functions callable by authenticated users; all 28 currently have an empty search_path. Their bodies include active-admin/support or role-specific authorization guards, but this is not a substitute for negative tests per function. Do not revoke these workflow RPCs in bulk.
+- The private storage bucket `mawedak-private-files` is configured as private, with a 10 MiB limit and an allowlist of JPEG, PNG, WebP, and PDF.
+- Live migration history includes partner application, admin approval, audit, facility verification, approved-assignment locking, atomic provisioning, and delivery-settings visibility migrations (versions 20261225173554 through 20261225173610, plus 20261225173509).
+- `admin-preflight-partner-application` and `admin-provision-approved-partner` are ACTIVE; their deployed source content matches the current `main` files.
+- The `role_applications` and `partner_provisioning_events` tables currently contain zero rows. The only profile role found is one admin; no patient, doctor, pharmacy, courier, or support test accounts exist.
+
+### Courier route safety
+- The `courier-start-delivery` Edge Function was redeployed with JWT verification enabled and a fail-closed private-router adapter.
+- If `ROUTING_SERVICE_URL` and `ROUTING_SERVICE_TOKEN` are missing/invalid, the function returns 503 before loading patient or pharmacy coordinates. Public OSRM/Valhalla demo hosts are rejected.
+- No private router URL/token was verified in the project configuration. Therefore live courier route calculation and delivery start remain intentionally unavailable until an owner-controlled HTTPS router is provisioned and synthetic route tests pass.
+- The courier ledger serialization migration (`20261225132000_courier_ledger_serialization`) is present in source but is not in live migration history. Its existing SQL regression is static; a real independent-session concurrency test remains a release gate.
+
+### Remaining production blockers
+1. Create synthetic patient, doctor, two pharmacies, courier, admin, and support accounts in an isolated environment; complete the full booking-to-settlement journey and negative role-access tests.
+2. Complete the independent-session concurrency test for courier debt reservations before applying the serialization migration to production.
+3. Provision and validate an owner-controlled private HTTPS routing service; keep courier delivery fail-closed until then.
+4. Configure and verify Supabase Auth redirect URLs and reliable reset-email delivery before declaring password recovery production-ready.
+5. Complete mobile browser QA, support workflow tests, storage authorization tests, backup/restore drill, and operational/legal/privacy review.
+6. Keep real patient intake, medicine fulfillment, and real financial collection disabled until all critical gates are evidenced and separately approved.
+
+### Remaining Supabase advisor warnings
+- Leaked-password protection is disabled on the current plan. Do not upgrade or incur cost without explicit approval.
+- 28 authenticated SECURITY DEFINER RPC warnings remain. Their role guards must be tested individually; do not silence the linter by removing intended workflow grants.
+- Multiple permissive RLS policy performance warnings remain. Review and consolidate only with policy-equivalence tests; do not delete policies solely to silence the advisor.
