@@ -217,3 +217,13 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - No multi-account end-to-end test has been completed. No real patient, doctor, pharmacy, or courier accounts or records were created.
 - GitHub Actions returned no workflow runs or commit statuses for the PR head SHA during this rollout; the PR description's prior CI statement was not independently reproduced.
 - The Supabase migration API assigned execution-time version identifiers. The repository SQL filenames were renamed to match the exact versions recorded remotely, so future CLI migration checks do not treat these already-applied migrations as pending.
+
+
+## Current routing safety status (2026-12-25)
+
+- The live `mawedak-pharma-foundation` branch still contains the public OSRM demo URL in `courier-start-delivery`; that Edge Function is not deployed.
+- A refreshed private-router implementation is proposed separately in draft PR #5, based on the current foundation branch. It requires `ROUTING_SERVICE_URL` and `ROUTING_SERVICE_TOKEN`, fails closed before loading delivery coordinates when either is absent, rejects known public demo hosts, and refuses HTTP redirects.
+- The private router must be controlled by the project owner, use HTTPS, validate the bearer token, and return OSRM-compatible route JSON. No host, tunnel, URL, token, or Supabase secret has been configured.
+- No route function deployment or live coordinate transfer occurred during this update. Use synthetic coordinates only until the private endpoint is independently tested.
+- The earlier draft PR #3 was based on an older foundation revision and is now behind the current foundation branch; PR #5 carries the same safety change forward from the current branch. Neither PR is merged.
+- This status update does not imply production readiness. Real-role end-to-end tests, Auth leaked-password protection, full policy review, and clinical/privacy/legal/operational approvals remain required.
