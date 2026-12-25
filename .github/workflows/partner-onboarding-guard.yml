@@ -109,6 +109,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_catalog_assertions.sql
       - name: Test applicant, admin approval, audit, and server provisioning
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_behavior.sql
+      - name: Verify decision update rolls back when audit insert fails
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_audit_atomicity.sql
       - name: Test doctor, pharmacy, and diagnostic center provisioning
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_all_roles.sql
       - name: Verify provisioning refuses existing patient profiles
