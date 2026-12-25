@@ -5,6 +5,9 @@ Record each test with build SHA, database migration version, account role, devic
 ## Authentication
 - [ ] Patient self-signup from both booking and patient-account portals creates only one active patient profile; duplicate email and unconfirmed email paths are safe.
 - [ ] Doctor/pharmacy/courier/diagnostic-center signup creates an application only; it does not grant a role.
+- [ ] Applicant cannot update their own submitted role, identity, status, review notes, or reviewer fields.
+- [ ] Admin cannot change applicant identity/requested role through the review UI or direct authenticated update.
+- [ ] Admin can save a review note without changing a pending status; rejected requests cannot be reopened through the review screen.
 - [ ] Admin approval is bound to the exact applicant user ID; no second identity is invited or created accidentally.
 - [ ] Doctor provisioning reuses the applicant identity or explicitly rejects mismatched identities; pharmacy account provisioning has its own verified server-side path.
 - [ ] Admin approval uses a trusted server-side provisioning function and records who approved it.
