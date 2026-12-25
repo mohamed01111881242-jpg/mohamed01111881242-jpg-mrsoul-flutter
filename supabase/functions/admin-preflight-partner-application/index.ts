@@ -1,0 +1,115 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "Method not allowed" });
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return json(500, { error: "Server configuration is incomplete" });
+
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+    if (!token) return json(401, { error: "يجب تسجيل الدخول بحساب الإدارة." });
+
+    const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authData, error: authError } = await db.auth.getUser(token);
+    if (authError || !authData.user) return json(401, { error: "جلسة الإدارة غير صالحة." });
+
+    const { data: actor, error: actorError } = await db.from("profiles")
+      .select("id,role,is_active").eq("user_id", authData.user.id).maybeSingle();
+    if (actorError || !actor || actor.role !== "admin" || actor.is_active !== true)
+      return json(403, { error: "هذه العملية متاحة لمدير النظام النشط فقط." });
+
+    const body = await req.json().catch(() => ({}));
+    const applicationId = String(body.application_id ?? "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId))
+      return json(400, { error: "رقم الطلب غير صحيح." });
+
+    const { data: app, error: appError } = await db.from("role_applications")
+      .select("id,user_id,requested_role,full_name,contact_email,phone,area,organization_name,facility_address,requested_specialty_ids,pharmacy_license_number,professional_registration,status")
+      .eq("id", applicationId).maybeSingle();
+    if (appError) return json(503, { error: "جدول طلبات الشركاء غير جاهز. طبّق Migration بعد اختبارها أولاً." });
+    if (!app) return json(404, { error: "الطلب غير موجود." });
+
+    const checks: Array<{ code: string; label: string; ok: boolean; detail: string }> = [];
+    const add = (code: string, label: string, ok: boolean, detail: string) => checks.push({ code, label, ok, detail });
+    add("review_state", "حالة الطلب", app.status === "reviewing", app.status === "reviewing" ? "الطلب قيد المراجعة." : "يجب نقل الطلب إلى قيد المراجعة أولاً.");
+
+    const { data: applicantAuth, error: applicantAuthError } = await db.auth.admin.getUserById(app.user_id);
+    add("auth_identity", "هوية مقدم الطلب", !applicantAuthError && !!applicantAuth.user,
+      applicantAuthError || !applicantAuth.user ? "تعذر العثور على هوية Auth المرتبطة بالطلب." : "تم العثور على هوية Auth الأصلية.");
+
+    if (applicantAuth.user) {
+      const emailMatches = String(applicantAuth.user.email ?? "").toLowerCase() === String(app.contact_email).toLowerCase();
+      add("email_match", "مطابقة البريد", emailMatches, emailMatches ? "البريد مطابق لهوية تسجيل الدخول." : "بريد الطلب لا يطابق بريد حساب مقدم الطلب.");
+    } else add("email_match", "مطابقة البريد", false, "لا يمكن التحقق قبل العثور على هوية Auth.");
+
+    const { data: existingProfile, error: profileError } = await db.from("profiles")
+      .select("id,user_id,role,is_active,full_name,area").eq("user_id", app.user_id).maybeSingle();
+    if (profileError) return json(503, { error: "تعذر فحص ملف المستخدم الحالي." });
+    const roleCompatible = !existingProfile || existingProfile.role === app.requested_role;
+    add("profile_conflict", "تعارض نوع الحساب", roleCompatible,
+      !existingProfile ? "لا يوجد ملف مستخدم بعد." :
+      existingProfile.role === app.requested_role ? "يوجد ملف بنفس الدور؛ يلزم فحص الربط قبل أي تغيير." :
+      existingProfile.role === "patient" ? "الحساب الحالي مريض. يمنع تحويله تلقائياً أو المساس بسجل المريض." :
+      "يوجد ملف بدور مختلف؛ يلزم حل التعارض يدويًا.");
+
+    if (app.requested_role === "doctor") {
+      const ids = Array.isArray(app.requested_specialty_ids) ? app.requested_specialty_ids : [];
+      const { data: activeSpecialties, error: specialtyError } = await db.from("medical_specialties")
+        .select("id").in("id", ids).eq("is_active", true);
+      const specialtiesOk = !specialtyError && ids.length > 0 && (activeSpecialties ?? []).length === ids.length;
+      add("doctor_specialties", "تخصصات الطبيب", specialtiesOk,
+        specialtyError ? "تعذر التحقق من قائمة التخصصات." :
+        specialtiesOk ? "كل التخصصات المطلوبة موجودة ونشطة." : "هناك تخصصات ناقصة أو غير نشطة.");
+    }
+
+    if (app.requested_role === "pharmacy") {
+      const addressOk = String(app.facility_address ?? "").trim().length >= 8;
+      const licenseOk = String(app.pharmacy_license_number ?? "").trim().length >= 4;
+      add("pharmacy_documents", "بيانات الصيدلية", addressOk && licenseOk,
+        addressOk && licenseOk ? "العنوان ورقم الترخيص موجودان؛ يلزم التحقق البشري من المستند الأصلي." : "العنوان أو رقم الترخيص ناقص.");
+      if (licenseOk) {
+        const { data: duplicate, error: duplicateError } = await db.from("pharmacies")
+          .select("id").eq("license_number", app.pharmacy_license_number).limit(1);
+        add("pharmacy_license_unique", "عدم تكرار الترخيص", !duplicateError && (duplicate ?? []).length === 0,
+          duplicateError ? "تعذر فحص تكرار الترخيص." : (duplicate ?? []).length ? "رقم الترخيص مستخدم في سجل صيدلية آخر." : "لم يظهر ترخيص مطابق في السجلات الحالية.");
+      }
+    }
+
+    if (app.requested_role === "diagnostic_center") {
+      const addressOk = String(app.facility_address ?? "").trim().length >= 8;
+      add("facility_address", "عنوان مركز التشخيص", addressOk, addressOk ? "العنوان موجود؛ يلزم التحقق البشري من الترخيص." : "عنوان المنشأة ناقص.");
+    }
+
+    if (app.requested_role === "courier") {
+      add("courier_review", "مراجعة المندوب", String(app.phone ?? "").trim().length >= 7,
+        String(app.phone ?? "").trim().length >= 7 ? "رقم التواصل موجود؛ يلزم فحص الهوية والمستندات واختيار نوع المندوب." : "رقم التواصل ناقص.");
+    }
+
+    const blockers = checks.filter(x => !x.ok);
+    return json(200, {
+      application_id: app.id,
+      requested_role: app.requested_role,
+      applicant_user_id: app.user_id,
+      preflight_only: true,
+      provisioning_performed: false,
+      ready_for_manual_document_review: blockers.length === 0,
+      checks,
+      blockers,
+      warning: "هذا فحص تمهيدي فقط؛ لا ينشئ حساباً ولا يفعّل دوراً ولا يرسل دعوة. لا بد من مراجعة المستندات الأصلية وموافقة الإدارة قبل أي إنشاء.",
+    });
+  } catch (_error) {
+    return json(500, { error: "حدث خطأ غير متوقع أثناء الفحص التمهيدي." });
+  }
+});
