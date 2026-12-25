@@ -202,3 +202,12 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - The current route Edge Function sends courier-start, pharmacy-stop, and patient-destination coordinates to the public OSRM demo service. It is prototype-only; do not process real patient locations until an approved routing provider and privacy/consent approach are selected.
 - Safe release order: complete isolated migration and role tests; coordinate database migration with the matching frontend release; deploy the route function only after routing/privacy approval; then run synthetic end-to-end tests for patient, doctor, pharmacies, admin, and courier.
 - No database migrations, Edge Function deployments, Vercel deployments, or pull-request merges were performed during this review.
+
+
+## Zero-cost private routing hardening (2026-12-25)
+
+- A follow-up branch `feat/free-private-routing-adapter` replaces the hard-coded public OSRM demo URL with a configurable private OSRM-compatible HTTPS endpoint.
+- The Edge Function now fails closed before reading pharmacy or patient delivery coordinates unless both `ROUTING_SERVICE_URL` and `ROUTING_SERVICE_TOKEN` are configured. It blocks the known public OSRM/Valhalla demo hosts and sends the bearer token to the configured endpoint.
+- Added `docs/free-private-routing.md` with an OSRM self-hosting outline for an already-owned computer and a TLS/token-protected endpoint. Software and OSM data are free; continuous operation still requires existing hardware, electricity, and internet.
+- This is source-code hardening only. The branch is not merged; no Edge Function, tunnel, router host, secrets, or Vercel deployment were created. No external service was purchased or configured.
+- The route remains unavailable until the owner provides an always-on host and configures the private HTTPS endpoint and matching token. Synthetic route tests must pass before any real coordinates are processed.
