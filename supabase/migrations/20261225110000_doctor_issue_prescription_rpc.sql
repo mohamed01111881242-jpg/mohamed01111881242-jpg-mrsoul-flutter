@@ -116,7 +116,8 @@ begin
   from jsonb_array_elements(p_items) with ordinality as x(item, ordinality);
 
   update public.appointments
-  set follow_up_at = p_follow_up_at,
+  set status = 'completed'::public.appointment_status,
+      follow_up_at = p_follow_up_at,
       follow_up_note = nullif(btrim(p_follow_up_note), '')
   where id = p_appointment_id;
 
