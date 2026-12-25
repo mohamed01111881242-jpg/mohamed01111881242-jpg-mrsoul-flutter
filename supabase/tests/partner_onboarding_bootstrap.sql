@@ -73,17 +73,18 @@ create table public.delivery_settings (
  pharmacy_fulfillment_mode text not null default 'sequential'
 );
 alter table public.delivery_settings enable row level security;
+
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
+create function auth.role() returns text language sql stable as $$ select coalesce(auth.jwt()->>'role','') $$;
+create function private.is_active_admin() returns boolean language sql stable security definer set search_path=pg_catalog,public as $ select exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.role='admin' and p.is_active) $;
+
 create policy delivery_settings_admin_only on public.delivery_settings
  for all to authenticated using (private.is_active_admin()) with check (private.is_active_admin());
 create policy delivery_settings_read_authenticated on public.delivery_settings
  for select to authenticated using (true);
 create policy delivery_settings_admin_update on public.delivery_settings
  for update to authenticated using (private.is_active_admin()) with check (private.is_active_admin());
-
-create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
-create function auth.role() returns text language sql stable as $$ select coalesce(auth.jwt()->>'role','') $$;
-create function private.is_active_admin() returns boolean language sql stable security definer set search_path=pg_catalog,public as $$ select exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.role='admin' and p.is_active) $$;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;
 grant usage on schema public,auth,private to authenticated,service_role;
