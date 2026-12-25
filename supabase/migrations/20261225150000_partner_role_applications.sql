@@ -49,4 +49,7 @@ drop policy if exists role_applications_admin_update on public.role_applications
 create policy role_applications_admin_update
   on public.role_applications for update to authenticated
   using (private.is_active_admin())
-  with check (private.is_active_admin());
+  with check (
+    private.is_active_admin()
+    and reviewed_by = (select p.id from public.profiles p where p.user_id = auth.uid() and p.role = 'admin' and p.is_active = true)
+  );
