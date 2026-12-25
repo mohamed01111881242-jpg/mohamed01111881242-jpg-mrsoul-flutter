@@ -93,7 +93,7 @@ begin
     raise exception 'يجب تسجيل المراجعة بهوية مدير النظام النشط.';
   end if;
 
-  if new.status not in ('reviewing','rejected') then
+  if new.status is distinct from old.status and new.status not in ('reviewing','rejected') then
     raise exception 'حالة المراجعة غير مسموح بها.';
   end if;
 
