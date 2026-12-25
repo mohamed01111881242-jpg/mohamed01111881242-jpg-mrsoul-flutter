@@ -10,7 +10,7 @@ create table if not exists public.role_applications (
   organization_name text check (organization_name is null or char_length(organization_name) <= 160),
   professional_registration text check (professional_registration is null or char_length(professional_registration) <= 120),
   applicant_note text check (applicant_note is null or char_length(applicant_note) <= 1000),
-  status text not null default 'pending' check (status in ('pending','reviewing','rejected','provisioned')),
+  status text not null default 'pending' check (status in ('pending','reviewing','rejected')),
   admin_note text check (admin_note is null or char_length(admin_note) <= 1000),
   reviewed_by uuid references public.profiles(id),
   reviewed_at timestamptz,
