@@ -1,3 +1,9 @@
+-- The courier discriminator is consumed by dispatch, courier-session checks, and partner provisioning.
+-- It was referenced by earlier function bodies but was missing from the base profiles schema.
+alter table public.profiles
+  add column if not exists courier_kind text not null default 'platform'
+  check (courier_kind in ('platform','pharmacy'));
+
 -- Serialize courier balance changes and reserve in-flight platform fees against the shared debt limit.
 -- This migration changes function bodies only; it does not modify existing ledger rows.
 
