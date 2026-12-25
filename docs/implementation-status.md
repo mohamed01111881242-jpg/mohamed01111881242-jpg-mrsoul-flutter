@@ -191,3 +191,14 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - The new booking wrapper revokes authenticated execution of the older `create_patient_appointment` RPC. The remaining live warnings will not disappear until the branch migrations are applied and the Auth password setting is enabled.
 - Leaked-password protection must be enabled in the Supabase Auth security settings by an authorized project admin. No live Auth setting was changed.
 - The eight new branch migrations are not present in the live migration history; only the earlier appointment-privacy migrations are applied.
+
+
+## Release sequencing and production compatibility review (2026-12-25)
+
+- The currently deployed foundation patient booking page calls `create_patient_appointment`.
+- Migration `20261225140000_case_difficulty_and_doctor_reviews.sql` revokes authenticated execution of that older RPC and grants the new `create_patient_appointment_with_difficulty` wrapper. The feature-branch patient page has been updated to call the new wrapper.
+- **Do not apply the branch migrations to the live database before deploying the matching feature-branch frontend.** Applying the new booking migration while the old Vercel frontend is still active would break existing patient booking requests.
+- The live database currently has only the earlier appointment-privacy migrations; the eight feature-branch migrations are not recorded as applied. The live project has no disposable test branch available, and the latest branch regression SQL has not been run against an isolated database.
+- The current route Edge Function sends courier-start, pharmacy-stop, and patient-destination coordinates to the public OSRM demo service. It is prototype-only; do not process real patient locations until an approved routing provider and privacy/consent approach are selected.
+- Safe release order: complete isolated migration and role tests; coordinate database migration with the matching frontend release; deploy the route function only after routing/privacy approval; then run synthetic end-to-end tests for patient, doctor, pharmacies, admin, and courier.
+- No database migrations, Edge Function deployments, Vercel deployments, or pull-request merges were performed during this review.
