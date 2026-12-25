@@ -58,6 +58,28 @@ create table public.pharmacy_couriers (
  pharmacy_id uuid not null references public.pharmacies(id),
  created_by uuid references public.profiles(id)
 );
+
+-- Minimal pre-existing delivery settings table/policies for the visibility migration test.
+create table public.delivery_settings (
+ id integer primary key,
+ billing_distance_source text not null default 'map',
+ courier_debt_limit_piasters bigint not null default 0,
+ courier_share_percent numeric not null default 50,
+ platform_share_percent numeric not null default 50,
+ gps_difference_threshold_meters integer not null default 0,
+ min_delivery_fee_piasters bigint not null default 0,
+ max_delivery_fee_piasters bigint not null default 0,
+ price_per_km_piasters bigint not null default 0,
+ pharmacy_fulfillment_mode text not null default 'sequential'
+);
+alter table public.delivery_settings enable row level security;
+create policy delivery_settings_admin_only on public.delivery_settings
+ for all to authenticated using (private.is_active_admin()) with check (private.is_active_admin());
+create policy delivery_settings_read_authenticated on public.delivery_settings
+ for select to authenticated using (true);
+create policy delivery_settings_admin_update on public.delivery_settings
+ for update to authenticated using (private.is_active_admin()) with check (private.is_active_admin());
+
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
 create function auth.role() returns text language sql stable as $$ select coalesce(auth.jwt()->>'role','') $$;
