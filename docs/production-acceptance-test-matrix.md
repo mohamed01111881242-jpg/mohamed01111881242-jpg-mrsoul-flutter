@@ -54,6 +54,16 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Private storage denies anonymous and cross-role reads; signed URLs expire; MIME, extension and size are checked server-side.
 - [ ] Notification broadcast target counts match eligible active users; in-app delivery and read states work.
 
+## Partner onboarding migration regression
+- [ ] Apply all partner migrations in timestamp order to a disposable PostgreSQL/Supabase database, never directly to production as a test.
+- [ ] Run `supabase/tests/partner_onboarding_catalog_assertions.sql`; it must pass and remains read-only.
+- [ ] Verify the pending -> reviewing -> approved/rejected state transitions with an active synthetic admin.
+- [ ] Verify service-role-only provisioned transition preserves the original reviewer identity and timestamp.
+- [ ] Verify browser roles cannot insert/update/delete partner provisioning audit events.
+- [ ] Verify courier assignment is optional while pending/reviewing, mandatory at approval, and immutable afterward.
+- [ ] Verify diagnostic-center facility type/license constraints and pharmacy normalized-license duplicate handling.
+- [ ] Verify audit trigger failure rolls back the decision update in the same transaction.
+
 ## Release and operations
 - [ ] Full synthetic journey passes on Android Chrome and desktop.
 - [ ] Low-bandwidth/offline/retry/duplicate-submit/session-expiry tests pass.
