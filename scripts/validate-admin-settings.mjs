@@ -13,7 +13,7 @@ const required = [
   'notification_settings_audit',
   'role!=="admin"',
   'is_active',
-  'read-only',
+  'لا توجد أزرار حفظ أو تعديل',
 ];
 for (const token of required) {
   if (!html.includes(token)) throw new Error("Missing admin settings safety contract: " + token);
