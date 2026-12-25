@@ -2,42 +2,52 @@
 begin;
 
 do $test$
-declare r record;
+declare
+  r record;
+  v_qual text;
+  v_expected text[] := array[
+    'pharmacy_orders_read_patient',
+    'pharmacy_quotes_read_order_patient_or_pharmacy',
+    'pharmacy_quote_items_read_related',
+    'delivery_jobs_read_parties',
+    'delivery_stops_read_related'
+  ];
 begin
   for r in
     select tablename,policyname,qual
     from pg_policies
-    where schemaname='public'
-      and policyname in (
-        'pharmacy_orders_read_patient',
-        'pharmacy_quotes_read_order_patient_or_pharmacy',
-        'pharmacy_quote_items_read_related',
-        'delivery_jobs_read_parties',
-        'delivery_stops_read_related'
-      )
+    where schemaname='public' and policyname=any(v_expected)
   loop
     if r.qual is null or r.qual not ilike '%is_active%' then
       raise exception 'Policy % on % is missing an active-account check.',r.policyname,r.tablename;
     end if;
+
+    if r.policyname='pharmacy_orders_read_patient'
+       and (r.qual not ilike '%role%' or r.qual not ilike '%patient%') then
+      raise exception 'Patient order policy must enforce the patient role.';
+    elsif r.policyname in ('pharmacy_quotes_read_order_patient_or_pharmacy','pharmacy_quote_items_read_related')
+       and (r.qual not ilike '%role%' or r.qual not ilike '%patient%' or r.qual not ilike '%pharmacy%'
+            or r.qual not ilike '%is_verified%') then
+      raise exception 'Pharmacy quote policies must enforce patient and active verified pharmacy roles.';
+    elsif r.policyname in ('delivery_jobs_read_parties','delivery_stops_read_related')
+       and (r.qual not ilike '%role%' or r.qual not ilike '%patient%' or r.qual not ilike '%courier%') then
+      raise exception 'Delivery read policies must enforce patient and courier roles.';
+    end if;
   end loop;
 
-  if (select count(*) from pg_policies where schemaname='public'
-      and policyname in (
-        'pharmacy_orders_read_patient',
-        'pharmacy_quotes_read_order_patient_or_pharmacy',
-        'pharmacy_quote_items_read_related',
-        'delivery_jobs_read_parties',
-        'delivery_stops_read_related'
-      ))<>5 then
+  if (select count(*) from pg_policies where schemaname='public' and policyname=any(v_expected))<>5 then
     raise exception 'One or more operational read policies are missing.';
   end if;
 
-  if (select qual from pg_policies where schemaname='public'
-      and tablename='courier_ledger' and policyname='courier_ledger_read_owner') not ilike '%role%' then
+  select qual into v_qual from pg_policies
+  where schemaname='public' and tablename='courier_ledger' and policyname='courier_ledger_read_owner';
+  if v_qual is null or v_qual not ilike '%role%' or v_qual not ilike '%courier%' then
     raise exception 'Courier ledger owner policy must enforce courier role.';
   end if;
-  if (select qual from pg_policies where schemaname='public'
-      and tablename='courier_debt_payments' and policyname='courier_debt_payments_read_owner') not ilike '%role%' then
+
+  select qual into v_qual from pg_policies
+  where schemaname='public' and tablename='courier_debt_payments' and policyname='courier_debt_payments_read_owner';
+  if v_qual is null or v_qual not ilike '%role%' or v_qual not ilike '%courier%' then
     raise exception 'Courier debt owner policy must enforce courier role.';
   end if;
 end
