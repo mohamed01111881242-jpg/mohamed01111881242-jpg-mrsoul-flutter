@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>موعدك فارما | استعادة كلمة المرور</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#1d2c3a;background:#f3f7fa}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px}.card{width:min(100%,460px);background:white;border:1px solid #e3ebf0;border-radius:18px;padding:24px;box-shadow:0 12px 36px #12324712}h1{font-size:22px;margin:0 0 10px}.muted{color:#718096;font-size:13px;line-height:1.9}label{display:grid;gap:7px;margin:14px 0;font-size:13px}input{width:100%;padding:12px;border:1px solid #d9e2e9;border-radius:9px;font:inherit}.btn{border:0;border-radius:9px;background:#087f83;color:#fff;padding:12px 16px;font:inherit;cursor:pointer}.btn:disabled{opacity:.6}.status{font-size:13px;line-height:1.8;margin-top:12px;color:#526477}.error{color:#a33}.success{color:#176b51}a{color:#087f83}
+</style>
+</head><body>
+<main class="card"><h1>تعيين كلمة مرور جديدة</h1><p class="muted">افتح هذه الصفحة من رابط الاستعادة الذي وصلك على بريدك. لا تشارك الرابط مع أي شخص.</p>
+<form id="resetForm" hidden><label>كلمة المرور الجديدة<input id="newPassword" type="password" minlength="10" autocomplete="new-password" required></label><label>تأكيد كلمة المرور<input id="confirmPassword" type="password" minlength="10" autocomplete="new-password" required></label><button class="btn" id="saveButton" type="submit">حفظ كلمة المرور</button></form>
+<div id="status" class="status" role="status" aria-live="polite">جارٍ التحقق من رابط الاستعادة…</div><p class="muted"><a href="/">العودة للصفحة الرئيسية</a></p></main>
+<script>
+const sb=window.supabase.createClient("https://fsyfuscyctoblubatcxe.supabase.co","sb_publishable__QR2woMXJKQUDfEbePjMUw_tZna2XdX");
+const form=document.getElementById("resetForm"),status=document.getElementById("status"),save=document.getElementById("saveButton");
+let recoverySession=false;
+sb.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"||session){recoverySession=true;form.hidden=false;status.textContent="تم التحقق من الرابط. أدخل كلمة مرور جديدة لا تقل عن 10 أحرف.";}});
+(async()=>{const {data:{session},error}=await sb.auth.getSession();if(error)status.textContent=error.message;else if(session){recoverySession=true;form.hidden=false;status.textContent="أدخل كلمة مرور جديدة لا تقل عن 10 أحرف.";}else if(!location.hash.includes("access_token")&&!location.search.includes("code=")){status.textContent="رابط الاستعادة غير صالح أو انتهت صلاحيته. ارجع لصفحة الدخول واطلب رابطًا جديدًا.";}})();
+form.addEventListener("submit",async e=>{e.preventDefault();const a=document.getElementById("newPassword").value,b=document.getElementById("confirmPassword").value;if(a.length<10){status.textContent="استخدم كلمة مرور من 10 أحرف على الأقل.";status.className="status error";return;}if(a!==b){status.textContent="كلمتا المرور غير متطابقتين.";status.className="status error";return;}if(!recoverySession){status.textContent="جلسة الاستعادة غير متاحة. اطلب رابطًا جديدًا.";status.className="status error";return;}save.disabled=true;status.textContent="جارٍ تحديث كلمة المرور…";try{const {error}=await sb.auth.updateUser({password:a});if(error)throw error;status.textContent="تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول.";status.className="status success";form.hidden=true;await sb.auth.signOut();}catch(err){status.textContent=err.message||"تعذر تحديث كلمة المرور.";status.className="status error";}finally{save.disabled=false;}});
+</script></body></html>
