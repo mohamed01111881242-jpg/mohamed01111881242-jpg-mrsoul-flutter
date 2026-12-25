@@ -19,6 +19,13 @@ end $;
 do $ begin
   begin perform * from public.pharmacy_mark_quote_ready('00000000-0000-0000-0000-000000000000'::uuid); raise exception 'FAIL_PHARMACY_READY'; exception when others then if sqlerrm='FAIL_PHARMACY_READY' then raise; end if; if sqlerrm not like '%حساب صيدلية نشط%' then raise exception 'Unexpected pharmacy ready rejection: %',sqlerrm; end if; end;
 end $;
+do $ declare v_check text; begin
+  select pg_get_constraintdef(c.oid) into v_check
+  from pg_constraint c where c.conrelid='public.notifications'::regclass and c.conname='notifications_event_type_check';
+  if v_check is null or v_check not like '%pharmacy_quote_requested%' or v_check not like '%delivery_job_assigned%' or v_check not like '%delivery_completed%' then
+    raise exception 'Notification event constraint is missing pharmacy/courier event types.';
+  end if;
+end $;
 select current_user test_role,
  has_table_privilege(current_user,'public.delivery_jobs','UPDATE') direct_job_update,
  has_table_privilege(current_user,'public.delivery_jobs','INSERT') direct_job_insert,
