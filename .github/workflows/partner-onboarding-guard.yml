@@ -109,6 +109,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_behavior.sql
       - name: Test doctor, pharmacy, and diagnostic center provisioning
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_all_roles.sql
+      - name: Verify provisioning refuses existing patient profiles
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_reject_existing_profile.sql
       - name: Verify applicant cannot self-approve or assign courier
         shell: bash
         run: |
