@@ -19,6 +19,7 @@ declare
   v_doctor_id uuid;
   v_patient_id uuid;
   v_appointment_status public.appointment_status;
+  v_appointment_starts_at timestamptz;
   v_prescription_id uuid;
   v_item jsonb;
   v_count integer;
@@ -50,8 +51,8 @@ begin
     raise exception 'أضف أصناف الروشتة في صورة قائمة.';
   end if;
 
-  select a.patient_id, a.status
-    into v_patient_id, v_appointment_status
+  select a.patient_id, a.status, a.starts_at
+    into v_patient_id, v_appointment_status, v_appointment_starts_at
   from public.appointments a
   where a.id = p_appointment_id
     and a.doctor_id = v_doctor_id
@@ -62,6 +63,9 @@ begin
   end if;
   if v_appointment_status not in ('confirmed'::public.appointment_status, 'completed'::public.appointment_status) then
     raise exception 'لا يمكن إصدار روشتة إلا لحجز مؤكد.';
+  end if;
+  if v_appointment_status='confirmed'::public.appointment_status and v_appointment_starts_at>now() then
+    raise exception 'لا يمكن إصدار الروشتة قبل موعد الكشف.';
   end if;
   if exists (
     select 1 from public.prescriptions pr
