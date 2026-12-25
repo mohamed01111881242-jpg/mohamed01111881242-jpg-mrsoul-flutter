@@ -96,3 +96,17 @@ Run `tests/security/rpc-metadata-audit.sql` against the target project to inspec
 ## Release decision
 
 Do not mark the project production-ready until every required role test and end-to-end step has dated evidence, all critical security findings are closed or formally accepted by the owner, concurrency testing passes, private routing is configured and verified, and clinical/legal/privacy/operational approvals are documented. A synthetic demo may be shown with clear simulation labeling while these gates remain open.
+
+
+## Additional live privacy metadata observations — 2026-12-25
+
+Read-only inspection of production column grants and RLS policy definitions found:
+
+- Authenticated clients have no direct SELECT column privilege for `appointments.patient_address_snapshot`, `appointments.patient_location_latitude`, or `appointments.patient_location_longitude`.
+- Authenticated clients have no direct SELECT column privilege for `delivery_gps_samples.latitude` or `delivery_gps_samples.longitude`.
+- `pharmacy_orders` has patient/admin SELECT RLS policies only; no pharmacy, doctor, or courier direct-read policy was found. Its delivery address and coordinates therefore must continue to be accessed through narrowly scoped patient/admin flows, not broad pharmacy reads.
+- `delivery_jobs` SELECT policies are limited to admin, the assigned courier, and the patient who owns the linked pharmacy order.
+- `delivery_stops` SELECT policies are limited to admin, related patient/assigned courier, and the explicitly assigned pharmacy courier.
+- The appointment INSERT policy rejects patient address snapshots and patient GPS fields and requires the sharing flags to remain false.
+
+These are catalog/privilege observations, not authenticated runtime tests. Verify them again after any policy or grant migration, and exercise each role with unrelated fixture records before launch.
