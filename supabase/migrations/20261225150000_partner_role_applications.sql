@@ -116,3 +116,33 @@ create trigger role_applications_guard_review_update
 before update on public.role_applications
 for each row execute function public.guard_role_application_review_update();
 revoke all on function public.guard_role_application_review_update() from public, anon, authenticated;
+
+
+-- Server-written audit trail for future identity-bound partner provisioning.
+-- Browser roles can read only through the active-admin policy; writes remain service-side.
+create table if not exists public.partner_provisioning_events (
+  id uuid primary key default gen_random_uuid(),
+  application_id uuid not null references public.role_applications(id) on delete restrict,
+  applicant_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_admin_profile_id uuid not null references public.profiles(id) on delete restrict,
+  action text not null check (action in ('preflight','provision','reject','rollback')),
+  outcome text not null check (outcome in ('started','succeeded','blocked','failed')),
+  idempotency_key text not null unique check (char_length(idempotency_key) between 16 and 160),
+  details jsonb not null default '{}'::jsonb check (pg_column_size(details) <= 16384),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists partner_provisioning_events_application_created_idx
+  on public.partner_provisioning_events(application_id, created_at desc);
+
+alter table public.partner_provisioning_events enable row level security;
+revoke all on public.partner_provisioning_events from anon, authenticated;
+grant select on public.partner_provisioning_events to authenticated;
+
+drop policy if exists partner_provisioning_events_admin_read on public.partner_provisioning_events;
+create policy partner_provisioning_events_admin_read
+  on public.partner_provisioning_events for select to authenticated
+  using (private.is_active_admin());
+
+-- No INSERT/UPDATE/DELETE policy is granted to browser sessions.
+-- The future Edge Function writes with the server-side service role only after validating the admin JWT.
