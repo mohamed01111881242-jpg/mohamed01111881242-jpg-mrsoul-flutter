@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/validate-partner-onboarding.mjs"
       - "supabase/tests/partner_onboarding_*.sql"
+      - "supabase/migrations/2026*_partner_*.sql"
       - ".github/workflows/partner-onboarding-guard.yml"
   push:
     branches:
