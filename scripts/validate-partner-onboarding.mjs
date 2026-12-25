@@ -2,7 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const root = process.cwd();
-const read = (path) => fs.readFileSync(new URL(path, \`file://\${root}/\`), "utf8");
+const read = (path) => fs.readFileSync(new URL("file://" + root + "/" + path), "utf8");
 const migrations = [
   "supabase/migrations/20261225173509_restrict_delivery_settings_visibility.sql",
   "supabase/migrations/20261225173554_partner_role_applications.sql",
@@ -17,16 +17,16 @@ const joined = sql.join("\n");
 const fn = read("supabase/functions/admin-preflight-partner-application/index.ts");
 const provisioner = read("supabase/functions/admin-provision-approved-partner/index.ts");
 const adminUi = read("prototype/admin/applications.html");
-const catalog = fs.readFileSync(new URL("supabase/tests/partner_onboarding_catalog_assertions.sql", \`file://\${root}/\`), "utf8");
+const catalog = fs.readFileSync(new URL("file://" + root + "/supabase/tests/partner_onboarding_catalog_assertions.sql"), "utf8");
 const checks = [];
 
 function check(name, condition, detail = "") {
-  assert.ok(condition, \`FAIL: \${name}\${detail ? \` — \${detail}\` : ""}\`);
+  assert.ok(condition, "FAIL: " + name + (detail ? " — " + detail : ""));
   checks.push(name);
 }
 
 for (const path of migrations) {
-  check(\`migration exists on partner branch: \${path}\`, Boolean(read(path)));
+  check("migration exists on partner branch: " + path, Boolean(read(path)));
 }
 check("migration order is chronological", migrations.every((p, i) => i === 0 || migrations[i - 1] < p));
 check("role applications table has RLS", sql[1].toLowerCase().includes("create table if not exists public.role_applications") && /enable row level security/i.test(sql[1]));
@@ -57,5 +57,5 @@ check("Edge Function validates active admin", provisioner.includes('role !== "ad
 check("Edge Function does not create or invite Auth identity", !provisioner.includes("inviteUserByEmail") && !provisioner.includes("auth.admin.createUser"));
 check("admin UI requires confirmation and preflight before provisioning", adminUi.includes("window.confirm") && adminUi.includes("admin-preflight-partner-application") && adminUi.includes("admin-provision-approved-partner"));
 
-console.log(\`PASS: \${checks.length} partner onboarding static checks\`);
-for (const name of checks) console.log(\`✓ \${name}\`);
+console.log("PASS: " + checks.length + " partner onboarding static checks");
+for (const name of checks) console.log("✓ " + name);
