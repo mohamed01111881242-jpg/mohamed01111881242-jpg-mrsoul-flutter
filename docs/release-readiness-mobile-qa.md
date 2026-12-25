@@ -28,7 +28,7 @@ Read-only checks against the live database returned:
 | Those 28 functions without an empty search_path | 0 |
 | Patient address/GPS appointment columns granted to anon/authenticated | No rows returned |
 
-The 28 authenticated-callable SECURITY DEFINER functions are RPC entry points used by patient, doctor, pharmacy, courier, admin, and support flows. A static source scan showed user-facing functions checking `auth.uid()` and role/profile state, and admin-only functions calling `private.is_active_admin()`. That helper itself checks the current authenticated user against an active admin profile. This is a useful control check, not a line-by-line security audit or proof against every authorization flaw.
+The 28 authenticated-callable SECURITY DEFINER functions are RPC entry points used by patient, doctor, pharmacy, courier, admin, and support flows. A read-only static scan found a visible identity/role guard marker (`auth.uid()`, `private.is_active_admin()`, or the support-agent guard) in all 28; none lacked one. Admin-only functions call `private.is_active_admin()`, which checks the current authenticated user against an active admin profile. This is a useful control check, not a line-by-line security audit or proof against every authorization flaw.
 
 The Supabase advisor still reports:
 - Leaked-password protection is disabled. Enable it in Supabase Auth settings before real accounts are onboarded.
