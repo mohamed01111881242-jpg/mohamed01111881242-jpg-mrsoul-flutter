@@ -10,10 +10,13 @@ const migrations = [
   "supabase/migrations/20261225200000_partner_decision_audit.sql",
   "supabase/migrations/20261225210000_partner_facility_verification.sql",
   "supabase/migrations/20261225220000_lock_approved_partner_assignments.sql",
+  "supabase/migrations/20261226090000_atomic_partner_provisioning.sql",
 ];
 const sql = migrations.map(read);
 const joined = sql.join("\n");
 const fn = read("supabase/functions/admin-preflight-partner-application/index.ts");
+const provisioner = read("supabase/functions/admin-provision-approved-partner/index.ts");
+const adminUi = read("prototype/admin/applications.html");
 const catalog = fs.readFileSync(new URL("supabase/tests/partner_onboarding_catalog_assertions.sql", `file://${root}/`), "utf8");
 const checks = [];
 
