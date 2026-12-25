@@ -61,3 +61,7 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Monitoring/alerts, incident response, support escalation and manual fallback are rehearsed.
 - [ ] Legal, clinical, privacy, professional licensing, terms and consent reviews are signed off.
 - [ ] Deployment rollback and database migration rollback/forward-fix plan is approved.
+
+- [ ] Provisioning audit events are visible only to the active admin; browser sessions cannot insert, update, or delete events.
+- [ ] Every provisioning preflight/provision/rollback attempt records application ID, applicant user ID, active admin actor, outcome, and a unique idempotency key; no secrets or clinical data are logged.
+- [ ] Replaying the same idempotency key cannot create duplicate profiles, pharmacy records, specialty links, or invitations.
