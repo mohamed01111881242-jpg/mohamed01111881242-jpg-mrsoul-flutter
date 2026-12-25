@@ -18,21 +18,17 @@ begin
   if not private.is_active_admin() then raise exception 'غير مصرح بعرض حسابات المندوبين.'; end if;
   return query
   select p.id,p.full_name,p.area,
-    coalesce(sum(l.amount_piasters) filter(where l.entry_type in (
-      'platform_fee'::public.ledger_entry_type,'debt_payment'::public.ledger_entry_type,'adjustment'::public.ledger_entry_type
-    )),0)::bigint,
-    coalesce(sum(l.amount_piasters) filter(where l.entry_type='delivery_share'::public.ledger_entry_type),0)::bigint,
-    count(distinct j.id) filter(where j.status='delivered'::public.delivery_status)::bigint,
-    max(dp.created_at)
+    coalesce((select sum(l.amount_piasters)::bigint from public.courier_ledger l
+      where l.courier_profile_id=p.id and l.entry_type in (
+        'platform_fee'::public.ledger_entry_type,'debt_payment'::public.ledger_entry_type,'adjustment'::public.ledger_entry_type
+      )),0),
+    coalesce((select sum(l.amount_piasters)::bigint from public.courier_ledger l
+      where l.courier_profile_id=p.id and l.entry_type='delivery_share'::public.ledger_entry_type),0),
+    (select count(*)::bigint from public.delivery_jobs j where j.courier_profile_id=p.id and j.status='delivered'::public.delivery_status),
+    (select max(dp.created_at) from public.courier_debt_payments dp where dp.courier_profile_id=p.id)
   from public.profiles p
-  left join public.courier_ledger l on l.courier_profile_id=p.id
-  left join public.delivery_jobs j on j.courier_profile_id=p.id
-  left join public.courier_debt_payments dp on dp.courier_profile_id=p.id
   where p.role='courier'::public.account_role and p.courier_kind='platform'
-  group by p.id,p.full_name,p.area
-  order by coalesce(sum(l.amount_piasters) filter(where l.entry_type in (
-    'platform_fee'::public.ledger_entry_type,'debt_payment'::public.ledger_entry_type,'adjustment'::public.ledger_entry_type
-  )),0) desc,p.full_name;
+  order by 4 desc,p.full_name;
 end;
 $function$;
 revoke all on function public.admin_get_courier_financials() from public,anon;
