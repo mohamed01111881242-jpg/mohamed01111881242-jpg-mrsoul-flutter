@@ -651,8 +651,29 @@ using (
   )
 );
 
+
+create or replace function public.admin_get_failed_delivery_jobs()
+returns table(delivery_job_id uuid,order_id uuid,delivery_area text,failure_reason text,has_picked_stops boolean)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if not private.is_active_admin() then raise exception 'غير مصرح بعرض مهام التوصيل المتعثرة.'; end if;
+  return query
+  select j.id,o.id,o.delivery_area,j.failure_reason,
+    exists(select 1 from public.delivery_stops s where s.delivery_job_id=j.id and s.picked_up_at is not null)
+  from public.delivery_jobs j
+  join public.pharmacy_orders o on o.id=j.order_id
+  where j.status='failed'::public.delivery_status
+  order by j.created_at;
+end;
+$function$;
+
 revoke insert,update,delete,truncate on public.delivery_jobs,public.delivery_stops,public.courier_ledger,public.courier_debt_payments from public,anon,authenticated;
 revoke all on function public.admin_get_dispatchable_orders() from public,anon;
+revoke all on function public.admin_get_failed_delivery_jobs() from public,anon;
 revoke all on function public.admin_get_available_couriers(text) from public,anon;
 revoke all on function public.admin_dispatch_pharmacy_order(uuid,uuid,uuid[]) from public,anon;
 revoke all on function public.courier_get_my_delivery_jobs() from public,anon;
@@ -664,6 +685,7 @@ revoke all on function public.courier_report_delivery_issue(uuid,text) from publ
 revoke all on function public.admin_reassign_failed_delivery(uuid,uuid) from public,anon;
 revoke all on function public.admin_record_courier_debt_payment(uuid,integer,text) from public,anon;
 grant execute on function public.admin_get_dispatchable_orders() to authenticated;
+grant execute on function public.admin_get_failed_delivery_jobs() to authenticated;
 grant execute on function public.admin_get_available_couriers(text) to authenticated;
 grant execute on function public.admin_dispatch_pharmacy_order(uuid,uuid,uuid[]) to authenticated;
 grant execute on function public.courier_get_my_delivery_jobs() to authenticated;
