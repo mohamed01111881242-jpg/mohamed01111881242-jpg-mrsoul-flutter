@@ -84,3 +84,7 @@ A release is GO only when every P0 gate has evidence, no critical security issue
 - PR #14 password recovery: draft; live Auth journey untested.
 - PR #15 partner onboarding: draft; migration absent from production.
 - PR #16 readiness audit: documentation, static guard, disposable PostgreSQL integration tests and catalog assertions; no live schema changes.
+
+
+### Delivery settings visibility finding (2026-12-26)
+A read-only policy inspection found that `delivery_settings_read_authenticated` used `USING (true)`, exposing operational and financial configuration (including courier debt limit and revenue shares) to any authenticated account. A follow-up migration on `feature/partner-onboarding-requests` drops that broad read policy and the redundant overlapping UPDATE policy; the existing active-admin-only ALL policy remains the single browser authorization path. This migration is included in the disposable PostgreSQL CI sequence and catalog assertions. It has **not** been applied to the live Supabase project. The read-only admin settings page can therefore only be considered access-controlled for commission/notification tables; delivery settings visibility remains a live-production finding until the migration is reviewed, tested, and explicitly deployed.
