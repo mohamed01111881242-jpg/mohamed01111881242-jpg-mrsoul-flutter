@@ -80,3 +80,20 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Doctor attendance currently has a basic confirmation screen; reminders/escalation and patient rebooking flow are not fully implemented.
 - Support, diagnostics, admin management, storage permissions, and all exposed tables still require role-by-role security and end-to-end verification.
 - Clinical, privacy, legal, and operational review is required before real patient or pharmacy data is used.
+
+
+## Pharmacy quotation progress (2026-12-25)
+
+- Added server-mediated patient request creation, pharmacy pending-quote retrieval, pharmacy quote submission, sequential forwarding of only unavailable items to the next verified pharmacy in the same service area, and patient approval of the selected pharmacy split.
+- Pharmacy client roles cannot directly insert/update/delete pharmacy orders, quotes, or quote items; the RPCs enforce active patient/pharmacy ownership.
+- Added a pharmacy quote portal. It shows only the assigned prescription items and area; it does not return the patient's delivery address to the pharmacy.
+- Added patient UI to request medicine delivery with a delivery address, review pharmacy offers, and approve a full or partial split.
+- The pharmacy migration was checked in a transaction against the current database; client direct-write privileges were confirmed false and the migration was rolled back. No production schema changes were made.
+- The pharmacy migration, portal, and patient UI are on the feature branch only. No real pharmacy account or order has been used to run an end-to-end test.
+
+## Still outstanding after pharmacy quotation
+
+- Courier dispatch and route sequencing across selected pharmacies, including route-distance billing snapshots and GPS audit.
+- Courier and pharmacy-courier screens for pickup/drop-off events, cash collection, proof of delivery, failed delivery, and settlement.
+- Admin screens for reviewing pharmacy split/order lifecycle and dispatching jobs; current dashboard contains several visual sections without complete live workflow connections.
+- Patient case difficulty, live doctor ratings/reviews, full appointment history, reminders/escalation, and diagnostic/support E2E tests.
