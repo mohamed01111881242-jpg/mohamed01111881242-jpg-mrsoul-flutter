@@ -137,3 +137,11 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Courier pickup also verifies the corresponding pharmacy quote is marked prepared before recording collection.
 - Extended the notification event-type constraint to include the pharmacy and courier events emitted by the new workflows. This was necessary because the live constraint previously allowed only appointment and system-alert event names.
 - Added regression checks for pharmacy preparation authorization, direct-write denial, notification event types, and route/GPS permissions. These tests have not yet been run against a disposable database after the latest migrations.
+
+
+## Courier financial review (feature branch only, 2026-12-25)
+
+- Added an admin-only RPC that summarizes each platform courier's outstanding platform debt, accrued courier delivery share, completed deliveries, and last debt collection. The totals use separate correlated aggregates to avoid multiplying ledger balances across joined delivery/payment rows.
+- Added an admin financial page linked from the dispatch screen. An admin can record a cash collection against the courier's platform debt with an optional receipt reference.
+- The page displays courier share due separately; it does not initiate payouts or bank transfers. A payout/reconciliation workflow still needs an explicit business rule and approval.
+- The financial migration and UI are branch-only and have not been applied/deployed or tested with a real admin/courier account.
