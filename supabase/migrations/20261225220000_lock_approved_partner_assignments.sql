@@ -1,0 +1,78 @@
+-- Approved assignments become immutable; only a server-side provisioner may mark provisioned.
+create or replace function public.guard_role_application_review_update()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  active_admin_profile uuid;
+  pharmacy_is_eligible boolean := false;
+begin
+  if new.user_id is distinct from old.user_id
+    or new.requested_role is distinct from old.requested_role
+    or new.full_name is distinct from old.full_name
+    or new.contact_email is distinct from old.contact_email
+    or new.phone is distinct from old.phone
+    or new.area is distinct from old.area
+    or new.organization_name is distinct from old.organization_name
+    or new.facility_address is distinct from old.facility_address
+    or new.requested_specialty_ids is distinct from old.requested_specialty_ids
+    or new.pharmacy_license_number is distinct from old.pharmacy_license_number
+    or new.professional_registration is distinct from old.professional_registration
+    or new.applicant_note is distinct from old.applicant_note
+    or new.facility_type is distinct from old.facility_type
+    or new.facility_license_number is distinct from old.facility_license_number
+    or new.created_at is distinct from old.created_at then
+    raise exception 'بيانات مقدم الطلب لا يمكن تعديلها بعد الإرسال.';
+  end if;
+
+  if old.status in ('rejected','provisioned') and new.status is distinct from old.status then
+    raise exception 'لا يمكن إعادة فتح طلب مرفوض أو مكتمل.';
+  end if;
+  if old.status = 'pending' and new.status not in ('pending','reviewing','rejected') then
+    raise exception 'يجب نقل الطلب إلى المراجعة قبل الموافقة.';
+  end if;
+  if old.status = 'reviewing' and new.status not in ('reviewing','approved','rejected') then
+    raise exception 'انتقال الحالة غير مسموح.';
+  end if;
+  if old.status = 'approved' and new.status not in ('approved','provisioned') then
+    raise exception 'الطلب الموافق عليه لا يعود إلى المراجعة.';
+  end if;
+
+  if old.status in ('approved','provisioned')
+    and (new.courier_kind is distinct from old.courier_kind
+      or new.assigned_pharmacy_id is distinct from old.assigned_pharmacy_id) then
+    raise exception 'لا يمكن تغيير تعيين المندوب بعد الموافقة.';
+  end if;
+
+  if new.status = 'provisioned' and coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'تحديث حالة إنشاء الحساب متاح لوظيفة الخادم فقط.';
+  end if;
+
+  select p.id into active_admin_profile
+  from public.profiles p
+  where p.user_id = auth.uid() and p.role = 'admin' and p.is_active = true;
+  if active_admin_profile is null or new.reviewed_by is distinct from active_admin_profile or new.reviewed_at is null then
+    raise exception 'يجب تسجيل القرار بهوية مدير النظام النشط.';
+  end if;
+
+  if new.requested_role <> 'courier' and (new.courier_kind is not null or new.assigned_pharmacy_id is not null) then
+    raise exception 'تعيين المندوب متاح لطلبات المندوب فقط.';
+  end if;
+  if new.requested_role = 'courier' then
+    if new.courier_kind not in ('platform','pharmacy') then raise exception 'اختر نوع المندوب.'; end if;
+    if new.courier_kind = 'platform' and new.assigned_pharmacy_id is not null then raise exception 'مندوب المنصة لا يرتبط بصيدلية.'; end if;
+    if new.courier_kind = 'pharmacy' then
+      select exists(select 1 from public.pharmacies ph where ph.id = new.assigned_pharmacy_id and ph.is_active and ph.is_verified)
+      into pharmacy_is_eligible;
+      if not pharmacy_is_eligible then raise exception 'اختر صيدلية نشطة وموثقة.'; end if;
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+drop trigger if exists role_applications_guard_review_update on public.role_applications;
+create trigger role_applications_guard_review_update before update on public.role_applications
+for each row execute function public.guard_role_application_review_update();
+revoke all on function public.guard_role_application_review_update() from public, anon, authenticated;
