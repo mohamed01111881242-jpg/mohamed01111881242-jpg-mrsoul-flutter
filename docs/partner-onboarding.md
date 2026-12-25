@@ -37,3 +37,36 @@
 - The admin screen is a review queue only. It does not claim that a professional account has been provisioned.
 - Provisioning is intentionally not connected yet: the existing doctor and courier functions invite a new email identity, and the pharmacy-courier function creates a courier attached to an existing pharmacy. None is a verified applicant-identity-preserving pharmacy account provisioner.
 - Do not apply the migration to production or mark any applicant as operational until an isolated database test and role-specific provisioning design pass.
+
+
+## Partner application data completeness
+
+The application form now collects role-specific verification data:
+- Doctor: one or more active medical specialty IDs.
+- Pharmacy: facility address and pharmacy license number.
+- Diagnostic center: facility address.
+- All applicants: name, contact phone, service area, and optional organization/registration details.
+
+The migration adds `facility_address`, `requested_specialty_ids`, and `pharmacy_license_number`, protects them as immutable applicant fields after submission, and adds database checks so doctor applications cannot omit specialties, pharmacies cannot omit license numbers, and pharmacy/diagnostic-center applications cannot omit a minimally complete address.
+
+The admin review queue resolves specialty IDs to readable specialty names and shows facility address and license data. Applicant portal now supports explicit sign-out.
+
+## Provisioning boundary — intentionally not automated yet
+
+The existing server functions are not safe drop-in provisioners for these applications:
+- `admin-create-doctor` invites a new Auth identity and inserts a new doctor profile; using it for an existing applicant would create a duplicate identity.
+- `admin-create-courier` also invites a new identity and creates a new platform-courier profile.
+- `admin-create-pharmacy-courier` invites a new courier identity and requires an already-active, verified pharmacy. It is not a pharmacy-account creator.
+- No verified pharmacy-owner provisioning function is present.
+- Existing applicants may already have patient profiles and possibly patient history. A future provisioner must not silently overwrite a patient account or orphan its records.
+
+Required design before implementation:
+1. Admin selects a specific pending application and confirms identity/verification evidence.
+2. A server-side function receives only the application ID and an explicit approved action; it derives applicant user ID, email, role, and submitted details from the database, never from browser-supplied identity fields.
+3. It verifies the caller's active admin role, application state, applicant's current Auth identity, existing profile role and patient-history conflicts, required documents, active specialty IDs, service-area eligibility, and pharmacy prerequisites.
+4. It provisions or rejects safely and idempotently; never sends a second invite to a different identity.
+5. It writes a server-side audit record and transitions the application only after the profile and role-specific records are committed.
+6. Pharmacy onboarding is a distinct flow requiring facility verification and a pharmacy record; courier onboarding must explicitly choose platform or pharmacy affiliation.
+7. Any failure rolls back created records and leaves the application in a retryable review state.
+
+No Edge Function has been deployed or invoked for partner provisioning. The current UI remains a review-only queue.
