@@ -47,5 +47,14 @@ check("preflight validates normalized pharmacy license", /normalizeLicense/i.tes
 check("catalog assertion checks normalized unique index", /pharmacies_license_normalized_uidx/i.test(catalog));
 check("catalog assertion forbids browser audit writes", /browser write policy exists/i.test(catalog));
 
+check("provisioning migration adds diagnostic license uniqueness", /diagnostic_centers_license_normalized_uidx/i.test(sql[5]));
+check("provisioner locks approved application", /for update/i.test(sql[5]) && /status <> 'approved'/i.test(sql[5]));
+check("provisioner blocks existing profile conversion", /exists\\(select 1 from public\\.profiles where user_id = app\\.user_id\\)/i.test(sql[5]));
+check("provisioner writes success audit and final state", /partner_provisioning_events/i.test(sql[5]) && /status='provisioned'/i.test(sql[5]));
+check("provisioner RPC is service-role only", /grant execute on function public\\.provision_approved_partner[\\s\\S]*to service_role/i.test(sql[5]));
+check("Edge Function validates active admin", /role !== "admin"/i.test(provisioner) && /is_active !== true/i.test(provisioner));
+check("Edge Function does not create or invite Auth identity", !/inviteUserByEmail|auth\\.admin\\.createUser/i.test(provisioner));
+check("admin UI requires confirmation and preflight before provisioning", /window\\.confirm/i.test(adminUi) && /admin-preflight-partner-application/i.test(adminUi) && /admin-provision-approved-partner/i.test(adminUi));
+
 console.log(`PASS: ${checks.length} partner onboarding static checks`);
 for (const name of checks) console.log(`✓ ${name}`);
