@@ -29,5 +29,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate partner migrations and preflight safety
+      - name: Fetch partner implementation branch\n        run: git fetch --no-tags origin feature/partner-onboarding-requests\n      - name: Validate partner migrations and preflight safety
         run: node scripts/validate-partner-onboarding.mjs
