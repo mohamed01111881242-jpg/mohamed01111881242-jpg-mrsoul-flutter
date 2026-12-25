@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>موعدك فارما | إشعارات الإدارة</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#123247;--teal:#087f83;--bg:#f3f7fa;--ink:#1d2c3a;--muted:#718096;--line:#e3ebf0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Tahoma,Arial}.top{background:var(--navy);color:#fff;padding:18px max(16px,calc((100% - 900px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}.top a{color:#b9ece4;text-decoration:none}.wrap{max-width:900px;margin:26px auto;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:15px}.panel h1,.panel h2{margin:0 0 10px}.muted{color:var(--muted);font-size:12px;line-height:1.9}.field{display:grid;gap:7px;margin:13px 0;font-size:13px}.field input,.field textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}.field textarea{min-height:110px;resize:vertical}.btn{border:0;border-radius:9px;background:var(--teal);color:#fff;padding:11px 17px;font:inherit;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.btn.secondary{background:#edf5f5;color:var(--teal)}.error{color:#a33;font-size:13px;margin-top:10px}.success{background:#eef8f2;color:#216b45;border-radius:10px;padding:12px;margin:12px 0;font-size:13px;line-height:1.8}.targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.target{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:13px}.target input{accent-color:var(--teal);width:17px;height:17px}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#f6fafb;border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:130px}.stat b{display:block;font-size:23px;margin-top:5px}.history{border-top:1px solid var(--line);padding:12px 0;font-size:13px;line-height:1.8}.history small{display:block;color:var(--muted)}@media(max-width:520px){.panel{padding:15px}.targets{grid-template-columns:1fr}.top{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top"><strong>✚ موعدك فارما — مركز إشعارات الإدارة</strong><a href="/prototype/admin/index.html">العودة للوحة الإدارة ↗</a></header>
+<main class="wrap">
+<section class="panel" id="loginPanel">
+<h1>دخول الإدارة</h1><p class="muted">هذه الصفحة ترسل إشعارات داخل المنصة فقط. يجب تسجيل الدخول بحساب الإدارة النشط.</p>
+<form id="loginForm"><label class="field">البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label><label class="field">كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label><button class="btn" id="loginBtn">دخول</button></form><div class="error" id="loginError"></div>
+</section>
+<section id="adminPanel" hidden>
+<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>إرسال إشعار جديد</h1><p class="muted" id="adminName"></p></div><button class="btn secondary" id="logoutBtn">تسجيل الخروج</button></div>
+<div class="stats"><div class="stat"><span class="muted">الحسابات النشطة المستهدفة</span><b id="recipientCount">—</b></div><div class="stat"><span class="muted">نوع الإشعار</span><b style="font-size:16px">داخل المنصة</b></div></div>
+<form id="sendForm">
+<div class="field"><strong>حدد المستلمين</strong><label class="target"><input type="checkbox" id="allRoles" checked> إرسال إلى الجميع (كل الأدوار)</label>
+<div class="targets" id="roleTargets">
+<label class="target"><input type="checkbox" value="patient"> المرضى</label>
+<label class="target"><input type="checkbox" value="doctor"> الأطباء</label>
+<label class="target"><input type="checkbox" value="pharmacy"> الصيدليات</label>
+<label class="target"><input type="checkbox" value="courier"> المندوبون</label>
+<label class="target"><input type="checkbox" value="diagnostic_center"> مراكز التحاليل والأشعة</label>
+<label class="target"><input type="checkbox" value="support_agent"> خدمة العملاء</label>
+<label class="target"><input type="checkbox" value="admin"> الإدارة</label>
+</div></div>
+<label class="field">عنوان الإشعار<input id="noticeTitle" maxlength="120" required placeholder="مثال: تحديث مواعيد العمل"></label>
+<label class="field">نص الإشعار<textarea id="noticeMessage" maxlength="1000" required placeholder="اكتب رسالة واضحة ومختصرة لكل المستلمين المحددين"></textarea></label>
+<p class="muted">تنبيه: لا تضع تشخيصًا أو تفاصيل روشتة أو بيانات صحية حساسة في إشعار جماعي.</p>
+<button class="btn" id="sendBtn" type="submit">إرسال الإشعار للمستهدفين</button><div id="sendStatus" class="muted" aria-live="polite"></div>
+</form></div>
+<div class="panel"><h2>آخر الإشعارات المرسلة</h2><div class="muted">يعرض آخر رسائل النظام التي وصلت إلى حسابات المستلمين.</div><div id="historyList">جارٍ التحميل…</div></div>
+</section>
+</main>
+<script>
+const SB_URL="https://fsyfuscyctoblubatcxe.supabase.co";
+const SB_KEY="sb_publishable__QR2woMXJKQUDfEbePjMUw_tZna2XdX";
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const $=id=>document.getElementById(id);
+let adminProfile=null;
+const roleNames={patient:"المرضى",doctor:"الأطباء",pharmacy:"الصيدليات",courier:"المندوبون",diagnostic_center:"مراكز التشخيص",support_agent:"خدمة العملاء",admin:"الإدارة"};
+function selectedRoles(){if($("allRoles").checked)return Object.keys(roleNames);return [...$("roleTargets").querySelectorAll("input:checked")].map(x=>x.value)}
+async function updateRecipientCount(){
+ if(!adminProfile)return;const roles=selectedRoles();if(!roles.length){$("recipientCount").textContent="0";return}
+ const {count,error}=await sb.from("profiles").select("id",{count:"exact",head:true}).eq("is_active",true).in("role",roles);
+ $("recipientCount").textContent=error?"—":String(count??0);
+}
+$("allRoles").addEventListener("change",()=>{$("roleTargets").querySelectorAll("input").forEach(x=>{x.checked=false;x.disabled=$("allRoles").checked});updateRecipientCount()});
+$("roleTargets").querySelectorAll("input").forEach(x=>x.addEventListener("change",()=>{if([...$("roleTargets").querySelectorAll("input:checked")].length)$("allRoles").checked=false;updateRecipientCount()}));
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginBtn").disabled=true;$("loginError").textContent="";
+ try{
+  const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;
+  const {data:profile,error:profileError}=await sb.from("profiles").select("id,full_name,role,is_active").eq("user_id",data.user.id).maybeSingle();if(profileError)throw profileError;
+  if(!profile||profile.role!=="admin"||!profile.is_active){await sb.auth.signOut();throw new Error("هذا الحساب ليس حساب إدارة نشطًا.")}
+  adminProfile=profile;$("loginPanel").hidden=true;$("adminPanel").hidden=false;$("adminName").textContent="مرحبًا "+profile.full_name+" — الإرسال متاح لحساب الإدارة فقط.";
+  await updateRecipientCount();await loadHistory();
+ }catch(err){$("loginError").textContent=err.message||"تعذر تسجيل الدخول."}
+ finally{$("loginBtn").disabled=false}
+});
+$("sendForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!adminProfile)return;
+ const roles=selectedRoles(),title=$("noticeTitle").value.trim(),message=$("noticeMessage").value.trim();
+ if(!roles.length){$("sendStatus").textContent="حدد دورًا واحدًا على الأقل.";return}
+ if(!title||!message){$("sendStatus").textContent="اكتب عنوان الإشعار ونصه.";return}
+ $("sendBtn").disabled=true;$("sendStatus").textContent="جارٍ جلب الحسابات النشطة…";
+ try{
+  const {data:recipients,error:recipientsError}=await sb.from("profiles").select("id,role").eq("is_active",true).in("role",roles);
+  if(recipientsError)throw recipientsError;if(!recipients?.length)throw new Error("لا توجد حسابات نشطة ضمن الاختيار.");
+  let sent=0;const stamp=Date.now();
+  for(let i=0;i<recipients.length;i+=100){
+   const batch=recipients.slice(i,i+100).map(p=>({recipient_profile_id:p.id,event_type:"system_alert",title,message,scheduled_for:new Date().toISOString(),dedupe_key:"admin-broadcast-"+stamp+"-"+p.id}));
+   const {error}=await sb.from("notifications").insert(batch);if(error)throw error;sent+=batch.length;
+  }
+  $("sendStatus").textContent="تم إرسال الإشعار إلى "+sent+" حساب نشط. سيظهر داخل تبويب الإشعارات في حساباتهم.";
+  $("noticeTitle").value="";$("noticeMessage").value="";await loadHistory();
+ }catch(err){$("sendStatus").textContent="تعذر إكمال الإرسال: "+(err.message||"خطأ غير معروف")}
+ finally{$("sendBtn").disabled=false}
+});
+async function loadHistory(){
+ const box=$("historyList");box.textContent="جارٍ تحميل السجل…";
+ const {data,error}=await sb.from("notifications").select("id,title,message,created_at,recipient_profile_id").eq("event_type","system_alert").order("created_at",{ascending:false}).limit(30);
+ if(error){box.textContent="تعذر تحميل السجل: "+error.message;return}
+ if(!data?.length){box.textContent="لا توجد إشعارات مسجلة بعد.";return}
+ const ids=[...new Set(data.map(x=>x.recipient_profile_id))];
+ const {data:profiles}=await sb.from("profiles").select("id,role").in("id",ids);
+ const roleById=new Map((profiles||[]).map(x=>[x.id,x.role]));
+ box.innerHTML="";
+ data.forEach(item=>{const row=document.createElement("div");row.className="history";const b=document.createElement("b");b.textContent=item.title;const msg=document.createElement("div");msg.textContent=item.message;const small=document.createElement("small");small.textContent=new Date(item.created_at).toLocaleString("ar-EG")+" · "+(roleNames[roleById.get(item.recipient_profile_id)]||"مستلم");row.append(b,msg,small);box.appendChild(row)});
+}
+$("logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();adminProfile=null;$("adminPanel").hidden=true;$("loginPanel").hidden=false;$("password").value=""});
+</script>
+</body></html>

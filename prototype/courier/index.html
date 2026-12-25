@@ -24,4 +24,4 @@ async function completeJob(button){const card=button.closest("[data-job]");const
 async function reportIssue(button){const card=button.closest("[data-job]");const reason=prompt("اكتب سبب تعذر التسليم:");if(!reason)return;button.disabled=true;try{const {error}=await sb.rpc("courier_report_delivery_issue",{p_delivery_job_id:card.dataset.job,p_reason:reason});if(error)throw error;stopTracking();alert("تم إرسال البلاغ إلى الإدارة.");await loadJobs();}catch(e){card.querySelector("[data-error]").textContent=e.message||"تعذر إرسال البلاغ.";}finally{button.disabled=false;}}
 async function logout(){stopTracking();await sb.auth.signOut();courierProfile=null;$("app").hidden=true;$("login").hidden=false;}
 $("loginForm").addEventListener("submit",login);(async()=>{const {data:{session}}=await sb.auth.getSession();if(session)await openApp(session.user)})().catch(e=>$("loginError").textContent=e.message||"تعذر فتح الحساب");
-</script></body></html>
+</script><script src="/prototype/shared/media-notifications.js" defer></script></body></html>
