@@ -182,3 +182,12 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Final delivery now requires a proof image uploaded by the assigned courier into their own folder in the private storage bucket. The database verifies the path and file owner before marking the job delivered.
 - Added an admin courier financial summary page separating platform debt from courier delivery-share totals, plus the existing debt collection action.
 - These are still branch-only changes. The Edge Function has not been deployed, migrations have not been applied, and no production route, GPS trail, proof upload, cash collection, or pharmacy preparation has been exercised end to end.
+
+
+## Live Supabase security review (2026-12-25)
+
+- Supabase Security Advisor reports no critical findings at the time of review.
+- Existing warnings include leaked-password protection being disabled, five authenticated-callable `SECURITY DEFINER` RPCs, and multiple permissive RLS policies (performance warnings). The four callable functions were inspected: doctor response checks active doctor ownership; patient directory/slots require an active patient and return constrained directory/schedule data; support contact requires admin or an authorized support agent with ticket access. These are intentional RPCs with an empty search path, but the advisor still flags their execution model.
+- The new booking wrapper revokes authenticated execution of the older `create_patient_appointment` RPC. The remaining live warnings will not disappear until the branch migrations are applied and the Auth password setting is enabled.
+- Leaked-password protection must be enabled in the Supabase Auth security settings by an authorized project admin. No live Auth setting was changed.
+- The eight new branch migrations are not present in the live migration history; only the earlier appointment-privacy migrations are applied.
