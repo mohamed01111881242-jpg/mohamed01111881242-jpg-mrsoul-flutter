@@ -1,0 +1,154 @@
+name: Partner onboarding migration guard
+
+on:
+  pull_request:
+    branches:
+      - mawedak-pharma-foundation
+    paths:
+      - "scripts/validate-partner-onboarding.mjs"
+      - "scripts/validate-admin-settings.mjs"
+      - "prototype/admin/settings.html"
+      - "supabase/tests/partner_onboarding_*.sql"
+      - "supabase/migrations/2026*_partner_*.sql"
+      - ".github/workflows/partner-onboarding-guard.yml"
+  push:
+    branches:
+      - feature/production-readiness-audit
+    paths:
+      - "scripts/validate-partner-onboarding.mjs"
+      - "scripts/validate-admin-settings.mjs"
+      - "prototype/admin/settings.html"
+      - "supabase/tests/partner_onboarding_*.sql"
+      - ".github/workflows/partner-onboarding-guard.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-migration-guard:
+    name: Validate partner onboarding migrations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out readiness branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch partner implementation branch
+        run: git fetch --no-tags origin feature/partner-onboarding-requests
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check partner Edge Functions
+        run: |
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-provision-approved-partner/index.ts > /tmp/admin-provision-approved-partner.ts
+          deno check /tmp/admin-preflight-partner-application.ts
+          deno check /tmp/admin-provision-approved-partner.ts
+      - name: Validate partner migrations and preflight safety
+        run: node scripts/validate-partner-onboarding.mjs
+      - name: Validate admin settings page safety
+        run: node scripts/validate-admin-settings.mjs
+
+  postgres-integration:
+    name: Apply migrations and test RLS/triggers on disposable PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: partner_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d partner_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: partner_test
+    steps:
+      - name: Check out readiness branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch partner implementation branch
+        run: git fetch --no-tags origin feature/partner-onboarding-requests
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check partner Edge Functions
+        run: |
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-provision-approved-partner/index.ts > /tmp/admin-provision-approved-partner.ts
+          deno check /tmp/admin-preflight-partner-application.ts
+          deno check /tmp/admin-provision-approved-partner.ts
+      - name: Bootstrap isolated Supabase-compatible roles and schema
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_bootstrap.sql
+      - name: Apply partner migrations in order
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in \
+            20261225150000_partner_role_applications.sql \
+            20261225190000_partner_admin_approval.sql \
+            20261225200000_partner_decision_audit.sql \
+            20261225210000_partner_facility_verification.sql \
+            20261225220000_lock_approved_partner_assignments.sql \
+            20261226090000_atomic_partner_provisioning.sql \
+            20261226110000_restrict_delivery_settings_visibility.sql
+          do
+            echo "Applying $migration"
+            git show "origin/feature/partner-onboarding-requests:supabase/migrations/$migration" | psql -v ON_ERROR_STOP=1
+          done
+      - name: Run catalog assertions
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_catalog_assertions.sql
+      - name: Test applicant, admin approval, audit, and server provisioning
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_behavior.sql
+      - name: Verify decision update rolls back when audit insert fails
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_audit_atomicity.sql
+      - name: Test doctor, pharmacy, and diagnostic center provisioning
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_all_roles.sql
+      - name: Verify provisioning refuses existing patient profiles
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_reject_existing_profile.sql
+      - name: Verify courier review can precede operational assignment
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_courier_review_transition.sql
+      - name: Verify applicant cannot self-approve or assign courier
+        shell: bash
+        run: |
+          if psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_reject_escalation.sql; then
+            echo "Expected applicant escalation attempt to be rejected"
+            exit 1
+          else
+            echo "PASS: applicant escalation was rejected"
+          fi
+      - name: Verify approved courier assignment is immutable
+        shell: bash
+        run: |
+          if psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_reject_assignment_mutation.sql; then
+            echo "Expected assignment mutation to be rejected"
+            exit 1
+          else
+            echo "PASS: assignment mutation was rejected"
+          fi
+      - name: Verify non-admin cannot read provisioning audit
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_audit_rls.sql
+      - name: Verify normalized pharmacy license uniqueness
+        shell: bash
+        run: |
+          if psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_reject_duplicate_license.sql; then
+            echo "Expected normalized duplicate license to be rejected"
+            exit 1
+          else
+            echo "PASS: normalized duplicate pharmacy license was rejected"
+          fi
