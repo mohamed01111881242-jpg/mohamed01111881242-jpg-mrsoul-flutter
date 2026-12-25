@@ -38,8 +38,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check partner preflight Edge Function
-        run: git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts && deno check /tmp/admin-preflight-partner-application.ts
+      - name: Type-check partner Edge Functions
+        run: |
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-provision-approved-partner/index.ts > /tmp/admin-provision-approved-partner.ts
+          deno check /tmp/admin-preflight-partner-application.ts
+          deno check /tmp/admin-provision-approved-partner.ts
       - name: Validate partner migrations and preflight safety
         run: node scripts/validate-partner-onboarding.mjs
 
@@ -76,8 +80,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check partner preflight Edge Function
-        run: git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts && deno check /tmp/admin-preflight-partner-application.ts
+      - name: Type-check partner Edge Functions
+        run: |
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-preflight-partner-application/index.ts > /tmp/admin-preflight-partner-application.ts
+          git show origin/feature/partner-onboarding-requests:supabase/functions/admin-provision-approved-partner/index.ts > /tmp/admin-provision-approved-partner.ts
+          deno check /tmp/admin-preflight-partner-application.ts
+          deno check /tmp/admin-provision-approved-partner.ts
       - name: Bootstrap isolated Supabase-compatible roles and schema
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_onboarding_bootstrap.sql
       - name: Apply partner migrations in order
@@ -89,7 +97,8 @@ jobs:
             20261225190000_partner_admin_approval.sql \
             20261225200000_partner_decision_audit.sql \
             20261225210000_partner_facility_verification.sql \
-            20261225220000_lock_approved_partner_assignments.sql
+            20261225220000_lock_approved_partner_assignments.sql \
+            20261226090000_atomic_partner_provisioning.sql
           do
             echo "Applying $migration"
             git show "origin/feature/partner-onboarding-requests:supabase/migrations/$migration" | psql -v ON_ERROR_STOP=1
