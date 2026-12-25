@@ -147,3 +147,6 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 
 
 - A follow-up rollback-wrapped admin smoke test also exercised four mutation RPCs with non-existent synthetic IDs. Dispatch, failed-job reassignment, courier debt payment, and review-visibility changes each returned their expected validation errors; no data was changed. These checks validate negative paths only, not successful operations.
+
+
+- A read-only scan of functions referencing `pharmacy_quotes` found a second invalid `q.created_at` reference in `pharmacy_get_my_accepted_orders()`. The actual column is `submitted_at`; a corrected query shape passed a read-only EXPLAIN. PR #25 now includes a fix for both affected RPCs. Both production functions remain unchanged until an approved migration is applied.
