@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 
 const root = process.cwd();
 const read = (path) => fs.readFileSync(new URL(path, `file://${root}/`), "utf8");
