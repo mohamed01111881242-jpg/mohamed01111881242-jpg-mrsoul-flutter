@@ -97,3 +97,24 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - Courier and pharmacy-courier screens for pickup/drop-off events, cash collection, proof of delivery, failed delivery, and settlement.
 - Admin screens for reviewing pharmacy split/order lifecycle and dispatching jobs; current dashboard contains several visual sections without complete live workflow connections.
 - Patient case difficulty, live doctor ratings/reviews, full appointment history, reminders/escalation, and diagnostic/support E2E tests.
+
+
+## Courier dispatch and delivery progress (2026-12-25)
+
+- Patient delivery requests now require a delivery map pin; the coordinates are stored on the pharmacy order and are not returned by the pharmacy quote RPC or exposed to doctor appointment reads.
+- Added admin dispatch RPCs and an admin dispatch page. Only an active admin can view approved orders, select an active platform courier in the same area, and create the ordered pharmacy pickup stops.
+- Added a courier portal. At job start it gets the courier's current GPS position, requests a driving route from the public OSRM routing endpoint through the pharmacy stops to the patient, and submits the map distance for billing. The delivery job keeps the rate/share settings snapshot captured at dispatch.
+- Billing uses map distance. GPS audit samples are accumulated server-side while the courier page is active; the browser may pause location tracking when backgrounded or the device screen is locked.
+- Courier pickup must follow the stop sequence. Completion requires confirmation of cash collection, recipient details, and a photo uploaded to the private `mawedak-private-files` bucket.
+- Added restricted read access to delivery proof for the patient, assigned courier, and active admin. Pharmacy and doctor roles do not receive patient delivery coordinates or delivery proof.
+- Added courier debt-limit checks at job start and admin debt-payment recording. Ledger convention in this workflow: positive `platform_fee` increases courier debt, negative `debt_payment` reduces it; `delivery_share` is tracked separately.
+- The courier migration was syntax/permission checked in a database transaction and rolled back. Client direct writes to delivery jobs, stops, courier ledger, and debt payments were confirmed disabled for authenticated users.
+- **No courier migration has been applied to the live database.** No real courier account, pharmacy order, map route, cash payment, or proof upload has been tested end to end.
+
+## Remaining before production readiness
+
+- Run a complete end-to-end journey with dedicated test accounts for patient, doctor, at least two pharmacies, admin, and courier.
+- Verify OSRM availability/rate limits in the target region; it is a public routing service, not a guaranteed production SLA.
+- Add recovery/monitoring for GPS interruptions, route-provider failures, failed deliveries after pickup, refunds/cancellations, and pharmacy settlement reconciliation.
+- Add visible patient delivery tracking and a complete admin courier finance/reassignment screen.
+- Complete appointment case-difficulty capture, doctor ratings/reviews, appointment completion/payment state, reminders, and a full role-by-role audit of every table, RPC, and storage policy.
