@@ -128,3 +128,12 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - The route endpoint sends the courier start, pharmacy stop, and delivery destination coordinates to the public OSRM demo service. This is prototype-only: before real patient data is used, replace it with an approved routing provider and disclose/obtain any required consent under the privacy policy.
 - These migration and Edge Function files are on the feature branch only. They have not been applied/deployed to the live Supabase project. The courier page has not been tested with a real courier account, and no live delivery has been run.
 - The public OSRM demo endpoint has no production SLA or guaranteed availability. Do not use this configuration for production billing without provider approval, rate-limit review, fallback behavior, and route-result monitoring.
+
+
+## Pharmacy preparation gate and notification events (2026-12-25)
+
+- Added a pharmacy portal view for patient-approved quotes and a server-side action for each pharmacy to confirm its accepted items are prepared.
+- Admin dispatch lists only orders for which every accepted pharmacy quote is marked prepared. A database trigger independently blocks delivery-job creation if any accepted pharmacy quote is still unprepared.
+- Courier pickup also verifies the corresponding pharmacy quote is marked prepared before recording collection.
+- Extended the notification event-type constraint to include the pharmacy and courier events emitted by the new workflows. This was necessary because the live constraint previously allowed only appointment and system-alert event names.
+- Added regression checks for pharmacy preparation authorization, direct-write denial, notification event types, and route/GPS permissions. These tests have not yet been run against a disposable database after the latest migrations.
