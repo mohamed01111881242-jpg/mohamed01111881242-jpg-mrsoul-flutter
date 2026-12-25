@@ -53,9 +53,9 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 ## Blockers before coding the provisioner
 
 - Add an explicit `approved` state or a separate approval record; current state constraint does not support approval.
-- Decide/implement pharmacy courier affiliation selection in admin UI.
+- [x] Add admin-only courier type and verified-pharmacy affiliation selection.
 - The applicant form now collects diagnostic facility type and facility license number; admin preflight validates both, while original document verification remains manual.
-- Add a unique constraint/index for normalized pharmacy license number after checking duplicates.
+- [ ] Add a database-level unique normalized pharmacy license constraint after a duplicate-data audit.
 - Confirm whether organization owners can own clinics and diagnostic centers simultaneously and whether one profile may own multiple facilities.
 - Run the migration and RPC against an isolated disposable database, including rollback and concurrency tests, before production.
 
@@ -88,3 +88,13 @@ The read-only preflight and admin button are branch-only. They are not deployed.
 - The admin screen cannot manually select `provisioned`; that status is reserved for the future atomic provisioning transaction.
 - Preflight now requires `approved` and checks pharmacy organization name, address, license duplication, diagnostic center type/license, and courier affiliation.
 - The applicant form captures diagnostic center type and facility license; applicant-supplied courier affiliation remains prohibited.
+
+
+## Work completed in the current iteration
+- Approval state, transition guard, admin approval/rejection audit trigger, and server-only `provisioned` transition are authored in branch migrations.
+- Admin review page supports approval and courier assignment; provisioned is display-only and cannot be selected manually.
+- Applicant form now collects diagnostic facility type and license number.
+- Preflight requires approved status and validates all available role-specific fields.
+- Approved courier affiliation is immutable; platform/pharmacy courier requirements are enforced only when approving, so an application can enter review before final assignment.
+- Admin/applicant page inline JavaScript syntax checks pass.
+- These changes remain un-deployed and un-applied; isolated database tests and Deno function checks remain mandatory.
