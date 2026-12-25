@@ -16,6 +16,8 @@ on:
       - feature/production-readiness-audit
     paths:
       - "scripts/validate-partner-onboarding.mjs"
+      - "scripts/validate-admin-settings.mjs"
+      - "prototype/admin/settings.html"
       - "supabase/tests/partner_onboarding_*.sql"
       - ".github/workflows/partner-onboarding-guard.yml"
 
