@@ -50,6 +50,7 @@ check("catalog assertion forbids browser audit writes", /browser write policy ex
 check("provisioning migration adds diagnostic license uniqueness", sql[5].includes("diagnostic_centers_license_normalized_uidx"));
 check("provisioner locks approved application", sql[5].toLowerCase().includes("for update") && sql[5].includes("app.status <> 'approved'"));
 check("provisioner blocks existing profile conversion", sql[5].includes("if exists(select 1 from public.profiles where user_id = app.user_id)"));
+check("new pharmacy delivery starts disabled", /delivery_available\)\s*values[\s\S]{0,220}app\.phone,false\)/i.test(sql[5]));
 check("provisioner writes success audit and final state", sql[5].includes("partner_provisioning_events") && sql[5].includes("status='provisioned'"));
 check("provisioner RPC is service-role only", sql[5].includes("grant execute on function public.provision_approved_partner(uuid,uuid,text) to service_role;"));
 check("Edge Function validates active admin", provisioner.includes('role !== "admin"') && provisioner.includes("is_active !== true"));
