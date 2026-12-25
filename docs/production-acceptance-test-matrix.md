@@ -3,8 +3,10 @@
 Record each test with build SHA, database migration version, account role, device/browser, result, and evidence link. Never use real patient data.
 
 ## Authentication
-- [ ] Patient self-signup creates only an active patient profile; duplicate email and unconfirmed email paths are safe.
+- [ ] Patient self-signup from both booking and patient-account portals creates only one active patient profile; duplicate email and unconfirmed email paths are safe.
 - [ ] Doctor/pharmacy/courier/diagnostic-center signup creates an application only; it does not grant a role.
+- [ ] Admin approval is bound to the exact applicant user ID; no second identity is invited or created accidentally.
+- [ ] Doctor provisioning reuses the applicant identity or explicitly rejects mismatched identities; pharmacy account provisioning has its own verified server-side path.
 - [ ] Admin approval uses a trusted server-side provisioning function and records who approved it.
 - [ ] Rejected/suspended users cannot enter role portals or call protected RPCs.
 - [ ] Login/logout/session expiry/reset link/reused link/wrong role are tested.
