@@ -6,6 +6,8 @@ on:
       - mawedak-pharma-foundation
     paths:
       - "scripts/validate-partner-onboarding.mjs"
+      - "scripts/validate-admin-settings.mjs"
+      - "prototype/admin/settings.html"
       - "supabase/tests/partner_onboarding_*.sql"
       - "supabase/migrations/2026*_partner_*.sql"
       - ".github/workflows/partner-onboarding-guard.yml"
@@ -47,6 +49,8 @@ jobs:
           deno check /tmp/admin-provision-approved-partner.ts
       - name: Validate partner migrations and preflight safety
         run: node scripts/validate-partner-onboarding.mjs
+      - name: Validate admin settings page safety
+        run: node scripts/validate-admin-settings.mjs
 
   postgres-integration:
     name: Apply migrations and test RLS/triggers on disposable PostgreSQL
