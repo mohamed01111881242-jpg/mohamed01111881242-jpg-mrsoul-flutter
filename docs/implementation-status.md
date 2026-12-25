@@ -61,3 +61,144 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - No real payment collection, automatic deductions, or transfers are established.
 - Map billing distance and GPS audit settings exist in the database, but a complete production delivery workflow has not been verified.
 - Preserve existing production deployments and Supabase configuration. Never expose service-role secrets in browser code.
+
+
+## Progress in `feature/doctor-prescription-followup` (2026-12-25)
+
+- Added `doctor_issue_prescription`, a SECURITY DEFINER RPC with an empty search path. It verifies the signed-in active doctor owns the appointment, requires a confirmed/completed appointment, validates the follow-up date and medicine list, and writes the prescription and its items atomically.
+- Revoked direct INSERT/UPDATE/DELETE/TRUNCATE on `prescriptions` and `prescription_items` from client roles; reads remain governed by the existing RLS policies.
+- Added a doctor-side prescription/follow-up form and a patient medical-history page linked from the booking session.
+- The migration was syntax/permission checked inside a transaction against the current project and rolled back. The check confirmed authenticated users cannot directly insert prescriptions/items, while the RPC is executable; a caller without an active doctor profile was rejected.
+- **The migration has not been applied to the live database.** The branch has not been merged or deployed. No real patient/doctor end-to-end test has been performed.
+
+## Remaining product work
+
+- Pharmacy quote and preparation workflows, patient split approval, admin dispatch, courier pickup sequencing, route-based map billing, GPS audit capture, cash collection confirmation, and delivery completion now have code on the feature branch. They remain un-applied/un-deployed and have not passed a full real-account end-to-end test.
+- Courier settlement/reconciliation views, pharmacy stock/availability maintenance, pickup dispute handling, refunds/cancellations, and delivery exception escalation still need implementation and policy review.
+- Patient case-difficulty capture, doctor ratings/reviews, and patient appointment history now have branch UI/RPC/migration coverage. They remain un-applied/un-deployed and have not passed a full patient/doctor account test. Dependable SMS/WhatsApp/push notifications remain incomplete.
+- Doctor attendance reminders/escalation and patient rebooking flow are not fully implemented.
+- Support, diagnostics, admin management, storage permissions, and all exposed tables still require role-by-role security and end-to-end verification.
+- The prototype route function currently uses the public OSRM demo endpoint; it must be replaced with an approved routing provider before real patient coordinates or production billing are used.
+- Clinical, privacy, legal, and operational review is required before real patient or pharmacy data is used.
+
+## Pharmacy quotation progress (2026-12-25)
+
+- Added server-mediated patient request creation, pharmacy pending-quote retrieval, pharmacy quote submission, sequential forwarding of only unavailable items to the next verified pharmacy in the same service area, and patient approval of the selected pharmacy split.
+- Pharmacy client roles cannot directly insert/update/delete pharmacy orders, quotes, or quote items; the RPCs enforce active patient/pharmacy ownership.
+- Added a pharmacy quote portal. It shows only the assigned prescription items and area; it does not return the patient's delivery address to the pharmacy.
+- Added patient UI to request medicine delivery with a delivery address, review pharmacy offers, and approve a full or partial split.
+- The pharmacy migration was checked in a transaction against the current database; client direct-write privileges were confirmed false and the migration was rolled back. No production schema changes were made.
+- The pharmacy migration, portal, and patient UI are on the feature branch only. No real pharmacy account or order has been used to run an end-to-end test.
+
+## Still outstanding after pharmacy quotation
+
+- Courier dispatch and route sequencing across selected pharmacies, including route-distance billing snapshots and GPS audit.
+- Courier and pharmacy-courier screens for pickup/drop-off events, cash collection, proof of delivery, failed delivery, and settlement.
+- Admin screens for reviewing pharmacy split/order lifecycle and dispatching jobs; current dashboard contains several visual sections without complete live workflow connections.
+- Patient case difficulty, live doctor ratings/reviews, full appointment history, reminders/escalation, and diagnostic/support E2E tests.
+
+
+## Courier dispatch and delivery progress (2026-12-25)
+
+- Patient delivery requests now require a delivery map pin; the coordinates are stored on the pharmacy order and are not returned by the pharmacy quote RPC or exposed to doctor appointment reads.
+- Added admin dispatch RPCs and an admin dispatch page. Only an active admin can view approved orders, select an active platform courier in the same area, and create the ordered pharmacy pickup stops.
+- Added a courier portal. At job start it gets the courier's current GPS position, requests a driving route from the public OSRM routing endpoint through the pharmacy stops to the patient, and submits the map distance for billing. The delivery job keeps the rate/share settings snapshot captured at dispatch.
+- Billing uses map distance. GPS audit samples are accumulated server-side while the courier page is active; the browser may pause location tracking when backgrounded or the device screen is locked.
+- Courier pickup must follow the stop sequence. Completion requires confirmation of cash collection, recipient details, and a photo uploaded to the private `mawedak-private-files` bucket.
+- Added restricted read access to delivery proof for the patient, assigned courier, and active admin. Pharmacy and doctor roles do not receive patient delivery coordinates or delivery proof.
+- Added courier debt-limit checks at job start and admin debt-payment recording. Ledger convention in this workflow: positive `platform_fee` increases courier debt, negative `debt_payment` reduces it; `delivery_share` is tracked separately.
+- The courier migration was syntax/permission checked in a database transaction and rolled back. Client direct writes to delivery jobs, stops, courier ledger, and debt payments were confirmed disabled for authenticated users.
+- **No courier migration has been applied to the live database.** No real courier account, pharmacy order, map route, cash payment, or proof upload has been tested end to end.
+
+## Remaining before production readiness
+
+- Run a complete end-to-end journey with dedicated test accounts for patient, doctor, at least two pharmacies, admin, and courier.
+- Verify OSRM availability/rate limits in the target region; it is a public routing service, not a guaranteed production SLA.
+- Add recovery/monitoring for GPS interruptions, route-provider failures, failed deliveries after pickup, refunds/cancellations, and pharmacy settlement reconciliation.
+- Add visible patient delivery tracking and a complete admin courier finance/reassignment screen.
+- Complete appointment case-difficulty capture, doctor ratings/reviews, appointment completion/payment state, reminders, and a full role-by-role audit of every table, RPC, and storage policy.
+
+
+## Courier dispatch and delivery implementation (feature branch only, 2026-12-25)
+
+- Added an admin dispatch page that lists patient-approved orders, accepted pharmacy stops, and active platform couriers in the same area; it submits the stop sequence and selected courier to a server-side dispatch RPC.
+- Added courier job actions for ordered pharmacy pickup, delivery issue reporting, cash-collection confirmation, recipient name/confirmation, and delivery completion.
+- Added a server-side route-start Edge Function. It verifies the signed-in active platform courier, loads only that courier's assigned job, obtains the ordered pharmacy stops and destination, requests a driving route from the public OSRM demo endpoint, and passes the resulting distance to a service-role-only RPC. Direct authenticated execution of the old client-supplied-distance RPC is revoked by the new migration.
+- Added a GPS audit-sample table and courier-only sample RPC. The completion RPC computes GPS distance from stored samples on the server; the caller-supplied GPS distance is no longer trusted. GPS remains audit-only and does not affect the map-distance invoice.
+- The route endpoint sends the courier start, pharmacy stop, and delivery destination coordinates to the public OSRM demo service. This is prototype-only: before real patient data is used, replace it with an approved routing provider and disclose/obtain any required consent under the privacy policy.
+- These migration and Edge Function files are on the feature branch only. They have not been applied/deployed to the live Supabase project. The courier page has not been tested with a real courier account, and no live delivery has been run.
+- The public OSRM demo endpoint has no production SLA or guaranteed availability. Do not use this configuration for production billing without provider approval, rate-limit review, fallback behavior, and route-result monitoring.
+
+
+## Pharmacy preparation gate and notification events (2026-12-25)
+
+- Added a pharmacy portal view for patient-approved quotes and a server-side action for each pharmacy to confirm its accepted items are prepared.
+- Admin dispatch lists only orders for which every accepted pharmacy quote is marked prepared. A database trigger independently blocks delivery-job creation if any accepted pharmacy quote is still unprepared.
+- Courier pickup also verifies the corresponding pharmacy quote is marked prepared before recording collection.
+- Extended the notification event-type constraint to include the pharmacy and courier events emitted by the new workflows. This was necessary because the live constraint previously allowed only appointment and system-alert event names.
+- Added regression checks for pharmacy preparation authorization, direct-write denial, notification event types, and route/GPS permissions. These tests have not yet been run against a disposable database after the latest migrations.
+
+
+## Courier financial review (feature branch only, 2026-12-25)
+
+- Added an admin-only RPC that summarizes each platform courier's outstanding platform debt, accrued courier delivery share, completed deliveries, and last debt collection. The totals use separate correlated aggregates to avoid multiplying ledger balances across joined delivery/payment rows.
+- Added an admin financial page linked from the dispatch screen. An admin can record a cash collection against the courier's platform debt with an optional receipt reference.
+- The page displays courier share due separately; it does not initiate payouts or bank transfers. A payout/reconciliation workflow still needs an explicit business rule and approval.
+- The financial migration and UI are branch-only and have not been applied/deployed or tested with a real admin/courier account.
+
+- Added a shortcut to the courier financial review page from the main admin dashboard.
+
+
+## Appointment difficulty and doctor reviews progress (2026-12-25)
+
+- Added patient case-difficulty selection (simple/moderate/difficult) to the booking flow and a restricted database column; the doctor sees the selected level on the appointment.
+- Added a doctor completion action. Issuing a prescription also marks the appointment completed, and the server prevents a prescription from being issued before the appointment time.
+- Added one review per completed appointment, with a 1–5 rating and optional text. Patient-side appointment history supports review submission; the doctor directory shows average rating and count.
+- Added admin review moderation (hide/show) without deleting the underlying review. Public client reads expose only review fields, not the reviewer's profile identity.
+- Added an admin review moderation page and link from the admin dashboard.
+- These additions are on the feature branch only and depend on the un-applied migration. No real patient/doctor review was created.
+
+## Remaining product decisions / gaps
+
+- Payment collection for the consultation is not integrated with a payment provider. No provider, merchant account, or payment fees have been authorized; do not mark a visit paid based on a client-side button.
+- Appointment cancellation/refunds, patient notifications beyond in-app records, and reminder delivery need end-to-end verification.
+- Review moderation currently has a basic hide/show screen; audit history and report/appeal handling remain to be added.
+
+
+## Case difficulty, appointment history, and doctor reviews (feature branch only)
+
+- The patient booking page collects a simple/moderate/difficult self-assessment and calls the server-mediated booking RPC that stores the selected value.
+- The patient account page includes appointment history and a post-completion doctor review action. The patient may submit one 1–5-star review for a completed appointment.
+- The doctor page can mark an eligible confirmed appointment complete before issuing a prescription.
+- The admin review page can hide or restore a review; public doctor listing calculates average rating and count from visible reviews.
+- These functions and UI are in the feature branch only. The migration has not been applied to the live database and the patient/doctor review cycle has not been tested with real role accounts.
+
+
+## Final courier hardening additions
+
+- Added a pharmacy preparation confirmation step after patient split approval. Admin dispatch now lists only orders for which every accepted pharmacy has confirmed preparation, and the pickup RPC independently enforces that confirmation.
+- Moved route calculation out of the browser into the `courier-start-delivery` Edge Function. It validates the signed-in courier, reads the assigned job and stop coordinates server-side, obtains the OSRM driving route, and invokes a service-role-only database function. The service-role key is not sent to the browser; authenticated clients cannot call the server-only route RPC or submit their own billing distance.
+- GPS audit samples are stored in a private table and the final delivery RPC calculates the GPS distance from those samples. Direct client reads/writes to the sample table are revoked.
+- Final delivery now requires a proof image uploaded by the assigned courier into their own folder in the private storage bucket. The database verifies the path and file owner before marking the job delivered.
+- Added an admin courier financial summary page separating platform debt from courier delivery-share totals, plus the existing debt collection action.
+- These are still branch-only changes. The Edge Function has not been deployed, migrations have not been applied, and no production route, GPS trail, proof upload, cash collection, or pharmacy preparation has been exercised end to end.
+
+
+## Live Supabase security review (2026-12-25)
+
+- Supabase Security Advisor reports no critical findings at the time of review.
+- Existing warnings include leaked-password protection being disabled, five authenticated-callable `SECURITY DEFINER` RPCs, and multiple permissive RLS policies (performance warnings). The four callable functions were inspected: doctor response checks active doctor ownership; patient directory/slots require an active patient and return constrained directory/schedule data; support contact requires admin or an authorized support agent with ticket access. These are intentional RPCs with an empty search path, but the advisor still flags their execution model.
+- The new booking wrapper revokes authenticated execution of the older `create_patient_appointment` RPC. The remaining live warnings will not disappear until the branch migrations are applied and the Auth password setting is enabled.
+- Leaked-password protection must be enabled in the Supabase Auth security settings by an authorized project admin. No live Auth setting was changed.
+- The eight new branch migrations are not present in the live migration history; only the earlier appointment-privacy migrations are applied.
+
+
+## Release sequencing and production compatibility review (2026-12-25)
+
+- The currently deployed foundation patient booking page calls `create_patient_appointment`.
+- Migration `20261225140000_case_difficulty_and_doctor_reviews.sql` revokes authenticated execution of that older RPC and grants the new `create_patient_appointment_with_difficulty` wrapper. The feature-branch patient page calls the new wrapper and falls back to the legacy RPC only when PostgREST returns `PGRST202` (the new function is not yet present); both paths send null patient-address/GPS fields. This allows a staged frontend rollout without prematurely breaking the currently deployed booking page.
+- **Do not apply the branch migrations to the live database before deploying the matching feature-branch frontend.** Applying the new booking migration while the old Vercel frontend is still active would break existing patient booking requests.
+- The live database currently has only the earlier appointment-privacy migrations; the eight feature-branch migrations are not recorded as applied. The live project has no disposable test branch available, and the latest branch regression SQL has not been run against an isolated database.
+- The current route Edge Function sends courier-start, pharmacy-stop, and patient-destination coordinates to the public OSRM demo service. It is prototype-only; do not process real patient locations until an approved routing provider and privacy/consent approach are selected.
+- Safe release order: complete isolated migration and role tests; coordinate database migration with the matching frontend release; deploy the route function only after routing/privacy approval; then run synthetic end-to-end tests for patient, doctor, pharmacies, admin, and courier.
+- No database migrations, Edge Function deployments, Vercel deployments, or pull-request merges were performed during this review.
