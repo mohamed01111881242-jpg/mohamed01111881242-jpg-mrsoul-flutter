@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
     add("auth_identity", "هوية مقدم الطلب", !applicantAuthError && !!applicantAuth.user,
       applicantAuthError || !applicantAuth.user ? "تعذر العثور على هوية Auth المرتبطة بالطلب." : "تم العثور على هوية Auth الأصلية.");
 
-    if (applicantAuth.user) {
+    if (applicantAuth?.user) {
       const emailMatches = String(applicantAuth.user.email ?? "").toLowerCase() === String(app.contact_email).toLowerCase();
       add("email_match", "مطابقة البريد", emailMatches, emailMatches ? "البريد مطابق لهوية تسجيل الدخول." : "بريد الطلب لا يطابق بريد حساب مقدم الطلب.");
     } else add("email_match", "مطابقة البريد", false, "لا يمكن التحقق قبل العثور على هوية Auth.");
