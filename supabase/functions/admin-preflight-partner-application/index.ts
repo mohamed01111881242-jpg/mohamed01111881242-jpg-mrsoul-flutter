@@ -18,7 +18,7 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) return json(500, { error: "Server configuration is incomplete" });
 
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     if (!token) return json(401, { error: "يجب تسجيل الدخول بحساب الإدارة." });
 
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
