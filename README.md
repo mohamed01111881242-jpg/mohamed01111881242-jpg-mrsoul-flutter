@@ -44,6 +44,8 @@
 - [نقاط التميز والتموضع التنافسي](docs/competitive-positioning.md).
 - [دليل الوصول لأول عيادة](docs/clinic-sales-playbook.md).
 - [بوابات الجاهزية قبل التشغيل](docs/production-readiness-gates.md).
+- [تسوية سجل ترحيلات الإنتاج](docs/production-migration-history-reconciliation.md) — سجل الفجوات بين ملفات المصدر وسجل Supabase وخطة استعادة آمنة بلا بيانات إنتاج.
+
 
 ## وثائق التنفيذ
 
