@@ -8,6 +8,9 @@ create table if not exists public.role_applications (
   phone text not null check (char_length(trim(phone)) between 7 and 30),
   area text not null default 'العبور' check (char_length(trim(area)) between 2 and 100),
   organization_name text check (organization_name is null or char_length(organization_name) <= 160),
+  facility_address text check (facility_address is null or char_length(facility_address) <= 300),
+  requested_specialty_ids uuid[] not null default '{}'::uuid[],
+  pharmacy_license_number text check (pharmacy_license_number is null or char_length(pharmacy_license_number) <= 120),
   professional_registration text check (professional_registration is null or char_length(professional_registration) <= 120),
   applicant_note text check (applicant_note is null or char_length(applicant_note) <= 1000),
   status text not null default 'pending' check (status in ('pending','reviewing','rejected')),
@@ -71,6 +74,9 @@ begin
     or new.phone is distinct from old.phone
     or new.area is distinct from old.area
     or new.organization_name is distinct from old.organization_name
+    or new.facility_address is distinct from old.facility_address
+    or new.requested_specialty_ids is distinct from old.requested_specialty_ids
+    or new.pharmacy_license_number is distinct from old.pharmacy_license_number
     or new.professional_registration is distinct from old.professional_registration
     or new.applicant_note is distinct from old.applicant_note
     or new.created_at is distinct from old.created_at then
