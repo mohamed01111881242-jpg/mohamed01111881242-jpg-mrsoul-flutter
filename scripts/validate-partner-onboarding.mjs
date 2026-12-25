@@ -29,7 +29,7 @@ for (const path of migrations) {
   check(`migration exists on partner branch: ${path}`, Boolean(read(path)));
 }
 check("migration order is chronological", migrations.every((p, i) => i === 0 || migrations[i - 1] < p));
-check("role applications table has RLS", /create table if not exists public\.role_applications/i.test(sql[0]) && /enable row level security/i.test(sql[0]));
+check("role applications table has RLS", /create table if not exists public\.role_applications/i.test(sql[0]) && /enable row level security/i.test(sql[1]));
 check("applicant insert is identity-bound", /auth\.uid\(\)/i.test(sql[0]) && /requested_role/i.test(sql[0]));
 check("applicant cannot self-approve or assign courier", /auth\.uid\(\)/i.test(sql[0]) && /courier_kind\s+is\s+null/i.test(sql[1]) && /assigned_pharmacy_id\s+is\s+null/i.test(sql[1]));
 check("partner audit table is created", /create table if not exists public\.partner_provisioning_events/i.test(joined));
@@ -48,8 +48,8 @@ check("catalog assertion checks normalized unique index", /pharmacies_license_no
 check("catalog assertion forbids browser audit writes", /browser write policy exists/i.test(catalog));
 
 check("provisioning migration adds diagnostic license uniqueness", sql[6].includes("diagnostic_centers_license_normalized_uidx"));
-check("provisioner locks approved application", sql[6].toLowerCase().includes("for update") && sql[5].includes("app.status <> 'approved'"));
-check("provisioner blocks existing profile conversion", sql[5].includes("if exists(select 1 from public.profiles where user_id = app.user_id)"));
+check("provisioner locks approved application", sql[6].toLowerCase().includes("for update") && sql[6].includes("app.status <> 'approved'"));
+check("provisioner blocks existing profile conversion", sql[6].includes("if exists(select 1 from public.profiles where user_id = app.user_id)"));
 check("new pharmacy delivery starts disabled", /delivery_available\)\s*values[\s\S]{0,220}app\.phone,false\)/i.test(sql[5]));
 check("provisioner writes success audit and final state", sql[5].includes("partner_provisioning_events") && sql[5].includes("status='provisioned'"));
 check("provisioner RPC is service-role only", sql[5].includes("grant execute on function public.provision_approved_partner(uuid,uuid,text) to service_role;"));
