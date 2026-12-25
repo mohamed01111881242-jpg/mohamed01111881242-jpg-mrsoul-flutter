@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
       add("pharmacy_documents", "بيانات الصيدلية", addressOk && nameOk && licenseOk,
         addressOk && nameOk && licenseOk ? "الاسم والعنوان ورقم الترخيص موجودة؛ يلزم التحقق البشري من المستند الأصلي." : "اسم الصيدلية أو العنوان أو رقم الترخيص ناقص.");
       if (licenseOk) {
-        const normalizeLicense = (value: string) => value.trim().toLowerCase().replace(/\\s+/g, "");
+        const normalizeLicense = (value: string) => value.trim().toLowerCase().replace(/\s+/g, "");
         const requestedLicense = normalizeLicense(app.pharmacy_license_number);
         let duplicateFound = false;
         let duplicateError: unknown = null;
