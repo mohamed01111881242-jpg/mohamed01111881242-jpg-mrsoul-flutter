@@ -2,7 +2,9 @@
 begin;
 
 do $test$
-declare r record;
+declare
+  r record;
+  v_count integer:=0;
 begin
   for r in
     select p.oid::regprocedure as signature,p.proconfig,
@@ -17,6 +19,7 @@ begin
         'enqueue_follow_up_notice','record_clinic_commission','record_pharmacy_commissions'
       )
   loop
+    v_count:=v_count+1;
     if not (coalesce(r.proconfig,'{}'::text[]) @> array['search_path=""']) then
       raise exception 'Function % does not have an empty search_path.',r.signature;
     end if;
@@ -24,6 +27,10 @@ begin
       raise exception 'Function % has an unexpected EXECUTE ACL.',r.signature;
     end if;
   end loop;
+
+  if v_count<>7 then
+    raise exception 'Expected all seven server/trigger functions, found %.',v_count;
+  end if;
 end
 $test$;
 
