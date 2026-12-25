@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
 const root = process.cwd();
-const read = (path) => execFileSync("git", ["show", `origin/feature/partner-onboarding-requests:${path}`], { encoding: "utf8" });
+const read = (path) => fs.readFileSync(new URL(path, `file://${root}/`), "utf8");
 const migrations = [
   "supabase/migrations/20261225150000_partner_role_applications.sql",
   "supabase/migrations/20261225190000_partner_admin_approval.sql",
@@ -11,6 +11,7 @@ const migrations = [
   "supabase/migrations/20261225210000_partner_facility_verification.sql",
   "supabase/migrations/20261225220000_lock_approved_partner_assignments.sql",
   "supabase/migrations/20261226090000_atomic_partner_provisioning.sql",
+  "supabase/migrations/20261226110000_restrict_delivery_settings_visibility.sql",
 ];
 const sql = migrations.map(read);
 const joined = sql.join("\n");
