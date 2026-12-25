@@ -150,3 +150,24 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 
 
 - A read-only scan of functions referencing `pharmacy_quotes` found a second invalid `q.created_at` reference in `pharmacy_get_my_accepted_orders()`. The actual column is `submitted_at`; a corrected query shape passed a read-only EXPLAIN. PR #25 now includes a fix for both affected RPCs. Both production functions remain unchanged until an approved migration is applied.
+
+
+## Current gate status — 2026-12-25
+
+### Newly completed
+- [x] Merge PR #21–#25 into GitHub `main` (not the Vercel production branch).
+- [x] Apply the two pharmacy quote timestamp RPC fixes to Supabase production (migration history version `20261225184516`); admin dispatch smoke test passed, with zero eligible live orders.
+- [x] Apply the three `role_applications` RLS init-plan optimizations (migration history version `20261225185003`); rollback-only admin-positive and non-admin-negative checks passed with no retained test data.
+- [x] Run the private-router Deno unit workflow: 4 passed, 0 failed.
+- [x] Compile the courier-ledger serialization migration and pass its static lock-order/privilege assertions in a rollback transaction.
+
+### Still blocked — do not mark complete
+- [ ] Real two-independent-session courier debt/reservation concurrency test; the serialization migration remains unapplied.
+- [ ] Private owner-controlled HTTPS routing service and server-side token; courier start must remain fail-closed.
+- [ ] Synthetic patient, doctor, pharmacy, courier, and support accounts plus positive/negative role journeys and full booking-to-settlement E2E.
+- [ ] Positive pharmacy accepted-orders test and real clinic/doctor availability/booking test.
+- [ ] Auth redirect URL, SMTP sender, and password-reset delivery/reuse/expiry tests.
+- [ ] Android Chrome/desktop QA, low-bandwidth/retry/session-expiry checks, storage cross-role checks, backup/restore and rollback drill.
+- [ ] Independent clinical, legal, privacy, licensing and pilot-clinic approval.
+
+**Release decision remains NOT READY for real patient data, prescriptions, medicine fulfillment or cash collection.** The public demo is simulation-only. No paid service, new Vercel production deployment, SSO change or real-role account provisioning was performed.

@@ -38,3 +38,12 @@ Do not run these tests against real courier accounts or production financial dat
 - Review the remaining SECURITY DEFINER function bodies and RLS policies before production; advisor warnings alone do not establish an exploitable issue.
 - Add covering indexes for foreign keys only after checking existing indexes and representative query plans.
 - Complete clinical, privacy, legal, and operational approval before onboarding real patients.
+
+
+## Production verification checkpoint — 2026-12-25
+
+- The full source migration was executed against the current production schema inside a rollback-only transaction. Function compilation and the static regression assertions for courier-first lock order, in-progress fee reservations, completion lock order, and service-only route RPC grants passed.
+- The transaction was rolled back. No production functions or data were changed by this check; the migration remains unapplied in live migration history.
+- A genuine two-independent-session concurrency test has not been run. The current project has no courier or delivery-job fixtures, and creating synthetic production identities/jobs is not an acceptable substitute for an isolated test database.
+- Supabase development-branch creation was quoted at $0.01344/hour; no branch was created because the project must remain zero-cost.
+- Do not apply this migration to production until the documented concurrent start/start, debt-payment/debt-payment, and completion/start race tests pass in an isolated environment.

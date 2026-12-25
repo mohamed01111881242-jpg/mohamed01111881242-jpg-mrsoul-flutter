@@ -242,3 +242,29 @@ This section supersedes older historical statements above about the private-rout
 - No paid service, SSO change, new production migration, real role-account provisioning, or real delivery activation is authorized by this documentation update.
 
 **Current rule:** continue synthetic development and acceptance testing; keep live delivery disabled until private routing, role tests, concurrency tests, and all clinical/privacy/legal/operational release gates are complete.
+
+
+## Follow-up production-readiness checkpoint — 2026-12-25
+
+This checkpoint supersedes earlier status notes where they conflict with the verified results below. It does not declare the platform production-ready.
+
+### Completed in this continuation
+- PR #21 (handoff documentation), PR #22 (security/role matrix and synthetic acceptance plan), PR #23 (Deno courier-router unit-test workflow), PR #24 (role_applications RLS init-plan optimization), and PR #25 (pharmacy quote timestamp fix) are merged into the GitHub `main` branch. These merges did not merge or deploy the Vercel production branch `mawedak-pharma-foundation`.
+- PR #25 migration was applied to Supabase production as migration history version `20261225184516`. Both `admin_get_dispatchable_orders()` and `pharmacy_get_my_accepted_orders()` now order pharmacy quotes by `submitted_at`, not the nonexistent `created_at` column. A rollback-wrapped admin smoke test confirmed the dispatch queue function executes; it returned zero eligible orders. No pharmacy account exists for a positive pharmacy-portal test.
+- PR #24 policy optimization was applied as migration history version `20261225185003`. A rollback-only test exercised allowed admin insert/select/update and denied non-admin select/update/forged insert behavior. A post-test read confirmed zero retained synthetic role applications and all three optimized policies are present.
+- PR #23's Deno workflow completed successfully with 4 tests passed and 0 failed.
+- The courier-ledger serialization source migration was executed only inside a rollback transaction together with its static lock-order/privilege regression assertions. It compiled and the static assertions passed, but it remains unapplied in production because a genuine two-independent-session concurrency test has not been completed.
+
+### Current production snapshot
+- Supabase project remains `ACTIVE_HEALTHY`; all 48/48 public tables have RLS enabled. No direct anon table grants were found in the preceding catalog audit.
+- Catalog audit: 42 public SECURITY DEFINER functions; 0 anon-executable; 28 authenticated-executable. All 28 authenticated-executable functions have empty search_path. Role-specific success paths still need real role accounts and end-to-end evidence.
+- Supabase advisors now report no Auth RLS init-plan warning for `role_applications`. Remaining findings include 28 authenticated SECURITY DEFINER warnings, 26 multiple-permissive-policy performance findings, 30 unindexed foreign keys, 47 unused indexes, one RLS-enabled/no-policy table (`delivery_gps_samples`, intentionally RPC-only pending review), and leaked-password protection disabled on the current plan.
+- Live production still has only one active admin profile, two clinic rows, and no patient, doctor, pharmacy, courier, support, appointment, prescription, or delivery records. There are no doctor-clinic assignments.
+- The private courier router URL/token are still absent. The courier start function remains fail-closed; no real delivery can start.
+- Supabase Auth redirect URL and real reset-email delivery remain unverified. No SMTP credentials were configured.
+- Vercel production remains on the existing READY deployment from commit `b98cad43aec5454b4f40534cfa2fb724b9a08c34` on `mawedak-pharma-foundation`; SSO protection remains enabled. The separate public demo is simulation-only. No new production deployment was triggered by these GitHub main-branch merges.
+
+### Cost and safety decisions
+- A Supabase development branch quote was `$0.01344/hour`; no branch was created to preserve the zero-cost requirement.
+- No paid upgrade, new service, domain purchase, SMTP setup, private router, role-account provisioning, SSO change, or real delivery activation was performed.
+- Do not enable real patient intake, prescriptions, medicine fulfillment, or cash collection until the remaining gates are evidenced and approved.
