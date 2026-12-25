@@ -24,6 +24,8 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
 create function auth.role() returns text language sql stable as $$ select coalesce(auth.jwt()->>'role','') $$;
 create function private.is_active_admin() returns boolean language sql stable security definer set search_path=pg_catalog,public as $$ select exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.role='admin' and p.is_active) $$;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
 grant usage on schema public,auth,private to authenticated,service_role;
 grant execute on function auth.uid(),auth.jwt(),auth.role(),private.is_active_admin() to authenticated,service_role;
 grant usage on type public.account_role to authenticated,service_role;
