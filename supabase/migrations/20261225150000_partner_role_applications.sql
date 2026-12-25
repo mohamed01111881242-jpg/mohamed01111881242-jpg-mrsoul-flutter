@@ -53,3 +53,56 @@ create policy role_applications_admin_update
     private.is_active_admin()
     and reviewed_by = (select p.id from public.profiles p where p.user_id = auth.uid() and p.role = 'admin' and p.is_active = true)
   );
+
+-- Keep applicant identity and requested role immutable after submission.
+-- Admin review may change only review fields; it cannot turn an application into another person's account.
+create or replace function public.guard_role_application_review_update()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  active_admin_profile uuid;
+begin
+  if new.user_id is distinct from old.user_id
+    or new.requested_role is distinct from old.requested_role
+    or new.full_name is distinct from old.full_name
+    or new.contact_email is distinct from old.contact_email
+    or new.phone is distinct from old.phone
+    or new.area is distinct from old.area
+    or new.organization_name is distinct from old.organization_name
+    or new.professional_registration is distinct from old.professional_registration
+    or new.applicant_note is distinct from old.applicant_note
+    or new.created_at is distinct from old.created_at then
+    raise exception 'بيانات مقدم الطلب ونوع الشراكة لا يمكن تعديلها بعد الإرسال.';
+  end if;
+
+  if old.status = 'rejected' and new.status <> 'rejected' then
+    raise exception 'لا يمكن إعادة فتح طلب مرفوض من نفس شاشة المراجعة.';
+  end if;
+
+  select p.id into active_admin_profile
+  from public.profiles p
+  where p.user_id = auth.uid()
+    and p.role = 'admin'
+    and p.is_active = true;
+
+  if active_admin_profile is null
+    or new.reviewed_by is distinct from active_admin_profile
+    or new.reviewed_at is null then
+    raise exception 'يجب تسجيل المراجعة بهوية مدير النظام النشط.';
+  end if;
+
+  if new.status not in ('reviewing','rejected') then
+    raise exception 'حالة المراجعة غير مسموح بها.';
+  end if;
+
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists role_applications_guard_review_update on public.role_applications;
+create trigger role_applications_guard_review_update
+before update on public.role_applications
+for each row execute function public.guard_role_application_review_update();
