@@ -98,13 +98,13 @@ jobs:
         run: |
           set -euo pipefail
           for migration in \
-            20261225150000_partner_role_applications.sql \
-            20261225190000_partner_admin_approval.sql \
-            20261225200000_partner_decision_audit.sql \
-            20261225210000_partner_facility_verification.sql \
-            20261225220000_lock_approved_partner_assignments.sql \
-            20261226090000_atomic_partner_provisioning.sql \
-            20261226110000_restrict_delivery_settings_visibility.sql
+            20261225173509_restrict_delivery_settings_visibility.sql \
+            20261225173554_partner_role_applications.sql \
+            20261225173557_partner_admin_approval.sql \
+            20261225173600_partner_decision_audit.sql \
+            20261225173603_partner_facility_verification.sql \
+            20261225173606_lock_approved_partner_assignments.sql \
+            20261225173610_atomic_partner_provisioning.sql
           do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"

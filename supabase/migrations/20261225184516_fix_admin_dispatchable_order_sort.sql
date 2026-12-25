@@ -74,7 +74,6 @@ begin
 end;
 $function$;
 
-
 -- The pharmacy accepted-orders portal had the same invalid quote timestamp reference.
 create or replace function public.pharmacy_get_my_accepted_orders()
 returns table(
