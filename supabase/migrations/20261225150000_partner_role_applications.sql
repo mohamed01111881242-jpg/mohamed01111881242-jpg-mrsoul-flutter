@@ -18,7 +18,10 @@ create table if not exists public.role_applications (
   reviewed_by uuid references public.profiles(id),
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint role_application_doctor_specialty_required check (requested_role <> 'doctor' or cardinality(requested_specialty_ids) > 0),
+  constraint role_application_facility_address_required check (requested_role not in ('pharmacy','diagnostic_center') or char_length(trim(coalesce(facility_address,''))) >= 8),
+  constraint role_application_pharmacy_license_required check (requested_role <> 'pharmacy' or char_length(trim(coalesce(pharmacy_license_number,''))) >= 4)
 );
 
 create unique index if not exists role_applications_one_open_per_user_role
