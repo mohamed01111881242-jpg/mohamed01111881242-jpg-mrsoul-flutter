@@ -22,6 +22,17 @@ alter table public.delivery_jobs
   add constraint delivery_jobs_courier_start_longitude_range
     check (courier_start_longitude is null or courier_start_longitude between -180 and 180);
 
+alter table public.delivery_jobs
+  add column if not exists last_gps_latitude numeric,
+  add column if not exists last_gps_longitude numeric;
+alter table public.delivery_jobs
+  add constraint delivery_jobs_last_gps_coordinates_pair_check
+    check ((last_gps_latitude is null) = (last_gps_longitude is null)),
+  add constraint delivery_jobs_last_gps_latitude_range
+    check (last_gps_latitude is null or last_gps_latitude between -90 and 90),
+  add constraint delivery_jobs_last_gps_longitude_range
+    check (last_gps_longitude is null or last_gps_longitude between -180 and 180);
+
 create or replace function public.patient_request_pharmacy_delivery(
   p_prescription_id uuid,
   p_delivery_address text,
@@ -358,6 +369,9 @@ begin
       platform_share_piasters=v_platform_share,
       courier_start_latitude=p_start_latitude,
       courier_start_longitude=p_start_longitude,
+      gps_distance_km=case when v_gps_enabled then 0 else null end,
+      last_gps_latitude=case when v_gps_enabled then p_start_latitude else null end,
+      last_gps_longitude=case when v_gps_enabled then p_start_longitude else null end,
       pickup_started_at=now(),
       gps_started_at=case when v_gps_enabled then now() else null end
   where id=v_job.id;
@@ -365,6 +379,58 @@ begin
   set delivery_fee_piasters=v_fee,total_piasters=items_subtotal_piasters+v_fee,updated_at=now()
   where id=v_job.order_id;
   return query select v_job.id,'in_progress'::public.delivery_status,p_map_distance_km,v_fee;
+end;
+$function$;
+
+
+create or replace function public.courier_record_gps_sample(
+  p_delivery_job_id uuid,
+  p_latitude numeric,
+  p_longitude numeric
+)
+returns table(delivery_job_id uuid,gps_distance_km numeric)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_courier_id uuid;
+  v_job public.delivery_jobs%rowtype;
+  v_delta_lat double precision;
+  v_delta_lon double precision;
+  v_a double precision;
+  v_step_km numeric;
+  v_total numeric;
+begin
+  select p.id into v_courier_id from public.profiles p
+  where p.user_id=(select auth.uid()) and p.role='courier'::public.account_role
+    and p.courier_kind='platform' and p.is_active;
+  if v_courier_id is null then raise exception 'يجب تسجيل الدخول بحساب مندوب منصة نشط.'; end if;
+  if p_latitude is null or p_longitude is null
+     or p_latitude not between -90 and 90 or p_longitude not between -180 and 180 then
+    raise exception 'إحداثيات GPS غير صالحة.';
+  end if;
+  select * into v_job from public.delivery_jobs j
+  where j.id=p_delivery_job_id and j.courier_profile_id=v_courier_id
+    and j.status='in_progress'::public.delivery_status
+  for update;
+  if not found then raise exception 'مهمة التوصيل غير موجودة أو ليست قيد التنفيذ.'; end if;
+  if coalesce((v_job.settings_snapshot->>'gps_audit_enabled')::boolean,true)=false then
+    return query select v_job.id,coalesce(v_job.gps_distance_km,0); return;
+  end if;
+  v_step_km:=0;
+  if v_job.last_gps_latitude is not null and v_job.last_gps_longitude is not null then
+    v_delta_lat:=radians(p_latitude::double precision-v_job.last_gps_latitude::double precision);
+    v_delta_lon:=radians(p_longitude::double precision-v_job.last_gps_longitude::double precision);
+    v_a:=power(sin(v_delta_lat/2),2)+cos(radians(v_job.last_gps_latitude::double precision))
+      *cos(radians(p_latitude::double precision))*power(sin(v_delta_lon/2),2);
+    v_step_km:=(2*6371*asin(sqrt(least(1,greatest(0,v_a)))))::numeric;
+  end if;
+  if v_step_km>5 then raise exception 'قفزة GPS غير طبيعية؛ تحقق من الموقع قبل التسجيل.'; end if;
+  v_total:=coalesce(v_job.gps_distance_km,0)+v_step_km;
+  update public.delivery_jobs set gps_distance_km=v_total,last_gps_latitude=p_latitude,last_gps_longitude=p_longitude
+  where id=v_job.id;
+  return query select v_job.id,v_total;
 end;
 $function$;
 
@@ -443,12 +509,13 @@ begin
     raise exception 'أدخل اسم المستلم وتأكيد التسليم.';
   end if;
   v_gps_enabled:=coalesce((v_job.settings_snapshot->>'gps_audit_enabled')::boolean,true);
-  if v_gps_enabled and (p_gps_distance_km is null or p_gps_distance_km<0 or p_gps_distance_km>1000) then
-    raise exception 'بيانات GPS للمراجعة غير مكتملة.';
+  if v_gps_enabled and (v_job.gps_distance_km is null or v_job.gps_distance_km<=0) then
+    raise exception 'لم تصل بيانات مسار GPS كافية للمراجعة. استمر في تشغيل الموقع أثناء التوصيل.';
   end if;
   update public.delivery_jobs
   set status='delivered'::public.delivery_status,delivered_at=v_now,
-      gps_distance_km=case when v_gps_enabled then p_gps_distance_km else null end,
+      gps_distance_km=case when v_gps_enabled then v_job.gps_distance_km else null end,
+      last_gps_latitude=null,last_gps_longitude=null,
       cash_collected=true,recipient_name=btrim(p_recipient_name),
       recipient_confirmation=btrim(p_recipient_confirmation),
       proof_of_delivery_path=nullif(btrim(p_proof_of_delivery_path),'')
@@ -565,6 +632,7 @@ revoke all on function public.admin_get_available_couriers(text) from public,ano
 revoke all on function public.admin_dispatch_pharmacy_order(uuid,uuid,uuid[]) from public,anon;
 revoke all on function public.courier_get_my_delivery_jobs() from public,anon;
 revoke all on function public.courier_start_delivery(uuid,numeric,numeric,numeric) from public,anon;
+revoke all on function public.courier_record_gps_sample(uuid,numeric,numeric) from public,anon;
 revoke all on function public.courier_pickup_delivery_stop(uuid,uuid) from public,anon;
 revoke all on function public.courier_complete_delivery(uuid,numeric,boolean,text,text,text) from public,anon;
 revoke all on function public.courier_report_delivery_issue(uuid,text) from public,anon;
@@ -575,6 +643,7 @@ grant execute on function public.admin_get_available_couriers(text) to authentic
 grant execute on function public.admin_dispatch_pharmacy_order(uuid,uuid,uuid[]) to authenticated;
 grant execute on function public.courier_get_my_delivery_jobs() to authenticated;
 grant execute on function public.courier_start_delivery(uuid,numeric,numeric,numeric) to authenticated;
+grant execute on function public.courier_record_gps_sample(uuid,numeric,numeric) to authenticated;
 grant execute on function public.courier_pickup_delivery_stop(uuid,uuid) to authenticated;
 grant execute on function public.courier_complete_delivery(uuid,numeric,boolean,text,text,text) to authenticated;
 grant execute on function public.courier_report_delivery_issue(uuid,text) to authenticated;
