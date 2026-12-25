@@ -227,3 +227,18 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 - No route function deployment or live coordinate transfer occurred during this update. Use synthetic coordinates only until the private endpoint is independently tested.
 - The earlier draft PR #3 was based on an older foundation revision and is now behind the current foundation branch; PR #5 carries the same safety change forward from the current branch. Neither PR is merged.
 - This status update does not imply production readiness. Real-role end-to-end tests, Auth leaked-password protection, full policy review, and clinical/privacy/legal/operational approvals remain required.
+
+
+## Superseding live implementation checkpoint — 2026-12-25
+
+This section supersedes older historical statements above about the private-router PR being only a draft, the route function being undeployed, or the route function still using the public OSRM demo endpoint in the current deployed configuration.
+
+- The source restoration and security/routing synchronization are now on `main` through the source restoration and synchronization PRs. Historical branch-only notes above describe earlier states, not the current main branch.
+- The deployed `courier-start-delivery` Edge Function is active with JWT verification and a fail-closed private-router requirement. It does not start a route when the private router URL/token are absent, and it rejects known public demo routing hosts.
+- No private routing host, HTTPS endpoint, or server-side routing token is configured. Therefore, real courier route start remains intentionally blocked. Do not send real patient coordinates to public OSRM/Valhalla demo services.
+- The latest production review verified 48/48 public tables have RLS enabled and zero direct anon table grants. This does not replace per-role authorization tests for the 28 authenticated SECURITY DEFINER workflow functions.
+- The courier-ledger serialization migration remains source-only and unapplied. Run a genuine two-independent-session concurrency test before considering it for production.
+- The public demo is a synthetic simulation only. No complete real-account patient-to-doctor-to-pharmacy-to-courier workflow has passed.
+- No paid service, SSO change, new production migration, real role-account provisioning, or real delivery activation is authorized by this documentation update.
+
+**Current rule:** continue synthetic development and acceptance testing; keep live delivery disabled until private routing, role tests, concurrency tests, and all clinical/privacy/legal/operational release gates are complete.
