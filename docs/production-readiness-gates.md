@@ -171,3 +171,15 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 - [ ] Independent clinical, legal, privacy, licensing and pilot-clinic approval.
 
 **Release decision remains NOT READY for real patient data, prescriptions, medicine fulfillment or cash collection.** The public demo is simulation-only. No paid service, new Vercel production deployment, SSO change or real-role account provisioning was performed.
+
+
+## Synthetic four-role journey preparation — 2026-12-25
+
+- [x] Add `docs/synthetic-four-role-test-runbook.md` with isolated synthetic actors (patient, doctor, two pharmacies, courier, admin, support), the full booking → visit → prescription/follow-up → pharmacy split → patient approval → courier pickup/delivery → cash-simulation/ledger journey, negative role cases, concurrency cases, evidence requirements, and cleanup.
+- [x] Confirm partner-onboarding disposable PostgreSQL workflow run [51834599835](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51834599835) completed successfully: both static validation and PostgreSQL integration jobs passed, including migration application, catalog assertions, audit rollback fault injection, doctor/pharmacy/diagnostic-center provisioning, existing-patient rejection, courier review/assignment guards, audit RLS, and normalized license uniqueness.
+- [x] Confirm prototype validation workflow run [51834599823](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51834599823) passed Deno type-check, private-router unit tests, and inline JavaScript syntax checks.
+- [ ] Execute the complete four-role journey in a disposable environment that includes Auth, Storage, Edge Functions, the full application schema, and a deterministic private routing mock. The current partner PostgreSQL harness tests onboarding only and is not a full Supabase runtime.
+- [ ] Execute the 28 authenticated workflow RPC role matrix and genuine two-independent-session courier ledger concurrency test.
+- [ ] Run Android/desktop UI acceptance and preserve sanitized evidence.
+
+**Important:** the runbook is prepared, not executed. Passing partner-onboarding CI does not prove the complete patient-to-courier journey and does not authorize production launch. No production account, patient data, migration, deployment, secret, SSO setting, or paid resource was changed for this preparation.
