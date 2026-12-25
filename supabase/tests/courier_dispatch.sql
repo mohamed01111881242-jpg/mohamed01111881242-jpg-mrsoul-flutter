@@ -8,6 +8,9 @@ end $$;
 do $$ begin
   begin perform * from public.courier_get_my_delivery_jobs(); raise exception 'FAIL_COURIER_READ'; exception when others then if sqlerrm='FAIL_COURIER_READ' then raise; end if; if sqlerrm not like '%حساب مندوب منصة نشط%' then raise exception 'Unexpected courier rejection: %',sqlerrm; end if; end;
 end $$;
+do $ begin
+  begin perform * from public.courier_record_gps_sample('00000000-0000-0000-0000-000000000000'::uuid,30.2,31.4); raise exception 'FAIL_GPS'; exception when others then if sqlerrm='FAIL_GPS' then raise; end if; if sqlerrm not like '%حساب مندوب منصة نشط%' then raise exception 'Unexpected GPS rejection: %',sqlerrm; end if; end;
+end $;
 select current_user test_role,
  has_table_privilege(current_user,'public.delivery_jobs','UPDATE') direct_job_update,
  has_table_privilege(current_user,'public.delivery_jobs','INSERT') direct_job_insert,
