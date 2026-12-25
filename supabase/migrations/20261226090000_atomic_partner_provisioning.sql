@@ -5,7 +5,7 @@ alter table public.diagnostic_centers
   add column if not exists license_number text;
 
 create unique index if not exists diagnostic_centers_license_normalized_uidx
-  on public.diagnostic_centers (lower(regexp_replace(btrim(license_number), '\\s+', '', 'g')))
+  on public.diagnostic_centers (lower(regexp_replace(btrim(license_number), '\s+', '', 'g')))
   where license_number is not null and btrim(license_number) <> '';
 
 create or replace function public.provision_approved_partner(
@@ -75,8 +75,8 @@ begin
       or length(trim(coalesce(app.facility_address,''))) < 8
       or length(trim(coalesce(app.pharmacy_license_number,''))) < 4 then
       raise exception 'بيانات الصيدلية غير مكتملة.'; end if;
-    normalized_license := lower(regexp_replace(btrim(app.pharmacy_license_number), '\\s+', '', 'g'));
-    if exists(select 1 from public.pharmacies where lower(regexp_replace(btrim(license_number), '\\s+', '', 'g')) = normalized_license) then
+    normalized_license := lower(regexp_replace(btrim(app.pharmacy_license_number), '\s+', '', 'g'));
+    if exists(select 1 from public.pharmacies where lower(regexp_replace(btrim(license_number), '\s+', '', 'g')) = normalized_license) then
       raise exception 'رقم ترخيص الصيدلية مستخدم بالفعل.'; end if;
   elsif app.requested_role = 'diagnostic_center' then
     if length(trim(coalesce(app.organization_name,''))) < 2
@@ -84,8 +84,8 @@ begin
       or app.facility_type not in ('laboratory','radiology','both')
       or length(trim(coalesce(app.facility_license_number,''))) < 4 then
       raise exception 'بيانات مركز التشخيص غير مكتملة.'; end if;
-    normalized_license := lower(regexp_replace(btrim(app.facility_license_number), '\\s+', '', 'g'));
-    if exists(select 1 from public.diagnostic_centers where lower(regexp_replace(btrim(license_number), '\\s+', '', 'g')) = normalized_license) then
+    normalized_license := lower(regexp_replace(btrim(app.facility_license_number), '\s+', '', 'g'));
+    if exists(select 1 from public.diagnostic_centers where lower(regexp_replace(btrim(license_number), '\s+', '', 'g')) = normalized_license) then
       raise exception 'رقم ترخيص مركز التشخيص مستخدم بالفعل.'; end if;
   elsif app.requested_role = 'courier' then
     if app.courier_kind not in ('platform','pharmacy') then raise exception 'نوع المندوب غير محدد.'; end if;
