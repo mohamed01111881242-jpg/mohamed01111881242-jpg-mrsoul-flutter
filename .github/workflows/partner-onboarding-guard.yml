@@ -1,0 +1,33 @@
+name: Partner onboarding migration guard
+
+on:
+  pull_request:
+    branches: [mawedak-pharma-foundation]
+    paths:
+      - "supabase/migrations/20261225*_partner_*.sql"
+      - "supabase/functions/admin-preflight-partner-application/**"
+      - "supabase/tests/partner_onboarding_catalog_assertions.sql"
+      - "scripts/validate-partner-onboarding.mjs"
+      - ".github/workflows/partner-onboarding-guard.yml"
+  push:
+    branches: [feature/production-readiness-audit]
+    paths:
+      - "supabase/migrations/20261225*_partner_*.sql"
+      - "supabase/functions/admin-preflight-partner-application/**"
+      - "supabase/tests/partner_onboarding_catalog_assertions.sql"
+      - "scripts/validate-partner-onboarding.mjs"
+      - ".github/workflows/partner-onboarding-guard.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-migration-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate partner migrations and preflight safety
+        run: node scripts/validate-partner-onboarding.mjs
