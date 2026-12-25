@@ -83,3 +83,21 @@
 
 ## قرار الإطلاق
 لا تبدأ تجربة مرضى حقيقية أو اشتراكًا مدفوعًا إلا بعد إغلاق البنود الحرجة في B وC وD وE وG، والحصول على الموافقات القانونية والتشغيلية اللازمة. يمكن إجراء عروض تعريفية ببيانات اصطناعية قبل ذلك.
+
+
+---
+
+## Current verified status update — 2026-12-25 18:05 UTC
+
+The following live checks supersede the older status bullets above:
+- Source restoration and the password-recovery/partner-onboarding synchronization are merged to `main` (PR #1 and PR #19). PR #17's partner onboarding and disposable PostgreSQL checks passed CI.
+- Production Supabase is ACTIVE_HEALTHY. All 48 public tables have RLS enabled; direct anon table grants are zero; the private workflow-file bucket is not public.
+- Partner application/provisioning migrations are already present in the live migration history. The preflight and provisioning Edge Functions are ACTIVE and their deployed source matches `main`. No applications or provisioning events exist yet, and only one admin profile exists.
+- The seven server/trigger SECURITY DEFINER functions were pinned to an empty search_path and are not client-executable. The remaining 28 authenticated workflow SECURITY DEFINER functions still need negative role tests; do not revoke them wholesale.
+- The courier-start Edge Function is deployed with a fail-closed private-router requirement. No private router configuration was verified, so real route calculation and delivery start are still blocked by design.
+- The courier ledger serialization migration is source-only and has not been applied to production; a true two-session concurrency test is still required.
+- The latest main Vercel Preview is READY but protected by SSO. The separate public demo remains simulation-only and uses synthetic values.
+- Password reset code is merged, but Auth redirect URL and real reset-email delivery have not been verified.
+- No patient, doctor, pharmacy, courier, or support accounts exist in the live profile table. No real end-to-end workflow has passed.
+
+Do not change the unchecked end-to-end acceptance boxes to complete until a dated test record, build SHA, role, browser/device, and sanitized evidence are attached. Do not launch with real patient data or live medicine delivery while any critical B/C/D/E/G gate remains open.
