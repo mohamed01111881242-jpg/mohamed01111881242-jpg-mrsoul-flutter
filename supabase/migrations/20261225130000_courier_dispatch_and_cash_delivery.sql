@@ -504,6 +504,13 @@ begin
     raise exception 'لا يمكن إنهاء التوصيل قبل استلام كل الأصناف من الصيدليات.';
   end if;
   if not coalesce(p_cash_collected,false) then raise exception 'أكد استلام المبلغ النقدي من المريض قبل إتمام التسليم.'; end if;
+  if p_proof_of_delivery_path is null or char_length(p_proof_of_delivery_path)>500
+     or p_proof_of_delivery_path not like (auth.uid()::text || '/delivery-proof/%')
+     or not exists(select 1 from storage.objects so
+       where so.bucket_id='mawedak-private-files' and so.name=p_proof_of_delivery_path
+         and so.owner_id=auth.uid()::text) then
+    raise exception 'ارفع صورة إثبات التسليم من حسابك قبل إتمام الطلب.';
+  end if;
   if p_recipient_name is null or char_length(btrim(p_recipient_name))<2 or char_length(p_recipient_name)>120
      or p_recipient_confirmation is null or char_length(btrim(p_recipient_confirmation))<3 or char_length(p_recipient_confirmation)>500 then
     raise exception 'أدخل اسم المستلم وتأكيد التسليم.';
@@ -625,6 +632,24 @@ begin
   return query select v_payment_id,v_debt-p_amount_piasters;
 end;
 $function$;
+
+
+drop policy if exists delivery_proof_read_related on storage.objects;
+create policy delivery_proof_read_related on storage.objects
+for select to authenticated
+using (
+  bucket_id='mawedak-private-files'
+  and exists(
+    select 1 from public.delivery_jobs j
+    join public.pharmacy_orders o on o.id=j.order_id
+    where j.proof_of_delivery_path=objects.name
+      and (
+        private.is_active_admin()
+        or o.patient_id in (select p.id from public.profiles p where p.user_id=(select auth.uid()))
+        or j.courier_profile_id in (select p.id from public.profiles p where p.user_id=(select auth.uid()))
+      )
+  )
+);
 
 revoke insert,update,delete,truncate on public.delivery_jobs,public.delivery_stops,public.courier_ledger,public.courier_debt_payments from public,anon,authenticated;
 revoke all on function public.admin_get_dispatchable_orders() from public,anon;
