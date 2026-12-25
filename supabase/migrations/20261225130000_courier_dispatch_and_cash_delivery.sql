@@ -102,6 +102,8 @@ $function$;
 revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text) from public,anon,authenticated;
 revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) from public,anon;
 grant execute on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) to authenticated;
+-- Disable the older overload that did not require delivery coordinates.
+revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text) from public,anon,authenticated;
 
 create or replace function public.admin_get_dispatchable_orders()
 returns table(
