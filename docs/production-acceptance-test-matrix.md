@@ -65,3 +65,10 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Provisioning audit events are visible only to the active admin; browser sessions cannot insert, update, or delete events.
 - [ ] Every provisioning preflight/provision/rollback attempt records application ID, applicant user ID, active admin actor, outcome, and a unique idempotency key; no secrets or clinical data are logged.
 - [ ] Replaying the same idempotency key cannot create duplicate profiles, pharmacy records, specialty links, or invitations.
+
+- [ ] Partner preflight rejects missing/invalid admin JWT and inactive/non-admin profiles.
+- [ ] Partner preflight accepts only an application UUID and derives applicant identity/role/email from the stored application.
+- [ ] Partner preflight blocks any existing profile, including patient profiles, without modifying it.
+- [ ] Partner preflight detects email mismatch, missing/inactive doctor specialties, duplicate pharmacy license, and incomplete facility data.
+- [ ] Partner preflight records only minimal check codes/outcomes in the audit table and fails closed if audit write fails.
+- [ ] Partner preflight never creates Auth users, profiles, pharmacy/clinic rows, invitations, or role activations.
