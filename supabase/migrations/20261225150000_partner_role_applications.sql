@@ -106,3 +106,4 @@ drop trigger if exists role_applications_guard_review_update on public.role_appl
 create trigger role_applications_guard_review_update
 before update on public.role_applications
 for each row execute function public.guard_role_application_review_update();
+revoke all on function public.guard_role_application_review_update() from public, anon, authenticated;
