@@ -1,0 +1,81 @@
+# Partner provisioning implementation plan
+
+## Decision: do not reuse the existing invite-based functions
+
+The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-pharmacy-courier` functions create a new Auth identity from an email address. A partner application already belongs to an Auth identity. Reusing those functions would either duplicate identity creation or fail on an existing email. The application ID must be the only client-supplied identity selector.
+
+## Verified database shape (read-only inspection of current Supabase project)
+
+- `profiles`: user_id, full_name, phone, role, area, is_active, courier_kind.
+- `doctor_specialties`: doctor_profile_id, specialty_id, is_primary, is_active.
+- `pharmacies`: profile_id, name, address, area, license_number, is_verified, is_active, phone, opening_hours, delivery_available.
+- `pharmacy_couriers`: profile_id, pharmacy_id, created_by.
+- `diagnostic_centers`: owner_profile_id, name, center_type, address, area, phone, is_verified, is_active, opening_hours.
+- `clinics`: owner_profile_id, name, address, area, is_active, phone, opening_hours.
+- `doctor_clinics`: doctor_id, clinic_id, consultation_price_piasters, is_active.
+- No standalone `couriers` table exists; courier identity is represented in `profiles` and optional `pharmacy_couriers` affiliation.
+
+## Required identity and approval contract
+
+1. Edge Function requires a valid admin JWT and verifies `profiles.role='admin' AND is_active=true`.
+2. Request body contains only `application_id` and a client-generated idempotency key. It must never accept applicant user ID, email, role, name, pharmacy ID, or profile ID as authority.
+3. Server loads the application and the Auth user by the stored `user_id`; it compares Auth email with `contact_email`.
+4. Application must be in the reviewed/approved state. Current schema has only pending/reviewing/rejected, so an explicit approved state and admin approval metadata are required before provisioning can exist.
+5. Reject every pre-existing profile for that Auth user. Never mutate a patient profile into a professional profile.
+6. Verify original submitted evidence and role-specific requirements; automatic checks are not a substitute for human review of licensing documents.
+7. Create a single role profile and all role-linked rows in one database transaction. Use a narrowly scoped server-only RPC with execute permission only for service_role. RPC validates the application and admin actor again, locks the application row, enforces idempotency, and writes audit success in the same transaction.
+8. Only after the transaction commits may the application become provisioned. Retries return the already-created result for the same idempotency key and cannot create duplicate records.
+9. Never delete or recreate the applicant's Auth identity. Do not send another invite to the same email. Notify the already-registered identity only after successful commit.
+10. All new professional profiles start inactive and unverified. Admin separately activates them only after documents and operational setup are complete.
+
+## Role-specific record mapping
+
+### Doctor
+- Create `profiles(role='doctor', is_active=false)` for the existing applicant Auth user.
+- Insert only submitted, active specialty IDs into `doctor_specialties`; exactly one primary specialty.
+- No clinic or appointment schedule is created automatically. Admin must separately connect a verified clinic through `doctor_clinics`, set consultation price, and configure schedule/attendance.
+
+### Pharmacy
+- Create inactive profile and a `pharmacies` row with submitted organization name, facility address, area, phone, and license number.
+- `is_verified=false`, `is_active=false`, `delivery_available=false` until human verification and operational setup.
+- Enforce unique normalized license number at the database layer before enabling production provisioning.
+
+### Courier
+- Create inactive profile with explicit `courier_kind`.
+- Platform courier: no pharmacy link.
+- Pharmacy courier: require an explicit verified pharmacy affiliation selected by admin; create `pharmacy_couriers(profile_id, pharmacy_id, created_by)`.
+- Current application form has no pharmacy affiliation field; add an admin-only assignment step before pharmacy-courier provisioning. Never accept a pharmacy ID from the applicant as trusted authority.
+
+### Diagnostic center
+- Create inactive profile and `diagnostic_centers` row with submitted organization name/address/area/phone.
+- `is_verified=false`, `is_active=false`; human review of facility license remains mandatory.
+
+## Blockers before coding the provisioner
+
+- Add an explicit `approved` state or a separate approval record; current state constraint does not support approval.
+- Decide/implement pharmacy courier affiliation selection in admin UI.
+- Confirm any required diagnostic-center type and license/document fields.
+- Add a unique constraint/index for normalized pharmacy license number after checking duplicates.
+- Confirm whether organization owners can own clinics and diagnostic centers simultaneously and whether one profile may own multiple facilities.
+- Run the migration and RPC against an isolated disposable database, including rollback and concurrency tests, before production.
+
+## Acceptance tests
+
+- Non-admin, inactive admin, expired JWT, and missing JWT are rejected.
+- Tampered application ID, applicant ID, role, email, or organization values cannot redirect provisioning.
+- Auth email mismatch and missing Auth user block.
+- Existing patient or professional profile blocks without any write.
+- Pending/reviewing/rejected application cannot provision.
+- Invalid/inactive doctor specialty blocks; duplicate specialties collapse; exactly one primary specialty.
+- Pharmacy duplicate license blocks; pharmacy starts unverified/inactive with delivery disabled.
+- Platform courier has no pharmacy link; pharmacy courier requires an active verified pharmacy and a single affiliation.
+- Diagnostic center starts unverified/inactive.
+- Concurrent same-key requests create one profile and one role record.
+- Retry with same key returns original result; different key cannot duplicate a provisioned application.
+- Any failure rolls back profile, role rows, status transition, and success audit atomically.
+- Browser cannot execute the RPC or write provisioning audit events.
+- No test changes a real patient account or sends an invitation.
+
+## Current implementation status
+
+The read-only preflight and admin button are branch-only. They are not deployed. The partner migration is not applied to the live project. No provisioning function is implemented or deployed by this plan.
