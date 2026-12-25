@@ -105,11 +105,11 @@ begin
 
   if app.requested_role = 'doctor' then
     insert into public.doctor_specialties(doctor_profile_id,specialty_id,is_primary,is_active)
-    select new_profile.id, sid, row_number() over () = 1, true
+    select new_profile.id, sid, ord = 1, true
     from unnest(app.requested_specialty_ids) with ordinality as s(sid, ord)
     order by ord;
   elsif app.requested_role = 'pharmacy' then
-    insert into public.pharmacies(profile_id,name,address,area,license_number,is_verified,is_active,phone)
+    insert into public.pharmacies(profile_id,name,address,area,license_number,is_verified,is_active,phone,delivery_available)
     values(new_profile.id,trim(app.organization_name),trim(app.facility_address),app.area,
       trim(app.pharmacy_license_number),false,false,app.phone)
     returning id into new_pharmacy_id;
