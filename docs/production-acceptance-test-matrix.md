@@ -10,6 +10,10 @@ Record each test with build SHA, database migration version, account role, devic
 - [ ] Admin can save a review note without changing a pending status; rejected requests cannot be reopened through the review screen.
 - [ ] Admin approval is bound to the exact applicant user ID; no second identity is invited or created accidentally.
 - [ ] Doctor provisioning reuses the applicant identity or explicitly rejects mismatched identities; pharmacy account provisioning has its own verified server-side path.
+- [ ] Doctor application requires at least one active specialty; submitted specialty IDs are checked against the live active specialty catalog.
+- [ ] Pharmacy application requires a facility address and license number; diagnostic-center application requires a facility address.
+- [ ] Admin review screen resolves specialty IDs to names and shows the facility address/license for verification.
+- [ ] Existing patient profiles and patient-history conflicts are detected before any professional-role conversion; no patient data is orphaned.
 - [ ] Admin approval uses a trusted server-side provisioning function and records who approved it.
 - [ ] Rejected/suspended users cannot enter role portals or call protected RPCs.
 - [ ] Login/logout/session expiry/reset link/reused link/wrong role are tested.
