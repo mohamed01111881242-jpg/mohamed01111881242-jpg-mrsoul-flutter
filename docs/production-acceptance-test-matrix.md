@@ -56,15 +56,16 @@ Record each test with build SHA, database migration version, account role, devic
 
 ## Partner onboarding migration regression
 
-CI evidence (2026-12-25): GitHub Actions run [51802819297](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51802819297) passed on disposable PostgreSQL 16. It applied the five branch migrations, ran the catalog assertions, and passed the behavioral checks below for applicant/admin/service-role transitions, audit RLS, immutable courier assignment, and normalized license uniqueness. This harness is intentionally not a full Supabase Auth or Edge Runtime emulator; retain the remaining staging/live acceptance tests below.
-- [ ] Apply all partner migrations in timestamp order to a disposable PostgreSQL/Supabase database, never directly to production as a test.
-- [ ] Run `supabase/tests/partner_onboarding_catalog_assertions.sql`; it must pass and remains read-only.
-- [ ] Verify the pending -> reviewing -> approved/rejected state transitions with an active synthetic admin.
-- [ ] Verify service-role-only provisioned transition preserves the original reviewer identity and timestamp.
-- [ ] Verify browser roles cannot insert/update/delete partner provisioning audit events.
-- [ ] Verify courier assignment is optional while pending/reviewing, mandatory at approval, and immutable afterward.
-- [ ] Verify diagnostic-center facility type/license constraints and pharmacy normalized-license duplicate handling.
-- [ ] Verify audit trigger failure rolls back the decision update in the same transaction.
+CI evidence (2026-12-25): GitHub Actions run [51805776310](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51805776310) passed both jobs on disposable PostgreSQL 16. It applied all six branch migrations, ran catalog assertions, Deno type-checks for both partner Edge Functions, and behavioral checks for applicant/admin/service-role transitions, doctor/pharmacy/diagnostic-center provisioning, existing-patient rejection, courier review before type selection, immutable approved courier assignment, audit RLS, and normalized pharmacy-license uniqueness. This harness is intentionally not a full Supabase Auth or deployed Edge Runtime emulator; retain the remaining staging/live acceptance tests below.
+- [x] Apply all six partner migrations in timestamp order to a disposable PostgreSQL 16 database; never use production as a test database. (CI run 51805776310)
+- [x] Run `supabase/tests/partner_onboarding_catalog_assertions.sql`; it passes and remains read-only.
+- [x] Verify pending -> reviewing -> approved/rejected transitions with a synthetic active admin.
+- [x] Verify service-role-only provisioned transition preserves the original reviewer identity and timestamp.
+- [x] Verify browser roles cannot read provisioning audit events outside the active-admin policy; audit writes are server-side only.
+- [x] Verify courier assignment is optional while pending/reviewing, required at approval, and immutable afterward.
+- [x] Verify diagnostic-center facility type/license constraints and normalized pharmacy-license uniqueness.
+- [x] Verify existing patient profile blocks role conversion; doctor, pharmacy, and diagnostic-center records are provisioned inactive/unverified as applicable.
+- [ ] Verify audit trigger failure rolls back the decision update in the same transaction with a dedicated fault-injection test.
 
 ## Release and operations
 - [ ] Full synthetic journey passes on Android Chrome and desktop.
@@ -90,9 +91,9 @@ CI evidence (2026-12-25): GitHub Actions run [51802819297](https://github.com/mo
 - [ ] Role profile and role-specific rows are created atomically with the audit success event.
 - [ ] Doctor specialty links are active and exactly one specialty is primary; clinic and schedule setup remain separate.
 - [ ] Pharmacy profile starts inactive/unverified with delivery disabled; duplicate normalized license numbers are rejected.
-- [ ] Platform and pharmacy courier modes are distinct; pharmacy affiliation requires an active verified pharmacy and admin assignment.
+- [ ] Platform and pharmacy courier modes are distinct; pharmacy affiliation requires an active verified pharmacy with delivery enabled and admin assignment. Approval guard and admin selector enforce this; full courier provisioning path remains to be exercised.
 - [ ] Diagnostic center profile starts inactive/unverified and requires document review.
-- [ ] Concurrent/retried provisioning is idempotent and cannot create duplicate role records.
+- [ ] Concurrent/retried provisioning is idempotent and cannot create duplicate role records (SQL row lock and already-provisioned return path are implemented; dedicated concurrency/retry stress test remains).
 - [ ] Failure rolls back all DB writes and does not alter the applicant Auth identity.
 
 - [ ] Pending partner request can only move to reviewing; direct approval from pending is rejected.
