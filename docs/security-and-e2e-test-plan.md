@@ -133,3 +133,8 @@ Four admin-authorized mutation RPCs were called inside a rollback-wrapped transa
 - `admin_set_doctor_review_visibility` rejected a non-existent review.
 
 All four returned their expected validation errors and no records were changed. Together with the prior 19 wrong-role denials, this gives runtime negative-path evidence across all non-admin role groups and the admin mutation entry points. It still does not validate successful business mutations or the end-to-end workflow.
+
+
+### Second timestamp regression found — 2026-12-25
+
+A read-only scan of public function bodies found the same invalid `q.created_at` reference in `pharmacy_get_my_accepted_orders()`. The live `pharmacy_quotes` table has `submitted_at`, not `created_at`. The corrected pharmacy query shape was validated with a read-only `EXPLAIN` against the live schema. PR #25 now proposes fixes for both the admin dispatch queue and pharmacy accepted-orders portal. Neither fix has been applied to production.
