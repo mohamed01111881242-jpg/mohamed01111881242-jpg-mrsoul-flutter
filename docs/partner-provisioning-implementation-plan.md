@@ -80,7 +80,7 @@ The existing `admin-create-doctor`, `admin-create-courier`, and `admin-create-ph
 
 ## Current implementation status
 
-The read-only preflight and admin button are branch-only. They are not deployed. The partner migration is not applied to the live project. No provisioning function is implemented or deployed by this plan.
+The read-only preflight, atomic provisioner RPC, and `admin-provision-approved-partner` Edge Function are branch-only and not deployed. The new migration adds normalized diagnostic-center license uniqueness and keeps new pharmacy/diagnostic/courier records inactive/unverified. The migration is not applied to the live project. CI now checks both partner Edge Functions and applies the provisioning migration on disposable PostgreSQL; results are pending.
 
 
 ## New branch-only approval workflow
