@@ -10,6 +10,7 @@ on:
       - ".github/workflows/mawedak-validate.yml"
   push:
     branches:
+      - "main"
       - "feature/doctor-prescription-followup"
     paths:
       - "prototype/**/*.html"
