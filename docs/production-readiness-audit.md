@@ -88,3 +88,12 @@ A release is GO only when every P0 gate has evidence, no critical security issue
 
 ### Delivery settings visibility finding (2026-12-26)
 A read-only policy inspection found that `delivery_settings_read_authenticated` used `USING (true)`, exposing operational and financial configuration (including courier debt limit and revenue shares) to any authenticated account. A follow-up migration on `feature/partner-onboarding-requests` drops that broad read policy and the redundant overlapping UPDATE policy; the existing active-admin-only ALL policy remains the single browser authorization path. This migration is included in the disposable PostgreSQL CI sequence and catalog assertions; disposable PostgreSQL runs `51811864358` and `51811872335` passed. It has **not** been applied to the live Supabase project. The read-only admin settings page can therefore only be considered access-controlled for commission/notification tables; delivery settings visibility remains a live-production finding until the migration is reviewed, tested, and explicitly deployed.
+
+
+## Decision-audit atomicity regression (2026-12-26)
+
+- Added `supabase/tests/partner_onboarding_audit_atomicity.sql` and wired it into the PostgreSQL integration workflow immediately after the standard approval/provisioning behavior test.
+- The test seeds a colliding decision-audit idempotency key in the disposable database, attempts an otherwise valid courier approval as the synthetic active admin, and verifies the unique-key failure leaves the application in `reviewing` and preserves only the pre-existing audit row.
+- Initial CI run #89 exposed a test-fixture omission (courier approval requires an explicit `courier_kind`); the fixture was corrected to use `platform`, not a production code change.
+- CI run #92 [51816222380](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51816222380) passed both jobs, including the new fault-injection test and all existing partner migration, catalog, RLS, Deno type-check, and provisioning tests.
+- This is PostgreSQL 16 disposable-harness evidence only. No hosted Supabase migration, data, Auth setting, Vercel deployment, or PR merge was performed.
