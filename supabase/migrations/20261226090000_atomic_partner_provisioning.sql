@@ -111,7 +111,7 @@ begin
   elsif app.requested_role = 'pharmacy' then
     insert into public.pharmacies(profile_id,name,address,area,license_number,is_verified,is_active,phone,delivery_available)
     values(new_profile.id,trim(app.organization_name),trim(app.facility_address),app.area,
-      trim(app.pharmacy_license_number),false,false,app.phone)
+      trim(app.pharmacy_license_number),false,false,app.phone,false)
     returning id into new_pharmacy_id;
   elsif app.requested_role = 'diagnostic_center' then
     insert into public.diagnostic_centers(owner_profile_id,name,center_type,address,area,phone,license_number,is_verified,is_active)
