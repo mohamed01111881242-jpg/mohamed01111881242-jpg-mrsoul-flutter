@@ -97,3 +97,13 @@ A read-only policy inspection found that `delivery_settings_read_authenticated` 
 - Initial CI run #89 exposed a test-fixture omission (courier approval requires an explicit `courier_kind`); the fixture was corrected to use `platform`, not a production code change.
 - CI run #92 [51816222380](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51816222380) passed both jobs, including the new fault-injection test and all existing partner migration, catalog, RLS, Deno type-check, and provisioning tests.
 - This is PostgreSQL 16 disposable-harness evidence only. No hosted Supabase migration, data, Auth setting, Vercel deployment, or PR merge was performed.
+
+
+## Admin settings audit-history view (2026-12-26)
+
+- Expanded `prototype/admin/settings.html` with an admin-only, read-only view of the latest 20 settings audit events across delivery (`admin_settings_audit`), commission, and notification audit tables.
+- Confirmed the live audit-table column names through read-only schema inspection. The UI uses separate column selections because only the delivery audit table has `setting_table` and `setting_id`.
+- Confirmed live SELECT RLS policies on the three audit tables require an active admin profile. The page revalidates the authenticated user and active-admin profile before each settings/audit load; it does not offer update/delete controls.
+- Added `scripts/validate-admin-settings.mjs` to check inline JavaScript syntax, active-admin revalidation, audit sources, and the read-only guard. It is included in CI.
+- CI run [51821716434](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51821716434) passed both jobs, including the new settings-page safety smoke check and all PostgreSQL partner/RLS tests.
+- The settings page remains a branch-only change and has not been deployed. Browser login, actual audit-row display, and settings update/rollback behavior have not been exercised with a real admin session. Settings remain intentionally read-only until dedicated write-path tests and production RLS remediation are approved.
