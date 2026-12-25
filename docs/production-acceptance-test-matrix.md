@@ -1,0 +1,54 @@
+# Production Acceptance Test Matrix (Synthetic/Staging Only)
+
+Record each test with build SHA, database migration version, account role, device/browser, result, and evidence link. Never use real patient data.
+
+## Authentication
+- [ ] Patient self-signup creates only an active patient profile; duplicate email and unconfirmed email paths are safe.
+- [ ] Doctor/pharmacy/courier/diagnostic-center signup creates an application only; it does not grant a role.
+- [ ] Admin approval uses a trusted server-side provisioning function and records who approved it.
+- [ ] Rejected/suspended users cannot enter role portals or call protected RPCs.
+- [ ] Login/logout/session expiry/reset link/reused link/wrong role are tested.
+- [ ] Recovery email uses only approved redirect URLs and does not reveal whether an email exists.
+
+## Booking and doctor
+- [ ] Search returns only active doctors/clinics in enabled service areas.
+- [ ] Slot list respects weekly schedule, date exceptions, attendance confirmation, timezone, and slot duration.
+- [ ] Two concurrent patients cannot book the same slot.
+- [ ] Patient case difficulty is visible only to authorized care participants.
+- [ ] Doctor cannot read or infer patient home address/GPS from appointments.
+- [ ] Doctor can accept/decline only assigned pending requests.
+- [ ] Prescription creation is limited to assigned doctor and eligible appointment; items validate and write atomically.
+- [ ] Follow-up date/note is visible to the patient; patient history and review eligibility are correct.
+
+## Pharmacy
+- [ ] Pharmacy sees only assigned quote items and area, never patient address/GPS or unrelated prescription details.
+- [ ] Only missing items are forwarded to the next eligible pharmacy in the same service area.
+- [ ] Prices, fees, stock and split totals are server-validated; patient explicitly approves split.
+- [ ] Each pharmacy marks only its own accepted items prepared.
+- [ ] Dispatch is blocked until every accepted pharmacy confirms preparation.
+
+## Courier and finance
+- [ ] Only assigned active courier sees the job and destination.
+- [ ] Multi-stop pickup order cannot be bypassed or repeated.
+- [ ] Route provider failure, low connectivity, permission denial, background suspension and GPS gaps are handled safely.
+- [ ] Map route distance snapshot drives invoice; GPS samples are audit-only and server-computed.
+- [ ] Debt limit is enforced atomically before assignment/start.
+- [ ] Cash collection, recipient confirmation, proof image, failed delivery and reassignment are audited.
+- [ ] Courier debt, courier share, pharmacy settlement and refunds reconcile without double counting.
+
+## Admin, support, diagnostics, storage
+- [ ] Only the single active admin identity can access admin actions; no client can self-claim admin.
+- [ ] Admin settings changes validate ranges and create immutable audit entries.
+- [ ] Every dashboard action has a success/failure state and updates live data.
+- [ ] Support agent sees only assigned/authorized tickets; ticket events and attachments respect role access.
+- [ ] Diagnostic center sees only its orders/results; patient sees own results; doctor access follows explicit policy.
+- [ ] Private storage denies anonymous and cross-role reads; signed URLs expire; MIME, extension and size are checked server-side.
+- [ ] Notification broadcast target counts match eligible active users; in-app delivery and read states work.
+
+## Release and operations
+- [ ] Full synthetic journey passes on Android Chrome and desktop.
+- [ ] Low-bandwidth/offline/retry/duplicate-submit/session-expiry tests pass.
+- [ ] Backups and point-in-time restore or documented recovery are rehearsed.
+- [ ] Monitoring/alerts, incident response, support escalation and manual fallback are rehearsed.
+- [ ] Legal, clinical, privacy, professional licensing, terms and consent reviews are signed off.
+- [ ] Deployment rollback and database migration rollback/forward-fix plan is approved.
