@@ -73,14 +73,13 @@ No real patient-to-doctor booking or prescription-to-delivery cycle has been com
 
 ## Remaining product work
 
-- Pharmacy workflow is not complete: pharmacy onboarding/verification, per-pharmacy quote entry, missing-item forwarding, patient split approval, and order preparation/acceptance need authenticated server-side workflows and role-specific screens.
-- Delivery workflow is not complete: dispatch, multi-pharmacy pickup sequence, map-distance billing snapshot, GPS audit, cash collection, proof of delivery, failure/retry, and courier settlement need server-side transitions and tests.
-- Patient prescription history UI is present on the feature branch but depends on the un-applied prescription migration. Medication delivery request is not yet enabled.
-- Patient case-difficulty capture, live doctor ratings/reviews, appointment history, and real notification delivery remain incomplete.
-- Doctor attendance currently has a basic confirmation screen; reminders/escalation and patient rebooking flow are not fully implemented.
+- Pharmacy quote and preparation workflows, patient split approval, admin dispatch, courier pickup sequencing, route-based map billing, GPS audit capture, cash collection confirmation, and delivery completion now have code on the feature branch. They remain un-applied/un-deployed and have not passed a full real-account end-to-end test.
+- Courier settlement/reconciliation views, pharmacy stock/availability maintenance, pickup dispute handling, refunds/cancellations, and delivery exception escalation still need implementation and policy review.
+- Patient case-difficulty capture, live doctor ratings/reviews, complete appointment history, and dependable SMS/WhatsApp/push notifications remain incomplete.
+- Doctor attendance reminders/escalation and patient rebooking flow are not fully implemented.
 - Support, diagnostics, admin management, storage permissions, and all exposed tables still require role-by-role security and end-to-end verification.
+- The prototype route function currently uses the public OSRM demo endpoint; it must be replaced with an approved routing provider before real patient coordinates or production billing are used.
 - Clinical, privacy, legal, and operational review is required before real patient or pharmacy data is used.
-
 
 ## Pharmacy quotation progress (2026-12-25)
 
