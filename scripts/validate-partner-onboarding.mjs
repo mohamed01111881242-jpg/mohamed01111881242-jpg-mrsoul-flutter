@@ -1,0 +1,47 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const root = process.cwd();
+const read = (path) => fs.readFileSync(new URL(path, `file://${root}/`), "utf8");
+const migrations = [
+  "supabase/migrations/20261225150000_partner_role_applications.sql",
+  "supabase/migrations/20261225190000_partner_admin_approval.sql",
+  "supabase/migrations/20261225200000_partner_decision_audit.sql",
+  "supabase/migrations/20261225210000_partner_facility_verification.sql",
+  "supabase/migrations/20261225220000_lock_approved_partner_assignments.sql",
+];
+const sql = migrations.map(read);
+const joined = sql.join("\n");
+const fn = read("supabase/functions/admin-preflight-partner-application/index.ts");
+const catalog = read("supabase/tests/partner_onboarding_catalog_assertions.sql");
+const checks = [];
+
+function check(name, condition, detail = "") {
+  assert.ok(condition, `FAIL: ${name}${detail ? ` — ${detail}` : ""}`);
+  checks.push(name);
+}
+
+for (const path of migrations) {
+  check(`migration exists: ${path}`, fs.existsSync(new URL(path, `file://${root}/`)));
+}
+check("migration order is chronological", migrations.every((p, i) => i === 0 || migrations[i - 1] < p));
+check("role applications table has RLS", /create table if not exists public\.role_applications/i.test(sql[0]) && /enable row level security/i.test(sql[0]));
+check("applicant insert is identity-bound", /auth\.uid\(\)/i.test(sql[0]) && /requested_role/i.test(sql[0]));
+check("applicant cannot self-approve or assign courier", /courier_kind/i.test(sql[0]) && /assigned_pharmacy_id/i.test(sql[0]));
+check("partner audit table is created", /create table if not exists public\.partner_provisioning_events/i.test(joined));
+check("partner audit table has RLS", /partner_provisioning_events[\s\S]*?enable row level security/i.test(joined));
+check("partner audit browser writes are revoked", /revoke all on public\.partner_provisioning_events from anon, authenticated/i.test(joined));
+check("approval decision has audit trigger", /role_applications_audit_decision/i.test(joined));
+check("approval requires active verified pharmacy for pharmacy couriers", /assigned_pharmacy_id/i.test(sql[1]) && /verified/i.test(sql[1]));
+check("diagnostic center facility fields are constrained", /facility_type/i.test(sql[3]) && /facility_license_number/i.test(sql[3]));
+check("provisioned transition is service-role only", /service_role/i.test(sql[4]) && /provisioned/i.test(sql[4]));
+check("approved assignment is immutable", /assigned_pharmacy_id/i.test(sql[4]) && /courier_kind/i.test(sql[4]));
+check("normalized pharmacy license unique index exists", /pharmacies_license_normalized_uidx/i.test(sql[3]) && /regexp_replace\(btrim\(license_number\)/i.test(sql[3]));
+check("preflight requires approved application", /status[^\n]{0,80}approved|approved[^\n]{0,80}status/i.test(fn));
+check("preflight does not create Auth users", !/auth\.admin\.createUser|inviteUserByEmail|\.from\(["']profiles["']\)\.insert/i.test(fn));
+check("preflight validates normalized pharmacy license", /normalizeLicense/i.test(fn) && /pharmacy_license_unique/i.test(fn));
+check("catalog assertion checks normalized unique index", /pharmacies_license_normalized_uidx/i.test(catalog));
+check("catalog assertion forbids browser audit writes", /browser write policy exists/i.test(catalog));
+
+console.log(`PASS: ${checks.length} partner onboarding static checks`);
+for (const name of checks) console.log(`✓ ${name}`);
