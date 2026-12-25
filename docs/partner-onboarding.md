@@ -26,3 +26,14 @@
 - `prototype/admin/applications.html`
 
 هذه الدفعة لا تنشئ حسابات طبية تلقائيًا ولا تطبق migration على قاعدة الإنتاج.
+
+
+## Review integrity hardening (branch update)
+
+- Applicant identity fields and requested role are immutable after submission.
+- The review trigger permits only the review states `reviewing` and `rejected`; a rejected application cannot be reopened through this screen.
+- Every review update must record the currently authenticated active admin profile and a review timestamp.
+- The trigger function has direct EXECUTE revoked from PUBLIC, anon, and authenticated roles.
+- The admin screen is a review queue only. It does not claim that a professional account has been provisioned.
+- Provisioning is intentionally not connected yet: the existing doctor and courier functions invite a new email identity, and the pharmacy-courier function creates a courier attached to an existing pharmacy. None is a verified applicant-identity-preserving pharmacy account provisioner.
+- Do not apply the migration to production or mark any applicant as operational until an isolated database test and role-specific provisioning design pass.
