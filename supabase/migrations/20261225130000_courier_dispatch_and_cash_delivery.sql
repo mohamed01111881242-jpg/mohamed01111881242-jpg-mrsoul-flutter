@@ -88,7 +88,7 @@ begin
 exception when unique_violation then raise exception 'يوجد طلب توصيل قائم لهذه الروشتة بالفعل.';
 end;
 $function$;
-revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) from public,anon;
+revoke all on function public.patient_request_pharmacy_delivery(uuid,text,text) from public,anon,authenticated;\nrevoke all on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) from public,anon;
 grant execute on function public.patient_request_pharmacy_delivery(uuid,text,text,numeric,numeric) to authenticated;
 
 create or replace function public.admin_get_dispatchable_orders()
@@ -507,10 +507,10 @@ begin
   if exists(select 1 from public.delivery_stops s where s.delivery_job_id=v_job.id and s.picked_up_at is not null) then
     raise exception 'تم استلام أصناف بالفعل؛ يلزم تدخل الإدارة ومراجعة حالة الأصناف قبل إعادة الإسناد.';
   end if;
-  select * into v_courier from public.profiles p
-  join public.pharmacy_orders o on o.delivery_area=p.area
-  where p.id=p_courier_profile_id and o.id=v_job.order_id and p.role='courier'::public.account_role
-    and p.courier_kind='platform' and p.is_active;
+  select p.* into v_courier from public.profiles p
+  where p.id=p_courier_profile_id and p.role='courier'::public.account_role
+    and p.courier_kind='platform' and p.is_active
+    and p.area=(select o.delivery_area from public.pharmacy_orders o where o.id=v_job.order_id);
   if not found then raise exception 'المندوب الجديد غير نشط أو من منطقة مختلفة.'; end if;
   update public.delivery_jobs set courier_profile_id=p_courier_profile_id,status='assigned'::public.delivery_status,
     failure_reason=null,assigned_at=now(),billing_distance_km=0,gps_distance_km=null,
