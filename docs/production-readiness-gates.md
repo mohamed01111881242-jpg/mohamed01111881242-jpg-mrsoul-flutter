@@ -135,3 +135,12 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 5. Pilot operations: nominate the clinic, two pharmacies, courier and support operator for a synthetic/staged pilot, then obtain their consent and documents before real onboarding.
 
 **Release decision:** not production-ready for real patients, prescriptions, medicine fulfillment or cash collection. A synthetic demonstration is allowed; the separate public demo remains simulation-only. No production migration, paid upgrade, SSO change, real account provisioning or live delivery was performed as part of this checkpoint.
+
+
+## Follow-up verification result — 2026-12-25
+
+- A rollback-wrapped production SQL smoke test simulated the existing active admin identity under the authenticated role. Nineteen calls to doctor, patient, platform-courier, and pharmacy RPCs were rejected by their expected role guards. Four admin read RPCs and the admin-scoped support-contact path executed.
+- The same test found that `admin_get_dispatchable_orders()` fails because it orders pharmacy quotes by `pharmacy_quotes.created_at`, which does not exist. The actual quote timestamp column is `submitted_at`.
+- A corrected read-only query using `submitted_at NULLS LAST, pharmacy name, quote ID` compiled and returned zero eligible orders. The proposed function replacement and rollback-only regression check are in PR #25; the production function remains unchanged and broken until an approved migration is applied.
+- All smoke-test calls were wrapped in a transaction and rolled back. No production records or schema were changed.
+- This test does not prove successful patient, doctor, pharmacy, or courier journeys. Keep the dispatch workflow and full release gate open until the fix is reviewed/applied and all role journeys pass in an isolated test environment.
