@@ -101,14 +101,14 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 50
+          test "${#files[@]}" -eq 51
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 49
-          echo "Confirmed 49 hosted-applied migrations; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 50
+          echo "Confirmed 49 hosted-applied migrations plus the private-schema prerequisite; pending courier migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
       - name: Rebuild local database from all 49 applied migrations
