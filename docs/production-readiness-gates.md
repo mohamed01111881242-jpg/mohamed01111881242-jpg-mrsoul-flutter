@@ -195,3 +195,27 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 See [production migration history reconciliation](production-migration-history-reconciliation.md) for the read-only inventory and safe recovery sequence.
 
 **Release status:** full Supabase E2E remains BLOCKED until the source migration chain can reconstruct the application schema from an empty local environment. Do not use production as a test environment.
+
+
+---
+
+## Verified checkpoint — 2026-12-26
+
+### Newly verified in isolated CI
+- [x] Replayed the 49 hosted migration set plus six reconciliation migrations in a disposable Supabase environment.
+- [x] Passed courier ledger schema/serialization regression assertions, including courier profile classification and protected pharmacy-courier assignment relation.
+- [x] Passed a real two-independent-PostgreSQL-session courier-start concurrency regression: one transaction reserves the courier debt capacity while the competing transaction is rejected at the unified cap; exactly one active reservation is retained.
+- [x] Passed inline JavaScript/PWA/admin checks and built/uploaded an Android debug artifact in CI run [51996822113](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51996822113).
+- [x] Added an explicit notification readiness record at `docs/notifications-readiness.md`.
+
+### Still blocked — do not mark complete
+- [ ] Apply no production migration yet: PR #44 remains open and unmerged; production has not been changed by this checkpoint.
+- [ ] Execute a full isolated positive-path journey using separate patient, doctor, two pharmacies, courier, admin, and support identities. APK compilation alone is not device acceptance.
+- [ ] Configure and independently test an owner-controlled private HTTPS routing service and server-side secret. Courier dispatch must remain fail-closed until then.
+- [ ] Implement and test Firebase/FCM device registration, server-side push delivery, Android background behavior, and audible notification channels. Current notifications are in-app only.
+- [ ] Verify Auth redirect URLs and SMTP delivery; test reset-link expiry/reuse and session revocation.
+- [ ] Build signed release artifacts only after owner-managed signing credentials are configured; current APK is debug-only.
+- [ ] Complete Android device/desktop acceptance, low-bandwidth/offline/retry, backup/restore, rollback, monitoring, incident response, and support runbook.
+- [ ] Obtain written clinic/pharmacy/courier pilot acceptance and independent legal, clinical, privacy, and licensing review before real patient data or medicine delivery.
+
+**Release decision remains NO-GO for real patients, prescriptions, medicine fulfillment, or cash collection.** Synthetic demonstrations may proceed with clear simulation labels. No merge, production migration, deployment, paid upgrade, SSO change, or real account provisioning is authorized by this checkpoint.
