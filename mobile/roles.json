@@ -1,0 +1,22 @@
+{
+  "patient": {
+    "appId": "com.mawaedak.pharma.patient",
+    "appName": "موعدك فارما - المريض",
+    "entry": "prototype/patient/account.html"
+  },
+  "doctor": {
+    "appId": "com.mawaedak.pharma.doctor",
+    "appName": "موعدك فارما - الطبيب",
+    "entry": "prototype/doctor/appointments.html"
+  },
+  "pharmacy": {
+    "appId": "com.mawaedak.pharma.pharmacy",
+    "appName": "موعدك فارما - الصيدلية",
+    "entry": "prototype/pharmacy/index.html"
+  },
+  "courier": {
+    "appId": "com.mawaedak.pharma.courier",
+    "appName": "موعدك فارما - المندوب",
+    "entry": "prototype/courier/index.html"
+  }
+}
