@@ -71,3 +71,18 @@ The corrected privilege assertion was committed as `52ac4af4a3d0f5a2f718081afad6
 ## Concurrency test status
 
 A true two-session test of the application RPCs has not yet been run. This remains a release blocker. Do not interpret the read-only hosted ACL check, Edge Function parity, or isolated static SQL assertions as proof of race-condition safety.
+
+
+## Final result for corrected validation run
+
+Workflow run `51989633795` completed successfully on 2026-12-26:
+- inline JavaScript / static application checks: success
+- isolated Supabase replay: success
+- courier ledger serialization SQL assertions: success (`DO` block executed)
+- Capacitor Android debug APK build: success
+
+The isolated replay applied the pending `20261226130000_courier_ledger_serialization.sql` and ran `supabase/tests/courier_ledger_serialization.sql` successfully. This validates migration compatibility and static function-definition/ACL assertions in a disposable local Supabase stack. It does not exercise concurrent transactions or prove race behavior.
+
+The Android artifact is a debug APK, not a signed release package. It has not been installed and tested on physical devices in this run.
+
+**Release blockers remain:** a real multi-session concurrency test using synthetic courier/job fixtures against the actual RPCs; end-to-end role-account tests; and a separately reviewed decision to apply migrations to hosted production. No production migration was applied.
