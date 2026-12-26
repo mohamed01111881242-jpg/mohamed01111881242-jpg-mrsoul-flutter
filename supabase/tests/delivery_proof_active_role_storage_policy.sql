@@ -6,6 +6,8 @@ declare
   v_owner_qual text;
   v_upload_qual text;
   r record;
+  v_helper_definer boolean;
+  v_helper_config text[];
 begin
   select qual into v_proof_qual
   from pg_policies
@@ -40,8 +42,8 @@ begin
   if v_owner_qual is null
      or v_owner_qual not ilike '%owner_id%'
      or v_owner_qual not ilike '%mawedak-private-files%'
-     or v_owner_qual not ilike '%public.profiles%'
-     or v_owner_qual not ilike '%is_active%' then
+     or v_owner_qual not ilike '%has_active_profile%'
+     or v_owner_qual ilike '%public.profiles%' then
     raise exception 'Generic private-file owner reads must require an active profile.';
   end if;
 
@@ -55,9 +57,26 @@ begin
   if v_upload_qual is null
      or v_upload_qual not ilike '%mawedak-private-files%'
      or v_upload_qual not ilike '%auth.uid%'
-     or v_upload_qual not ilike '%public.profiles%'
-     or v_upload_qual not ilike '%is_active%' then
+     or v_upload_qual not ilike '%has_active_profile%'
+     or v_upload_qual ilike '%public.profiles%' then
     raise exception 'Private-file uploads must be restricted to the caller folder and an active profile.';
+  end if;
+
+  select p.prosecdef, p.proconfig
+    into v_helper_definer, v_helper_config
+  from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='private' and p.proname='has_active_profile'
+    and pg_get_function_identity_arguments(p.oid)='';
+
+  if v_helper_definer is distinct from true
+     or not coalesce(v_helper_config @> array['search_path=','row_security=off'], false)
+     or not exists (
+       select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+       where n.nspname='private' and p.proname='has_active_profile'
+         and pg_get_userbyid(p.proowner)='postgres'
+     ) then
+    raise exception 'Private storage active-profile helper must be postgres-owned SECURITY DEFINER with empty search_path and row_security off.';
   end if;
 
   -- A third permissive SELECT policy for authenticated users could OR-bypass the
