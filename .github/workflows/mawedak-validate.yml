@@ -151,6 +151,7 @@ jobs:
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Run courier ledger serialization regression assertions
         run: npx --yes supabase@latest db query --local --file supabase/tests/courier_ledger_serialization.sql
+      # Keep this workflow focused on disposable local database replay only.
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
