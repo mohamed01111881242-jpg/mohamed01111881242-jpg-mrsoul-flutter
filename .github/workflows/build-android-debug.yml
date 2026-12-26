@@ -1,6 +1,9 @@
 name: Build Mawaedak role-specific Android apps
 
 on:
+  push:
+    branches:
+      - "feat/mawedak-four-android-apps-20261226"
   pull_request:
     paths:
       - "prototype/**"
