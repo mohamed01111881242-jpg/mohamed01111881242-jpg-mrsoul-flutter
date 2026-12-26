@@ -1,10 +1,11 @@
 {
   "name": "mawedak-pharma-mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Native Android shell for the Mawaedak Pharma role portals",
+  "description": "Four role-specific Android shells for Mawaedak Pharma",
   "scripts": {
     "mobile:sync": "node scripts/sync-mobile-web.mjs",
+    "mobile:validate": "node scripts/validate-mobile-role-apps.mjs",
     "android:debug": "npm run mobile:sync && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
