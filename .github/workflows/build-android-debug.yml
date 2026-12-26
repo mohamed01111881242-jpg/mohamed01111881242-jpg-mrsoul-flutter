@@ -10,13 +10,10 @@ on:
       - "scripts/sync-mobile-web.mjs"
       - "scripts/validate-mobile-role-apps.mjs"
       - ".github/workflows/build-android-debug.yml"
-  push:
-    tags:
-      - "mawedak-v*"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
@@ -78,14 +75,3 @@ jobs:
             Mawaedak-${{ matrix.role }}.apk.sha256
           if-no-files-found: error
           retention-days: 90
-      - name: Publish role-specific GitHub Release assets
-        if: startsWith(github.ref, 'refs/tags/mawedak-v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: "Mawaedak Pharma ${{ github.ref_name }}"
-          tag_name: "${{ github.ref_name }}"
-          prerelease: true
-          make_latest: false
-          files: |
-            Mawaedak-${{ matrix.role }}.apk
-            Mawaedak-${{ matrix.role }}.apk.sha256
