@@ -34,12 +34,15 @@ where delivery_job_id='a8000000-0000-4000-8000-000000000001';
 
 -- The completion RPC validates ownership of an object path. This is metadata-only synthetic evidence.
 insert into storage.objects(bucket_id,name,owner_id,metadata)
-values (
+select
  'mawedak-private-files',
  'a1000000-0000-4000-8000-000000000003/delivery-proof/synthetic-completion.jpg',
  'a1000000-0000-4000-8000-000000000003',
  '{"mimetype":"image/jpeg","size":128}'::jsonb
-)
-on conflict (bucket_id,name) do nothing;
+where not exists (
+  select 1 from storage.objects
+  where bucket_id='mawedak-private-files'
+    and name='a1000000-0000-4000-8000-000000000003/delivery-proof/synthetic-completion.jpg'
+);
 
 commit;
