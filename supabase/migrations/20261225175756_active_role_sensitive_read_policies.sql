@@ -7,12 +7,7 @@ create policy pharmacy_orders_read_patient
 on public.pharmacy_orders
 for select to authenticated
 using (
-  patient_id in (
-    select p.id from public.profiles p
-    where p.user_id=(select auth.uid())
-      and p.role='patient'::public.account_role
-      and p.is_active=true
-  )
+  patient_id = (select private.active_profile_id_for_role('patient'::public.account_role))
 );
 
 drop policy if exists pharmacy_quotes_read_order_patient_or_pharmacy on public.pharmacy_quotes;
@@ -23,12 +18,7 @@ using (
   exists (
     select 1 from public.pharmacy_orders o
     where o.id=pharmacy_quotes.order_id
-      and o.patient_id in (
-        select p.id from public.profiles p
-        where p.user_id=(select auth.uid())
-          and p.role='patient'::public.account_role
-          and p.is_active=true
-      )
+      and o.patient_id = (select private.active_profile_id_for_role('patient'::public.account_role))
   )
   or exists (
     select 1
@@ -53,12 +43,7 @@ using (
     from public.pharmacy_quotes q
     join public.pharmacy_orders o on o.id=q.order_id
     where q.id=pharmacy_quote_items.quote_id
-      and o.patient_id in (
-        select p.id from public.profiles p
-        where p.user_id=(select auth.uid())
-          and p.role='patient'::public.account_role
-          and p.is_active=true
-      )
+      and o.patient_id = (select private.active_profile_id_for_role('patient'::public.account_role))
   )
   or exists (
     select 1
@@ -83,12 +68,7 @@ using (
     select 1
     from public.pharmacy_orders o
     where o.id=delivery_jobs.order_id
-      and o.patient_id in (
-        select p.id from public.profiles p
-        where p.user_id=(select auth.uid())
-          and p.role='patient'::public.account_role
-          and p.is_active=true
-      )
+      and o.patient_id = (select private.active_profile_id_for_role('patient'::public.account_role))
   )
   or delivery_jobs.courier_profile_id in (
     select p.id from public.profiles p
@@ -109,12 +89,7 @@ using (
     join public.pharmacy_orders o on o.id=j.order_id
     where j.id=delivery_stops.delivery_job_id
       and (
-        o.patient_id in (
-          select p.id from public.profiles p
-          where p.user_id=(select auth.uid())
-            and p.role='patient'::public.account_role
-            and p.is_active=true
-        )
+        o.patient_id = (select private.active_profile_id_for_role('patient'::public.account_role))
         or j.courier_profile_id in (
           select p.id from public.profiles p
           where p.user_id=(select auth.uid())
