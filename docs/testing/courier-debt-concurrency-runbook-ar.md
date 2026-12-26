@@ -54,3 +54,22 @@
 ## ما لم يُنفذ بعد
 
 هذه وثيقة تشغيل وقبول وليست نتيجة اختبار. لم يتم بعد إنشاء fixtures أو تشغيل جلستين متزامنتين على الدوال الحقيقية. لا يجوز اعتبار PR #44 جاهزًا للدمج أو نشر migration قبل تنفيذ السيناريوهات الثلاثة وتسجيل مخرجاتها.
+
+
+## Fixture dependency map verified against migrations
+
+The first start/start scenario can avoid the prescription and pharmacy quote creation workflow by inserting synthetic rows directly into the isolated database, but it must preserve the real foreign-key and runtime requirements:
+
+- `auth.users`: one synthetic auth user for the courier; `public.profiles`: active profile linked by `user_id`, role `courier`, `courier_kind='platform'`, area matching the order.
+- `public.profiles` patient + `auth.users`: synthetic patient profile; `public.appointments`: valid patient, doctor, clinic references; `public.prescriptions`: issued prescription referencing that appointment and patient/doctor; `public.prescription_items`: at least one item.
+- `public.pharmacy_orders`: one unique order per delivery job, referencing the prescription and patient; for the start RPC itself the job must already be assigned. Include delivery address/area/coordinates and an approved state if created through the real dispatch RPC.
+- `public.pharmacies`: synthetic active, verified pharmacy with latitude/longitude; `public.delivery_stops`: at least one stop per job with non-null coordinates (the start RPC rejects missing stop coordinates).
+- `public.delivery_jobs`: two distinct jobs assigned to the same courier, status `assigned`, valid fee/share columns, and a complete `settings_snapshot` JSON containing `price_per_km_piasters`, `courier_share_percent`, `platform_share_percent`, `minimum_delivery_fee_piasters`, `maximum_delivery_fee_piasters`, `courier_debt_limit_piasters`, and `gps_audit_enabled`.
+- `public.delivery_settings` / `public.service_areas`: only needed when exercising the admin dispatch RPC rather than inserting assigned fixtures directly. The dispatch RPC validates active service area, approved patient order, accepted pharmacy quote, pharmacy verification/location, active platform courier and copies the settings into each job snapshot.
+- `public.notifications`: the admin dispatch RPC inserts a courier notification; direct fixture insertion avoids relying on notification side effects in the focused start/start test.
+
+## Focused start/start expected arithmetic
+
+Use two jobs with equal calculated platform shares. Set the courier's existing ledger debt to zero and the debt limit to a value greater than one platform share but lower than the sum of both platform shares. Run the two calls simultaneously through separate database sessions. Exactly one should commit; the other should raise the debt-limit exception after waiting for the profile lock and observing the first job's in-progress reservation. Assert one job is `in_progress`, the other remains `assigned`, and the reserved sum equals exactly one platform share.
+
+This focused fixture does not validate the dispatch workflow. The start/start concurrency test must still call the real `courier_start_delivery_server` function; do not replace its logic with a test-only implementation.
