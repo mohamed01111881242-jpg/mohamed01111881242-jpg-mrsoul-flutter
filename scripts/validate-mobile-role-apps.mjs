@@ -9,7 +9,7 @@ assert.deepEqual(Object.keys(roles).sort(), expected.sort(), "Exactly four separ
 const appIds = Object.values(roles).map(role => role.appId);
 assert.equal(new Set(appIds).size, 4, "Each role app must have a unique Android application ID.");
 for (const [role, config] of Object.entries(roles)) {
-  assert.match(config.appId, /^com\\.mawaedak\\.pharma\\./, `${role} app ID must use the Mawaedak namespace.`);
+    assert.ok(config.appId.startsWith("com.mawaedak.pharma."), `${role} app ID must use the Mawaedak namespace.`);
   assert.ok(config.appName.includes("موعدك فارما"), `${role} app name must be branded.`);
   assert.ok(existsSync(resolve(root, config.entry)), `${role} launch page does not exist: ${config.entry}`);
 }
