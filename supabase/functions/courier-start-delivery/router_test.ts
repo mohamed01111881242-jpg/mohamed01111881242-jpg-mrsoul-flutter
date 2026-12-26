@@ -11,7 +11,7 @@ Deno.test("fails closed when URL or token is missing", () => {
 });
 
 Deno.test("requires HTTPS and rejects URL credentials, query, and fragment", () => {
-  assert(parsePrivateRouter("http://router.example.test", "secret") === null, "HTTP must be rejected");
+  assert(parsePrivateRouter("http://routes.example.com", "secret") === null, "HTTP must be rejected");
   assert(parsePrivateRouter("https://user:pass@routes.example.com", "secret") === null, "embedded credentials must be rejected");
   assert(parsePrivateRouter("https://routes.example.com/path?x=1", "secret") === null, "query strings must be rejected");
   assert(parsePrivateRouter("https://routes.example.com/path#fragment", "secret") === null, "fragments must be rejected");
