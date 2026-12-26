@@ -53,9 +53,9 @@ insert into public.delivery_jobs (
 )
 values
  ('a8000000-0000-4000-8000-000000000001','a7000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000003','assigned',0,1000,85,15,0,0,0,false,now(),'map',
-  '{"price_per_km_piasters":1000,"courier_share_percent":85,"platform_share_percent":15,"minimum_delivery_fee_piasters":0,"maximum_delivery_fee_piasters":null,"courier_debt_limit_piasters":100,"gps_audit_enabled":false}'::jsonb),
+  '{"price_per_km_piasters":1000,"courier_share_percent":85,"platform_share_percent":15,"minimum_delivery_fee_piasters":0,"maximum_delivery_fee_piasters":null,"courier_debt_limit_piasters":200,"gps_audit_enabled":false}'::jsonb),
  ('a8000000-0000-4000-8000-000000000002','a7000000-0000-4000-8000-000000000002','a2000000-0000-4000-8000-000000000003','assigned',0,1000,85,15,0,0,0,false,now(),'map',
-  '{"price_per_km_piasters":1000,"courier_share_percent":85,"platform_share_percent":15,"minimum_delivery_fee_piasters":0,"maximum_delivery_fee_piasters":null,"courier_debt_limit_piasters":100,"gps_audit_enabled":false}'::jsonb)
+  '{"price_per_km_piasters":1000,"courier_share_percent":85,"platform_share_percent":15,"minimum_delivery_fee_piasters":0,"maximum_delivery_fee_piasters":null,"courier_debt_limit_piasters":200,"gps_audit_enabled":false}'::jsonb)
 on conflict (id) do nothing;
 
 -- The real RPC rejects jobs with a pharmacy stop lacking coordinates.
@@ -68,6 +68,5 @@ on conflict (id) do nothing;
 commit;
 
 -- Expected arithmetic for each call: 1 km * 1,000 piasters = 1,000 piasters;
--- platform share = 15% = 150 piasters. Debt limit is 100, so one start alone
--- is blocked. The concurrency harness must therefore set the snapshot limit to
--- 150 or greater, but below 300, before racing the two calls.
+-- platform share = 15% = 150 piasters. Debt limit is 200: one platform share (150) fits, while two reserved
+-- platform shares (300) exceed the limit. Exactly one concurrent start should commit.
