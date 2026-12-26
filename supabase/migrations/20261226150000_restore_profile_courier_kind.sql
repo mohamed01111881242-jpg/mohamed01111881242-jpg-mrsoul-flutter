@@ -7,9 +7,10 @@ alter table public.profiles
 -- Partner provisioning also records pharmacy-owned couriers in this relation.
 -- The original partner approval flow referenced it before a table migration existed.
 create table if not exists public.pharmacy_couriers (
-  profile_id uuid primary key references public.profiles(id) on delete restrict,
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
-  created_by uuid not null references public.profiles(id) on delete restrict,
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null unique references public.profiles(id) on delete cascade,
+  pharmacy_id uuid not null references public.pharmacies(id) on delete cascade,
+  created_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
