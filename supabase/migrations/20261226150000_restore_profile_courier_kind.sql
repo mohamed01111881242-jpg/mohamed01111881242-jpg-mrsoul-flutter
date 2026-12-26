@@ -34,6 +34,45 @@ begin
 end
 $migration$;
 
+-- Partner provisioning also records pharmacy-owned couriers in this relation.
+-- The original partner approval flow referenced it before a table migration existed.
+create table if not exists public.pharmacy_couriers (
+  profile_id uuid primary key references public.profiles(id) on delete restrict,
+  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  created_by uuid not null references public.profiles(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists pharmacy_couriers_pharmacy_idx
+  on public.pharmacy_couriers (pharmacy_id, profile_id);
+
+alter table public.pharmacy_couriers enable row level security;
+revoke all on public.pharmacy_couriers from public, anon;
+revoke insert, update, delete, truncate on public.pharmacy_couriers from authenticated;
+grant select on public.pharmacy_couriers to authenticated;
+
+drop policy if exists pharmacy_couriers_read_related on public.pharmacy_couriers;
+create policy pharmacy_couriers_read_related
+on public.pharmacy_couriers
+for select to authenticated
+using (
+  private.is_active_admin()
+  or profile_id in (
+    select p.id from public.profiles p
+    where p.user_id = (select auth.uid())
+      and p.role = 'courier'::public.account_role
+      and p.is_active = true
+  )
+  or pharmacy_id in (
+    select ph.id
+    from public.pharmacies ph
+    join public.profiles p on p.id = ph.profile_id
+    where p.user_id = (select auth.uid())
+      and p.role = 'pharmacy'::public.account_role
+      and p.is_active = true
+  )
+);
+
 create index if not exists profiles_active_platform_couriers_idx
   on public.profiles (area, id)
   where role = 'courier'::public.account_role
