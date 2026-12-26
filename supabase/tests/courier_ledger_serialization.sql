@@ -5,6 +5,7 @@ begin
     select 1 from information_schema.columns
     where table_schema='public' and table_name='profiles'
       and column_name='courier_kind' and data_type='text'
+      and is_nullable='NO' and column_default like '%platform%'
   ) then
     raise exception 'profiles.courier_kind must exist for role-specific courier dispatch.';
   end if;
@@ -12,10 +13,11 @@ begin
   if not exists (
     select 1 from pg_constraint
     where conrelid='public.profiles'::regclass
-      and conname='profiles_courier_kind_role_check'
-      and position('IS NOT NULL' in upper(pg_get_constraintdef(oid))) > 0
+      and conname='profiles_courier_kind_check'
+      and position('platform' in lower(pg_get_constraintdef(oid))) > 0
+      and position('pharmacy' in lower(pg_get_constraintdef(oid))) > 0
   ) then
-    raise exception 'Courier profiles must have an explicit valid kind; non-courier profiles must not have one.';
+    raise exception 'Courier kind must be NOT NULL with the hosted platform/pharmacy value constraint.';
   end if;
 
   if to_regclass('public.pharmacy_couriers') is null then
