@@ -115,6 +115,27 @@ jobs:
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
+      - name: Install PostgreSQL client for isolated regression checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply pending courier ledger migration only to disposable local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          pending="$RUNNER_TEMP/pending-migrations/20261226130000_courier_ledger_serialization.sql"
+          test -s "$pending"
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$pending"
+      - name: Run isolated courier ledger serialization guard
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/courier_ledger_serialization.sql
+      - name: Run isolated courier, pharmacy, and doctor negative-role regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          db="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          psql "$db" -v ON_ERROR_STOP=1 -f supabase/tests/courier_dispatch.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_quote_workflow.sql
+          psql "$db" -v ON_ERROR_STOP=1 -f supabase/tests/doctor_prescriptions.sql
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
