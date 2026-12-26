@@ -50,3 +50,24 @@ These are static definition/ACL assertions in isolated CI. They are not concurre
 ## Safety status
 
 No production migrations, data, grants, Edge Functions, or settings were changed. Isolated migration replay/static assertions do not prove concurrency safety or hosted-project parity. Do not merge or describe courier debt serialization as production-verified until the hosted ACL/source checks and independent-session concurrency tests pass.
+
+
+## Hosted read-only verification (2026-12-26)
+
+A read-only query against hosted project `fsyfuscyctoblubatcxe` returned these effective execute privileges:
+
+| RPC | anon | authenticated | service_role |
+|---|---:|---:|---:|
+| `courier_start_delivery_server` | false | false | true |
+| `courier_complete_delivery` | false | true | true |
+| `admin_record_courier_debt_payment` | false | true | true |
+
+The deployed `courier-start-delivery` Edge Function was retrieved and its `index.ts` and `router.ts` matched the branch source reviewed here. Its hosted status was ACTIVE and JWT verification was enabled.
+
+The hosted migration ledger query returned no row for `20261226130000`; the serialization migration is therefore still not applied to production. No production DDL, data, grants, function deployments, or settings were changed during this verification.
+
+The corrected privilege assertion was committed as `52ac4af4a3d0f5a2f718081afad634b99b427c76`. Workflow run `51989633795` is currently replaying the isolated migration set; its final courier assertion result must be checked before merge.
+
+## Concurrency test status
+
+A true two-session test of the application RPCs has not yet been run. This remains a release blocker. Do not interpret the read-only hosted ACL check, Edge Function parity, or isolated static SQL assertions as proof of race-condition safety.
