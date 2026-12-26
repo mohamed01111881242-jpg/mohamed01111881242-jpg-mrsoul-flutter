@@ -22,7 +22,7 @@ values ('a3100000-0000-4000-8000-000000000002','a2000000-0000-4000-8000-00000000
 on conflict (id) do nothing;
 
 insert into public.pharmacy_quotes (id,order_id,pharmacy_id,status,items_subtotal_piasters,prepared_at,prepared_by)
-values ('a7100000-0000-4000-8000-000000000003','a7000000-0000-4000-8000-000000000001','a3100000-0000-4000-8000-000000000002','accepted',500,'now()'::timestamptz,'a2000000-0000-4000-8000-000000000008')
+values ('a7100000-0000-4000-8000-000000000003','a7000000-0000-4000-8000-000000000001','a3100000-0000-4000-8000-000000000002','accepted',500,now(),'a2000000-0000-4000-8000-000000000008')
 on conflict (id) do nothing;
 
 insert into public.pharmacy_quote_items (id,quote_id,prescription_item_id,available,offered_medicine_name,quantity,unit_price_piasters)
