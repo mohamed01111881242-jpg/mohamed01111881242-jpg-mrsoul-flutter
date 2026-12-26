@@ -181,6 +181,8 @@ jobs:
           set -euo pipefail
           test -n "$DB_URL"
           bash supabase/tests/courier-start-concurrency.sh
+      - name: Verify inactive and wrong-role courier RPC access is rejected
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_inactive_and_wrong_role_rpc_access.sql
       # Keep this workflow focused on disposable local database replay only.
       - name: Stop isolated Supabase stack
         if: always()
