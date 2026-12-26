@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { Script } from "node:vm";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -39,4 +40,9 @@ test("service worker only falls back to a privacy-safe offline page", () => {
   assert.doesNotMatch(worker, /supabase\.co|localStorage|sessionStorage|caches\.put\(request/);
   const offline = read("../../prototype/offline.html");
   assert.match(offline, /لا نحفظ بيانات المرضى أو الحجوزات أو الروشتات/);
+});
+
+test("PWA browser scripts parse without syntax errors", () => {
+  assert.doesNotThrow(() => new Script(read("../../prototype/sw.js")));
+  assert.doesNotThrow(() => new Script(read("../../prototype/pwa-register.js")));
 });
