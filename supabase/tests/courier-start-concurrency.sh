@@ -97,6 +97,10 @@ if [[ "$successes" -ne 1 || "$failures" -ne 1 ]]; then
   echo "Expected exactly one successful start and one debt-limit rejection; got success=$successes failure=$failures."
   exit 1
 fi
+if ! grep -Fq 'تجاوزت المديونية الحد الموحد للمندوبين' "$tmp_dir/start-a.log" "$tmp_dir/start-b.log"; then
+  echo "The losing request did not fail with the expected shared debt-limit rejection."
+  exit 1
+fi
 
 echo "Checking committed database state..."
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
