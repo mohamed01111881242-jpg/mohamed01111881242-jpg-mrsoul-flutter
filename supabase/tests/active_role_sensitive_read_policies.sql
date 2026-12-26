@@ -31,11 +31,11 @@ begin
        and (r.qual not ilike '%role%' or r.qual not ilike '%patient%') then
       raise exception 'Patient order policy must enforce the patient role.';
     elsif r.policyname in ('pharmacy_quotes_read_order_patient_or_pharmacy','pharmacy_quote_items_read_related')
-       and (r.qual not ilike '%role%' or r.qual not ilike '%patient%' or r.qual not ilike '%pharmacy%'
+       and (r.qual not ilike '%active_profile_id_for_role%' or r.qual not ilike '%patient%' or r.qual not ilike '%pharmacy%'
             or r.qual not ilike '%is_verified%') then
       raise exception 'Pharmacy quote policies must enforce patient and active verified pharmacy roles.';
     elsif r.policyname in ('delivery_jobs_read_parties','delivery_stops_read_related')
-       and (r.qual not ilike '%role%' or r.qual not ilike '%patient%' or r.qual not ilike '%courier%') then
+       and (r.qual not ilike '%active_profile_id_for_role%' or r.qual not ilike '%patient%' or r.qual not ilike '%courier%') then
       raise exception 'Delivery read policies must enforce patient and courier roles.';
     end if;
   end loop;
