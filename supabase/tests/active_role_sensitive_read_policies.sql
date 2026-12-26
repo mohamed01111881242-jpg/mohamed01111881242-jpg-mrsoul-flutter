@@ -28,7 +28,7 @@ begin
        and (r.qual not ilike '%active_profile_id_for_role%' or r.qual not ilike '%patient%' or r.qual not ilike '%doctor%') then
       raise exception 'Prescription policies must use active patient and doctor profile resolution.';
     elsif r.policyname='pharmacy_orders_read_patient'
-       and (r.qual not ilike '%role%' or r.qual not ilike '%patient%') then
+       and (r.qual not ilike '%active_profile_id_for_role%' or r.qual not ilike '%patient%') then
       raise exception 'Patient order policy must enforce the patient role.';
     elsif r.policyname in ('pharmacy_quotes_read_order_patient_or_pharmacy','pharmacy_quote_items_read_related')
        and (r.qual not ilike '%active_profile_id_for_role%' or r.qual not ilike '%patient%' or r.qual not ilike '%pharmacy%'
