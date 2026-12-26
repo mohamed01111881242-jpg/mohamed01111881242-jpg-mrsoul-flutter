@@ -11,6 +11,8 @@ const required = [
   'admin_settings_audit',
   'commission_settings_audit',
   'notification_settings_audit',
+  'p.user_id!==data.user.id',
+  'adminProfile?.user_id!==user.id',
   'role!=="admin"',
   'is_active',
   'deliverySaveBtn',
