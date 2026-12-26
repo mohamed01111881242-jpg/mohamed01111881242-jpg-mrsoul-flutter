@@ -5,6 +5,7 @@ language sql
 stable
 security definer
 set search_path = ''
+set row_security = off
 as $function$
   select p.id
   from public.profiles p
@@ -14,6 +15,7 @@ as $function$
   limit 1;
 $function$;
 
+alter function private.active_profile_id_for_role(public.account_role) owner to postgres;
 revoke all on function private.active_profile_id_for_role(public.account_role) from public, anon;
 grant execute on function private.active_profile_id_for_role(public.account_role) to authenticated;
 
