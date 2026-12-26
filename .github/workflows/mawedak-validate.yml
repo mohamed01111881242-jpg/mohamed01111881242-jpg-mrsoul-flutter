@@ -157,10 +157,18 @@ jobs:
           echo "Both pending courier migrations restored only for isolated validation; hosted migration history remains untouched."
       - name: Rebuild isolated database including courier ledger serialization
         run: npx --yes supabase@latest db reset --local --no-seed
-      - name: Run courier ledger serialization regression assertions
-        run: npx --yes supabase@latest db query --local --file supabase/tests/courier_ledger_serialization.sql
-      - name: Install PostgreSQL client for independent-session testing
+      - name: Install PostgreSQL client for database regression tests
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Export isolated local database connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          status_text="$(npx --yes supabase@latest status)"
+          db_url="$(printf '%s\\n' "$status_text" | sed -nE 's/^[[:space:]]*DB URL:[[:space:]]*(postgresql:\\/\\/.*)$/\\1/p')"
+          test -n "$db_url"
+          echo "DB_URL=$db_url" >> "$GITHUB_ENV"
+      - name: Run courier ledger serialization regression assertions
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_ledger_serialization.sql
       - name: Run real two-session courier debt concurrency regression
         shell: bash
         run: |
