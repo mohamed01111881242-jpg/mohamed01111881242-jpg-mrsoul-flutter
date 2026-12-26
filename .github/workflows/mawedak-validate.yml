@@ -4,8 +4,12 @@ on:
   pull_request:
     paths:
       - "prototype/**/*.html"
+      - "prototype/**/*.js"
+      - "prototype/**/*.svg"
+      - "prototype/**/*.webmanifest"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
+      - "supabase/tests/**/*.mjs"
       - "supabase/functions/**/*.ts"
       - ".github/workflows/mawedak-validate.yml"
   push:
@@ -14,8 +18,12 @@ on:
       - "feature/doctor-prescription-followup"
     paths:
       - "prototype/**/*.html"
+      - "prototype/**/*.js"
+      - "prototype/**/*.svg"
+      - "prototype/**/*.webmanifest"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
+      - "supabase/tests/**/*.mjs"
       - ".github/workflows/mawedak-validate.yml"
 
 jobs:
@@ -82,6 +90,8 @@ jobs:
                   checked += 1
           print(f"Validated {checked} inline script blocks across {len(pages)} HTML pages.")
           PY
+      - name: Test PWA installability and privacy-safe offline shell
+        run: node --test supabase/tests/pwa-shell-static.test.mjs
 
   full-migration-replay:
     name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
