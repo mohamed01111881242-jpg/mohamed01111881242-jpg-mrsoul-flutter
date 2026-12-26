@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if (cd android && ./gradlew --no-daemon --retry 2 assembleDebug); then
+            if (cd android && ./gradlew --no-daemon assembleDebug); then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
