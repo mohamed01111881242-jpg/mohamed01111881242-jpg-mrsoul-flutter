@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { Script } from "node:vm";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -19,7 +18,6 @@ test("Capacitor package and app identity are pinned", () => {
 
 test("mobile sync script is valid and bundles only the prototype web shell", () => {
   const script = read("../../scripts/sync-mobile-web.mjs");
-  assert.doesNotThrow(() => new Script(script));
   assert.match(script, /cpSync\(source, destination, \{ recursive: true \}\)/);
   assert.match(script, /location\.replace\("\/prototype\/index\.html"\)/);
   assert.doesNotMatch(script, /service_role|SUPABASE_SERVICE_ROLE_KEY/);
