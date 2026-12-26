@@ -2,33 +2,51 @@
 
 ## Verified application call paths
 
-The courier application source and admin settlement page have now been inspected on this branch.
+The courier app and admin settlement page were inspected on this branch.
 
-- **Start:** `prototype/courier/index.html` calls the `courier-start-delivery` Edge Function. `supabase/functions/courier-start-delivery/index.ts` validates the bearer token with `auth.getUser`, loads the active platform-courier profile by the authenticated user ID, verifies that the job is assigned to that profile, and calls `courier_start_delivery_server` with that profile ID. The profile ID is therefore derived server-side, not trusted from the request body.
-- **Completion:** `prototype/courier/index.html` calls `courier_complete_delivery` directly through the authenticated Supabase client after uploading the proof-of-delivery object. The migration's replacement function derives the courier profile from `auth.uid()`, then locks that profile before locking the job.
-- **Debt collection:** `prototype/admin/courier-settlement.html` calls `admin_record_courier_debt_payment` directly through the authenticated Supabase client. The migration's replacement function checks `private.is_active_admin()`, then locks the requested courier profile before reading and writing ledger entries.
-- **No completion or debt-collection Edge Function** exists in the inspected branch tree; these two operations are direct authenticated RPC calls.
+- **Start:** `prototype/courier/index.html` calls `courier-start-delivery`. The Edge Function validates the bearer token with `auth.getUser`, resolves the active platform-courier profile by authenticated user ID, verifies the assigned job belongs to that profile, and calls `courier_start_delivery_server` with the server-resolved profile ID.
+- **Completion:** the courier page uploads proof to the private bucket and calls `courier_complete_delivery` as an authenticated RPC. The database function derives the courier profile from `auth.uid()`, then locks profile before job.
+- **Debt collection:** the admin settlement page calls `admin_record_courier_debt_payment` as an authenticated RPC. The database function calls `private.is_active_admin()`, then locks the courier profile before reading/writing ledger entries.
+- No separate completion or debt-collection Edge Function exists in the inspected branch tree.
 
-This confirms that the consolidated migration targets the actual start, completion, and collection RPCs. The start RPC is service-role-only in the current app flow and relies on the Edge Function's verified identity/profile binding. Completion and collection are authenticated RPCs with identity/admin checks inside the database functions.
+## Locking and reservation behavior
 
-## Locking and debt-limit behavior
+The consolidated migration `supabase/migrations/20261226130000_courier_ledger_serialization.sql` applies the same courier-profile-first lock order to start, completion, and collection.
 
-The branch migration `supabase/migrations/20261226130000_courier_ledger_serialization.sql` applies the same courier-profile-first lock order to all three operations:
+- Start includes posted debt plus platform shares reserved by other `in_progress` jobs before accepting a new start.
+- Completion posts the courier share and platform fee only after pickup, cash, recipient, proof, and GPS audit checks pass.
+- Collection checks the current debt after acquiring the same courier profile lock.
 
-1. Start locks the active platform courier profile, then the assigned delivery job; it includes posted platform debt plus platform shares reserved by other `in_progress` jobs before accepting a new start.
-2. Completion locks the authenticated courier profile, then the in-progress job; it posts the courier share and platform fee only after the cash/proof/stop checks pass.
-3. Admin collection verifies an active admin, locks the target courier profile, then reads and records the payment against the ledger.
+PR #42 modifies the older `courier_start_delivery(uuid,numeric,numeric,numeric)` signature, not the Edge Function's actual `courier_start_delivery_server` path. Do not treat PR #42 as the fix for the live application path.
 
-The old `courier_start_delivery(uuid,numeric,numeric,numeric)` function is not the start path used by the application Edge Function. PR #42's standalone change to that old signature is not a substitute for this consolidated server RPC migration.
+## Ledger-writer audit performed
 
-## Remaining checks before merge
+The migration set was inspected for the courier ledger table and known financial functions. The table is created in the core delivery migration; the financial summary function only reads it. The consolidated serialization migration writes ledger rows in:
+- `admin_record_courier_debt_payment` (negative debt-payment entry),
+- `courier_complete_delivery` (courier share and platform fee entries).
 
-1. Verify the deployed Edge Function source/configuration matches this branch; the hosted project has not been changed by this review.
-2. Inspect effective execute grants on `courier_start_delivery_server`, `courier_complete_delivery`, and `admin_record_courier_debt_payment` in a clean replay and in the hosted project. The migration says it preserves grants, but that is not a substitute for checking the effective ACLs.
-3. Search all ledger writers, including administrative adjustments and any alternate completion/refund/reassignment path, to ensure they cannot bypass the shared profile lock.
-4. Add an executable local-only concurrency harness using two independent PostgreSQL sessions. Test start-vs-start at the shared cap, start-vs-collection, and start-vs-completion; assert the final posted debt plus in-progress reservations never exceeds the configured cap.
-5. Run the full migration replay and relevant Edge/Android checks after the harness is added.
+The dispatch/start functions read the ledger and reserve in-progress platform shares; they do not post ledger rows. This is the set of writers identified in the inspected delivery-related migration files. A repository-wide audit of every SQL migration and every future administrative adjustment path is still required before claiming there are no bypass writers.
+
+## Regression assertions added
+
+The test `supabase/tests/courier_ledger_serialization.sql` now checks:
+- admin-only authorization in the debt collection function,
+- profile-before-ledger and profile-before-job lock ordering,
+- in-progress platform-fee reservation,
+- completion identity derived from `auth.uid()`,
+- effective execute privileges expected by the application: server route RPC is service-role-only; completion and collection RPCs are authenticated-only (with authorization enforced inside the functions).
+
+These are static definition/ACL assertions in isolated CI. They are not concurrent transaction tests.
+
+## Remaining blockers before merge or production
+
+1. The isolated CI replay with the strengthened assertions is running; review its final result before proceeding.
+2. Verify effective ACLs and function definitions on the hosted Supabase project without applying any migration.
+3. Verify deployed Edge Function source/configuration matches this branch.
+4. Complete a full repository-wide audit of all ledger insert/update paths, including any admin adjustment/refund/reassignment features.
+5. Add a local-only executable concurrency harness using two independent PostgreSQL sessions. Cover start-vs-start at the shared cap, start-vs-collection, and start-vs-completion; assert posted debt plus in-progress reservations never exceeds the configured cap.
+6. Capture SQLSTATE/error outcomes and final ledger/job rows for each concurrency scenario.
 
 ## Safety status
 
-No production migrations, data, grants, Edge Functions, or settings were changed. The successful isolated replay/static checks are not a real concurrency test and do not prove the hosted project has this migration. Do not merge or describe courier debt serialization as production-verified until effective grants, all ledger writers, deployed Edge Function parity, and independent-session concurrency tests pass.
+No production migrations, data, grants, Edge Functions, or settings were changed. Isolated migration replay/static assertions do not prove concurrency safety or hosted-project parity. Do not merge or describe courier debt serialization as production-verified until the hosted ACL/source checks and independent-session concurrency tests pass.
