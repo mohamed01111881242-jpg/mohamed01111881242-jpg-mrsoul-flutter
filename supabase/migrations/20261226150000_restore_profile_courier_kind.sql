@@ -1,7 +1,6 @@
 -- Restore the courier classification column consumed by dispatch, account provisioning,
--- and courier authorization checks. Existing courier profiles predate the distinction
--- and are conservatively classified as platform couriers; new partner provisioning
--- writes the explicitly approved kind.
+-- and courier authorization checks. Existing pharmacy assignments are preserved;
+-- unassigned legacy courier profiles are classified as platform couriers.
 alter table public.profiles
   add column if not exists courier_kind text;
 
@@ -30,24 +29,15 @@ set courier_kind = null
 where role <> 'courier'::public.account_role
   and courier_kind is not null;
 
-do $migration$
-begin
-  if not exists (
-    select 1
-    from pg_constraint
-    where conrelid = 'public.profiles'::regclass
-      and conname = 'profiles_courier_kind_role_check'
-  ) then
-    alter table public.profiles
-      add constraint profiles_courier_kind_role_check
-      check (
-        (role = 'courier'::public.account_role and courier_kind is not null and courier_kind in ('platform','pharmacy'))
-        or
-        (role <> 'courier'::public.account_role and courier_kind is null)
-      );
-  end if;
-end
-$migration$;
+alter table public.profiles
+  drop constraint if exists profiles_courier_kind_role_check;
+alter table public.profiles
+  add constraint profiles_courier_kind_role_check
+  check (
+    (role = 'courier'::public.account_role and courier_kind is not null and courier_kind in ('platform','pharmacy'))
+    or
+    (role <> 'courier'::public.account_role and courier_kind is null)
+  );
 
 create index if not exists pharmacy_couriers_pharmacy_idx
   on public.pharmacy_couriers (pharmacy_id, profile_id);
