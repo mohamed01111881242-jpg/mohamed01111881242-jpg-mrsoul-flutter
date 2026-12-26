@@ -18,6 +18,17 @@ begin
     raise exception 'Courier profiles must have an explicit valid kind; non-courier profiles must not have one.';
   end if;
 
+  if to_regclass('public.pharmacy_couriers') is null then
+    raise exception 'Pharmacy courier assignments relation is missing.';
+  end if;
+
+  if not exists (
+    select 1 from pg_class
+    where oid='public.pharmacy_couriers'::regclass and relrowsecurity
+  ) then
+    raise exception 'Pharmacy courier assignments must have row-level security enabled.';
+  end if;
+
   if not exists (
     select 1 from information_schema.columns
     where table_schema='public' and table_name='delivery_jobs'
