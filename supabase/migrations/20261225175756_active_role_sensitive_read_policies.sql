@@ -15,7 +15,6 @@ as $function$
 $function$;
 
 revoke all on function private.active_profile_id_for_role(public.account_role) from public, anon;
-revoke all on function private.active_profile_id_for_role(public.account_role) from public, anon;
 grant execute on function private.active_profile_id_for_role(public.account_role) to authenticated;
 
 -- Restrict medical records to the caller's own active patient/doctor profile.
