@@ -164,7 +164,7 @@ jobs:
         run: |
           set -euo pipefail
           status_text="$(npx --yes supabase@latest status)"
-          db_url="$(printf '%s\\n' "$status_text" | sed -nE 's/^[[:space:]]*DB URL:[[:space:]]*(postgresql:\\/\\/.*)$/\\1/p')"
+          db_url="$(printf '%s\\n' "$status_text" | grep -oE 'postgresql://[^[:space:]]+' | head -n 1)"
           test -n "$db_url"
           echo "DB_URL=$db_url" >> "$GITHUB_ENV"
       - name: Run courier ledger serialization regression assertions
