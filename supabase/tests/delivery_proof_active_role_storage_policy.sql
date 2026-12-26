@@ -47,7 +47,9 @@ begin
     raise exception 'Generic private-file owner reads must require an active profile.';
   end if;
 
-  select qual into v_upload_qual
+  -- PostgreSQL exposes INSERT policy predicates through with_check,
+  -- not qual. Read the actual upload constraint rather than a NULL USING clause.
+  select with_check into v_upload_qual
   from pg_policies
   where schemaname='storage'
     and tablename='objects'
