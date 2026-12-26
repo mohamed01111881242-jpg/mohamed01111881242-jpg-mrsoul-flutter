@@ -129,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 57
+          test "${#files[@]}" -eq 58
           pending_courier="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           pending_columns="supabase/migrations/20261226140000_restore_delivery_job_billing_snapshot_columns.sql"
           test -f "$pending_courier"
@@ -138,11 +138,11 @@ jobs:
           mv "$pending_courier" "$RUNNER_TEMP/pending-migrations/"
           mv "$pending_columns" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 55
-          echo "Confirmed 49 hosted-applied migrations plus six production-prerequisite reconciliation migrations; two pending courier migrations excluded."
+          test "${#remaining[@]}" -eq 56
+          echo "Confirmed 49 hosted-applied migrations plus seven production-prerequisite reconciliation migrations; two pending courier migrations excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 54 historical and reconciliation migrations
+      - name: Rebuild local database from 56 hosted and reconciliation migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
@@ -157,7 +157,7 @@ jobs:
           mv "$RUNNER_TEMP/pending-migrations/20261226130000_courier_ledger_serialization.sql" "$pending_courier"
           mv "$RUNNER_TEMP/pending-migrations/20261226140000_restore_delivery_job_billing_snapshot_columns.sql" "$pending_columns"
           all_migrations=(supabase/migrations/*.sql)
-          test "${#all_migrations[@]}" -eq 57
+          test "${#all_migrations[@]}" -eq 58
           echo "Both pending courier migrations restored only for isolated validation; hosted migration history remains untouched."
       - name: Rebuild isolated database including courier ledger serialization
         run: npx --yes supabase@latest db reset --local --no-seed
@@ -187,6 +187,8 @@ jobs:
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/prescription_patient_doctor_isolation.sql
       - name: Verify pharmacy quote and delivery read isolation
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_delivery_read_isolation.sql
+      - name: Verify delivery proof storage access is limited to active roles
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/delivery_proof_active_role_storage_policy.sql
       # Keep this workflow focused on disposable local database replay only.
       - name: Stop isolated Supabase stack
         if: always()
