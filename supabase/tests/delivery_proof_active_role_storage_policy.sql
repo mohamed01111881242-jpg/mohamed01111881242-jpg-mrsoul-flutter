@@ -68,10 +68,22 @@ begin
     where schemaname='storage'
       and tablename='objects'
       and cmd='SELECT'
-      and 'authenticated'=any(roles)
+      and ( 'authenticated'=any(roles) or 'public'=any(roles) )
       and policyname not in ('delivery_proof_read_related','mawedak_private_read_own_files')
   loop
-    raise exception 'Unexpected authenticated storage SELECT policy may bypass private-file restrictions: %',r.policyname;
+    raise exception 'Unexpected authenticated/public storage SELECT policy may bypass private-file restrictions: %',r.policyname;
+  end loop;
+
+  for r in
+    select policyname
+    from pg_policies
+    where schemaname='storage'
+      and tablename='objects'
+      and cmd='INSERT'
+      and ( 'authenticated'=any(roles) or 'public'=any(roles) )
+      and policyname<>'mawedak_private_upload_own_folder'
+  loop
+    raise exception 'Unexpected authenticated/public storage INSERT policy may bypass active-uploader restrictions: %',r.policyname;
   end loop;
 end
 $test$;
