@@ -83,8 +83,8 @@ function collectSettingsPayload(tableKey){
   if(kind==="money"){
    const raw=input.value.trim();
    if(raw===""&&key==="maximum_delivery_fee_piasters"){payload[key]=null;continue}
-   const value=Number(raw);if(!Number.isFinite(value)||value<0)throw new Error("راجع قيمة "+(specs[tableKey].fields[key]?.[0]||key));
-   payload[key]=Math.round(value*100);continue;
+   const value=Number(raw),piasters=Math.round(value*100);if(!Number.isFinite(value)||value<0||!Number.isSafeInteger(piasters)||piasters>2147483647)throw new Error("راجع قيمة "+(specs[tableKey].fields[key]?.[0]||key)+"؛ الحد الأقصى 21,474,836.47 جنيه.");
+   payload[key]=piasters;continue;
   }
   if(kind==="percent"){
    const value=Number(input.value);if(!Number.isInteger(value)||value<0||value>100)throw new Error("النسب يجب أن تكون أعدادًا صحيحة بين 0 و100.");
@@ -95,8 +95,10 @@ function collectSettingsPayload(tableKey){
    payload[key]=value;continue;
   }
   if(kind==="minutes"){
-   const values=input.value.split(/[،,]/).map(x=>Number(x.trim())).filter(x=>Number.isFinite(x));
-   if(values.length<1||values.length>6||values.some(x=>!Number.isInteger(x)||x<1||x>10080))throw new Error("أدخل من 1 إلى 6 أوقات تذكير بالدقائق، وكل قيمة بين 1 و10080.");
+   const parts=input.value.split(/[،,]/).map(x=>x.trim());
+   if(parts.length<1||parts.length>6||parts.some(x=>!/^\\d+$/.test(x)))throw new Error("أدخل من 1 إلى 6 أوقات تذكير رقمية بالدقائق.");
+   const values=parts.map(Number);
+   if(values.some(x=>!Number.isInteger(x)||x<1||x>10080))throw new Error("كل وقت تذكير يجب أن يكون بين 1 و10080 دقيقة.");
    if(new Set(values).size!==values.length)throw new Error("لا تكرر وقت التذكير نفسه.");
    payload[key]=values;continue;
   }
