@@ -86,3 +86,8 @@ The isolated replay applied the pending `20261226130000_courier_ledger_serializa
 The Android artifact is a debug APK, not a signed release package. It has not been installed and tested on physical devices in this run.
 
 **Release blockers remain:** a real multi-session concurrency test using synthetic courier/job fixtures against the actual RPCs; end-to-end role-account tests; and a separately reviewed decision to apply migrations to hosted production. No production migration was applied.
+
+
+## Next-step concurrency runbook
+
+Added `docs/testing/courier-debt-concurrency-runbook-ar.md` in commit `3aaa1a3ea6c34f04c6a56a2d32681b20db199b68`. It defines isolated fixture prerequisites, the three two-session race scenarios (start/start, start/admin collection, start/completion), and pass/fail invariants. It is a runbook only: no concurrency test has been executed yet, because the required synthetic auth users, courier, jobs, pharmacy orders, storage proof, and GPS fixtures have not been provisioned in an isolated test stack.
