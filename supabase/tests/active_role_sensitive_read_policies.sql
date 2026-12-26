@@ -15,6 +15,19 @@ declare
     'delivery_stops_read_related'
   ];
 begin
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    join pg_roles owner_role on owner_role.oid=p.proowner
+    where n.nspname='private'
+      and p.proname='active_profile_id_for_role'
+      and owner_role.rolname='postgres'
+      and coalesce(array_to_string(p.proconfig,','),'') ilike '%row_security=off%'
+  ) then
+    raise exception 'Active profile resolver must be postgres-owned with row_security=off.';
+  end if;
+
   for r in
     select tablename,policyname,qual
     from pg_policies
