@@ -12,8 +12,8 @@ on conflict (id) do nothing;
 
 insert into public.profiles (id,user_id,full_name,role,area,is_active,courier_kind)
 values
- ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','Fixture Patient','patient','العبور',true,'platform'),
- ('a2000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000002','Fixture Doctor','doctor','العبور',true,'platform'),
+ ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','Fixture Patient','patient','العبور',true,null),
+ ('a2000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000002','Fixture Doctor','doctor','العبور',true,null),
  ('a2000000-0000-4000-8000-000000000003','a1000000-0000-4000-8000-000000000003','Fixture Courier','courier','العبور',true,'platform')
 on conflict (id) do nothing;
 
