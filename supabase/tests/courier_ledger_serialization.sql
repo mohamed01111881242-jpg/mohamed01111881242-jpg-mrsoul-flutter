@@ -16,8 +16,10 @@ begin
       and conname='profiles_courier_kind_check'
       and position('platform' in lower(pg_get_constraintdef(oid))) > 0
       and position('pharmacy' in lower(pg_get_constraintdef(oid))) > 0
+      and position('role' in lower(pg_get_constraintdef(oid))) > 0
+      and position('courier' in lower(pg_get_constraintdef(oid))) > 0
   ) then
-    raise exception 'Courier kind must be NOT NULL with the hosted platform/pharmacy value constraint.';
+    raise exception 'Courier kind must be NOT NULL and constrained by both role and platform/pharmacy value.';
   end if;
 
   if to_regclass('public.pharmacy_couriers') is null then
