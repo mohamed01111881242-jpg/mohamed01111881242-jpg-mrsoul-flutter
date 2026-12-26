@@ -34,7 +34,10 @@ alter table public.profiles
   drop constraint if exists profiles_courier_kind_check;
 alter table public.profiles
   add constraint profiles_courier_kind_check
-  check (courier_kind in ('platform','pharmacy'));
+  check (
+    (role = 'courier'::public.account_role and courier_kind in ('platform','pharmacy'))
+    or (role <> 'courier'::public.account_role and courier_kind = 'platform')
+  );
 
 create index if not exists pharmacy_couriers_pharmacy_idx
   on public.pharmacy_couriers (pharmacy_id, profile_id);
