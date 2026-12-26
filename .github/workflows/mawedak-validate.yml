@@ -181,6 +181,12 @@ jobs:
           set -euo pipefail
           test -n "$DB_URL"
           bash supabase/tests/courier-start-concurrency.sh
+      - name: Run real start-vs-debt-collection concurrency regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL"
+          bash supabase/tests/courier-start-collection-concurrency.sh
       - name: Verify inactive and wrong-role courier RPC access is rejected
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_inactive_and_wrong_role_rpc_access.sql
       - name: Verify active-role sensitive read policy definitions
