@@ -13,8 +13,9 @@ begin
     select 1 from pg_constraint
     where conrelid='public.profiles'::regclass
       and conname='profiles_courier_kind_role_check'
+      and position('IS NOT NULL' in upper(pg_get_constraintdef(oid))) > 0
   ) then
-    raise exception 'Courier kind must be constrained to courier profiles only.';
+    raise exception 'Courier profiles must have an explicit valid kind; non-courier profiles must not have one.';
   end if;
 
   if not exists (
