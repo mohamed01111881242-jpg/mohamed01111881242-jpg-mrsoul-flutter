@@ -26,7 +26,7 @@ begin
     alter table public.profiles
       add constraint profiles_courier_kind_role_check
       check (
-        (role = 'courier'::public.account_role and courier_kind in ('platform','pharmacy'))
+        (role = 'courier'::public.account_role and courier_kind is not null and courier_kind in ('platform','pharmacy'))
         or
         (role <> 'courier'::public.account_role and courier_kind is null)
       );
