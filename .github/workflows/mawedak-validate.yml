@@ -36,6 +36,10 @@ on:
       - "supabase/tests/**/*.sh"
       - ".github/workflows/mawedak-validate.yml"
 
+concurrency:
+  group: mawedak-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   inline-javascript:
     runs-on: ubuntu-latest
