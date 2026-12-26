@@ -80,3 +80,17 @@ This focused fixture does not validate the dispatch workflow. The start/start co
 Added `supabase/tests/fixtures/courier_start_start_fixture.sql` on this branch. It creates only synthetic Auth identities and related patient, doctor, courier, clinic, appointment, issued-prescription, order, job, and coordinate-bearing stop rows with fixed test UUIDs. The two jobs share one active platform courier. Each 1 km start calculates a 1,000-piaster fee and a 150-piaster platform share; the 200-piaster limit permits one reservation but not two.
 
 **Not yet executed.** The fixture has not been replayed against the local Supabase stack, and no two-session concurrency harness is wired into CI yet. In particular, the next validation must confirm the full migration-created columns and triggers accept the fixture, then run the actual `courier_start_delivery_server` RPC from two independent database connections and assert exactly one committed start. Do not interpret fixture creation or static replay as a concurrency result.
+
+## Schema compatibility review (2026-12-26) — blocker confirmed
+
+The fixture must **not** be wired into CI yet. Reviewing the complete recorded migration set on this branch found a schema/function mismatch that a successful migration replay does not detect:
+
+- The base definition of `public.delivery_jobs` in `20261216065016_add_pharmacy_prescription_delivery_core.sql` does not define `billing_distance_source` or `settings_snapshot`.
+- The delivery-job runtime-column reconciliation `20261225021045_restore_delivery_job_runtime_columns.sql` adds pickup/GPS/proof/recipient/failure fields only; it does not add either of those two columns.
+- `20261225021050_courier_dispatch_and_cash_delivery.sql` inserts into both columns when dispatching a job, and both `courier_start_delivery_server` and the older route RPC read `settings_snapshot`.
+- The fixture also inserts both columns. Therefore it will fail against the schema produced by the recorded migration replay unless an additional, explicitly reviewed schema reconciliation migration supplies them. The successful replay/static SQL checks do not prove those PL/pgSQL paths can execute.
+- `profiles.courier_kind` is supplied by the partner-approval migration; it is not the missing field in this review.
+
+**Required next action:** reconcile the missing `delivery_jobs` columns against the authoritative intended/hosted schema (including exact types, defaults, constraints, and any backfill requirements) before editing the fixture or writing a new migration. Do not guess a JSONB/default or add columns solely to make the fixture pass. Once that prerequisite is resolved, rerun a clean local replay, execute the fixture with `psql -v ON_ERROR_STOP=1 -f`, then build the two-session barrier harness against the actual server RPC.
+
+No production schema was queried or changed during this source review. No fixture execution, two-session race, or concurrency result is claimed.
