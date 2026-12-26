@@ -73,3 +73,10 @@ The first start/start scenario can avoid the prescription and pharmacy quote cre
 Use two jobs with equal calculated platform shares. Set the courier's existing ledger debt to zero and the debt limit to a value greater than one platform share but lower than the sum of both platform shares. Run the two calls simultaneously through separate database sessions. Exactly one should commit; the other should raise the debt-limit exception after waiting for the profile lock and observing the first job's in-progress reservation. Assert one job is `in_progress`, the other remains `assigned`, and the reserved sum equals exactly one platform share.
 
 This focused fixture does not validate the dispatch workflow. The start/start concurrency test must still call the real `courier_start_delivery_server` function; do not replace its logic with a test-only implementation.
+
+
+## Fixture implementation status (2026-12-26)
+
+Added `supabase/tests/fixtures/courier_start_start_fixture.sql` on this branch. It creates only synthetic Auth identities and related patient, doctor, courier, clinic, appointment, issued-prescription, order, job, and coordinate-bearing stop rows with fixed test UUIDs. The two jobs share one active platform courier. Each 1 km start calculates a 1,000-piaster fee and a 150-piaster platform share; the 200-piaster limit permits one reservation but not two.
+
+**Not yet executed.** The fixture has not been replayed against the local Supabase stack, and no two-session concurrency harness is wired into CI yet. In particular, the next validation must confirm the full migration-created columns and triggers accept the fixture, then run the actual `courier_start_delivery_server` RPC from two independent database connections and assert exactly one committed start. Do not interpret fixture creation or static replay as a concurrency result.
