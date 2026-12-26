@@ -130,7 +130,7 @@ async function saveSettings(tableKey){
   const {data:{user},error:userError}=await sb.auth.getUser();
   if(userError||!user)throw new Error("انتهت جلسة الإدارة. سجّل الدخول مرة أخرى.");
   const payload=collectSettingsPayload(tableKey);
-  payload.updated_by=user.id;
+  payload.updated_by=tableKey==="delivery"?user.id:adminProfile.id;
   const {data,error}=await sb.from(tableKey+"_settings").update(payload).eq("id",1).select("*").single();
   if(error)throw new Error(error.message);
   render(tableKey,data);
