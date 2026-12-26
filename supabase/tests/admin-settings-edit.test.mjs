@@ -18,6 +18,7 @@ test("only an active admin can save delivery and notification settings", () => {
   const page = read("../../prototype/admin/settings.html");
   assert.match(page, /p\.role!=="admin"\|\|!p\.is_active/);
   assert.match(page, /await verifyAdminSession\(\)/);
+  assert.match(page, /adminProfile\?\.user_id!==user\.id/);
   assert.match(page, /payload\.updated_by=tableKey===\"delivery\"\?user\.id:adminProfile\.id/);
   assert.match(page, /sb\.from\(tableKey\+"_settings"\)\.update\(payload\)/);
   assert.match(page, /deliverySaveBtn/);
