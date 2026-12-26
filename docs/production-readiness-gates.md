@@ -219,3 +219,18 @@ See [production migration history reconciliation](production-migration-history-r
 - [ ] Obtain written clinic/pharmacy/courier pilot acceptance and independent legal, clinical, privacy, and licensing review before real patient data or medicine delivery.
 
 **Release decision remains NO-GO for real patients, prescriptions, medicine fulfillment, or cash collection.** Synthetic demonstrations may proceed with clear simulation labels. No merge, production migration, deployment, paid upgrade, SSO change, or real account provisioning is authorized by this checkpoint.
+
+
+---
+
+## Verified CI update — 2026-12-26 (branch head 234a516)
+
+The following engineering checks completed successfully in GitHub Actions run [51997935178](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51997935178):
+- [x] Replayed the historical and reconciliation migrations against disposable isolated Supabase databases; verified the migration ledger.
+- [x] Ran courier-ledger SQL assertions, including billing snapshot and courier profile/assignment schema invariants.
+- [x] Ran the genuine two-independent-PostgreSQL-session courier debt concurrency regression; the race respected the unified debt limit.
+- [x] Passed inline JavaScript, private-routing configuration, PWA/offline-shell, Capacitor wrapper, and admin-settings checks.
+- [x] Built and uploaded the Android debug artifact `mawedak-pharma-android-debug` (artifact ID `17930813253`; run artifact expires 2027-01-09).
+- [x] Passed the private-router URL parser Deno unit tests in run [51997935234](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51997935234).
+
+These checks are source/CI validation only. They do not complete the real role-based end-to-end acceptance, private router ownership/DNS/egress verification, FCM background/audio implementation, release signing, legal/clinical review, backup/restore drill, or partner pilot acceptance. The Android artifact is debug-only. PR #44 remains open, draft, and unmerged. No production migration, deployment, account provisioning, or live delivery was performed.
