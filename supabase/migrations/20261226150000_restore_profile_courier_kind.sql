@@ -41,28 +41,45 @@ create index if not exists pharmacy_couriers_pharmacy_idx
 
 alter table public.pharmacy_couriers enable row level security;
 revoke all on public.pharmacy_couriers from public, anon;
-revoke insert, update, delete, truncate on public.pharmacy_couriers from authenticated;
-grant select on public.pharmacy_couriers to authenticated;
+grant select, insert, update, delete on public.pharmacy_couriers to authenticated;
 
 drop policy if exists pharmacy_couriers_read_related on public.pharmacy_couriers;
-create policy pharmacy_couriers_read_related
+drop policy if exists pharmacy_couriers_admin_manage on public.pharmacy_couriers;
+drop policy if exists pharmacy_couriers_pharmacy_owner_read on public.pharmacy_couriers;
+drop policy if exists pharmacy_couriers_self_read on public.pharmacy_couriers;
+
+create policy pharmacy_couriers_admin_manage
+on public.pharmacy_couriers
+for all to authenticated
+using (private.is_active_admin())
+with check (private.is_active_admin());
+
+create policy pharmacy_couriers_pharmacy_owner_read
 on public.pharmacy_couriers
 for select to authenticated
 using (
-  private.is_active_admin()
-  or profile_id in (
-    select p.id from public.profiles p
-    where p.user_id = (select auth.uid())
-      and p.role = 'courier'::public.account_role
-      and p.is_active = true
-  )
-  or pharmacy_id in (
-    select ph.id
+  exists (
+    select 1
     from public.pharmacies ph
-    join public.profiles p on p.id = ph.profile_id
-    where p.user_id = (select auth.uid())
-      and p.role = 'pharmacy'::public.account_role
-      and p.is_active = true
+    join public.profiles owner_profile on owner_profile.id = ph.profile_id
+    where ph.id = pharmacy_couriers.pharmacy_id
+      and owner_profile.user_id = (select auth.uid())
+      and owner_profile.role = 'pharmacy'::public.account_role
+      and owner_profile.is_active = true
+  )
+);
+
+create policy pharmacy_couriers_self_read
+on public.pharmacy_couriers
+for select to authenticated
+using (
+  exists (
+    select 1
+    from public.profiles me
+    where me.id = pharmacy_couriers.profile_id
+      and me.user_id = (select auth.uid())
+      and me.role = 'courier'::public.account_role
+      and me.is_active = true
   )
 );
 
