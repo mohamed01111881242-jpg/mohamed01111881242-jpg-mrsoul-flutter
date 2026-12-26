@@ -3,6 +3,22 @@ do $schema$
 begin
   if not exists (
     select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles'
+      and column_name='courier_kind' and data_type='text'
+  ) then
+    raise exception 'profiles.courier_kind must exist for role-specific courier dispatch.';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.profiles'::regclass
+      and conname='profiles_courier_kind_role_check'
+  ) then
+    raise exception 'Courier kind must be constrained to courier profiles only.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
     where table_schema='public' and table_name='delivery_jobs'
       and column_name='billing_distance_source'
       and is_nullable='NO' and column_default like '%map%'
