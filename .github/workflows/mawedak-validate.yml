@@ -102,6 +102,8 @@ jobs:
         run: node --test supabase/tests/pwa-shell-static.test.mjs
       - name: Test Capacitor Android wrapper and debug build configuration
         run: node --test supabase/tests/android-shell-static.test.mjs
+      - name: Test admin settings authorization and audit workflow
+        run: node --test supabase/tests/admin-settings-edit.test.mjs
 
   full-migration-replay:
     name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
