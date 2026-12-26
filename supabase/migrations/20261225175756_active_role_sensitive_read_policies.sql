@@ -15,7 +15,34 @@ as $function$
 $function$;
 
 revoke all on function private.active_profile_id_for_role(public.account_role) from public, anon;
+revoke all on function private.active_profile_id_for_role(public.account_role) from public, anon;
 grant execute on function private.active_profile_id_for_role(public.account_role) to authenticated;
+
+-- Restrict medical records to the caller's own active patient/doctor profile.
+drop policy if exists prescriptions_read_parties on public.prescriptions;
+create policy prescriptions_read_parties
+on public.prescriptions
+for select to authenticated
+using (
+  patient_id = (select private.active_profile_id_for_role('patient'::public.account_role))
+  or doctor_id = (select private.active_profile_id_for_role('doctor'::public.account_role))
+);
+
+drop policy if exists prescription_items_read_parties on public.prescription_items;
+create policy prescription_items_read_parties
+on public.prescription_items
+for select to authenticated
+using (
+  exists (
+    select 1
+    from public.prescriptions pr
+    where pr.id=prescription_items.prescription_id
+      and (
+        pr.patient_id = (select private.active_profile_id_for_role('patient'::public.account_role))
+        or pr.doctor_id = (select private.active_profile_id_for_role('doctor'::public.account_role))
+      )
+  )
+);
 
 -- Tighten sensitive read policies so a still-valid JWT from a deactivated account
 -- cannot continue reading patient/pharmacy/courier operational records.
