@@ -1,4 +1,4 @@
-name: Build Mawaedak Android debug app
+name: Build Mawaedak Android app
 
 on:
   pull_request:
@@ -8,10 +8,13 @@ on:
       - "capacitor.config.json"
       - "scripts/sync-mobile-web.mjs"
       - ".github/workflows/build-android-debug.yml"
+  push:
+    tags:
+      - "mawedak-v*"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android-debug:
@@ -46,10 +49,27 @@ jobs:
         run: npx cap sync android
       - name: Build debug APK
         run: cd android && ./gradlew --no-daemon assembleDebug
-      - name: Upload installable debug APK
+      - name: Prepare named APK and checksum
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Mawaedak.apk
+          sha256sum Mawaedak.apk > Mawaedak.apk.sha256
+      - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mawedak-pharma-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: mawedak-pharma-android
+          path: |
+            Mawaedak.apk
+            Mawaedak.apk.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
+      - name: Publish downloadable GitHub Release
+        if: startsWith(github.ref, 'refs/tags/mawedak-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Mawaedak Pharma ${{ github.ref_name }}"
+          tag_name: "${{ github.ref_name }}"
+          prerelease: true
+          make_latest: false
+          files: |
+            Mawaedak.apk
+            Mawaedak.apk.sha256
