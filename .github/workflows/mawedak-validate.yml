@@ -50,9 +50,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check courier route Edge Function
-        run: deno check supabase/functions/courier-start-delivery/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/courier-start-delivery/index.ts
       - name: Test private routing configuration
-        run: deno test supabase/functions/courier-start-delivery/router_test.ts
+        run: deno test --node-modules-dir=auto supabase/functions/courier-start-delivery/router_test.ts
       - name: Check inline JavaScript syntax in prototype pages
         shell: bash
         run: |
@@ -156,7 +156,10 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+          cmdline-tools-version: "15859902"
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Install Capacitor dependencies
