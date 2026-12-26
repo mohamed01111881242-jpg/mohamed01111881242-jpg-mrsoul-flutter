@@ -28,6 +28,55 @@ begin
     raise exception 'Active profile resolver must be postgres-owned with row_security=off.';
   end if;
 
+  -- Admin read policies must call the non-recursive SECURITY DEFINER helper.
+  for r in
+    select tablename,policyname,qual
+    from pg_policies
+    where schemaname='public'
+      and policyname in (
+        'profiles_admin_read_all',
+        'clinics_admin_read_all',
+        'appointments_admin_read_all',
+        'pharmacies_admin_read_all',
+        'delivery_jobs_admin_read_all',
+        'pharmacy_orders_admin_read_all',
+        'pharmacy_quotes_admin_read_all'
+      )
+  loop
+    if r.qual is null
+       or r.qual not ilike '%is_active_admin%'
+       or r.qual ilike '%public.profiles%' then
+      raise exception 'Admin policy % on % must use the non-recursive active-admin helper.',r.policyname,r.tablename;
+    end if;
+  end loop;
+
+  if (select count(*) from pg_policies
+      where schemaname='public'
+        and policyname in (
+          'profiles_admin_read_all',
+          'clinics_admin_read_all',
+          'appointments_admin_read_all',
+          'pharmacies_admin_read_all',
+          'delivery_jobs_admin_read_all',
+          'pharmacy_orders_admin_read_all',
+          'pharmacy_quotes_admin_read_all'
+        ))<>7 then
+    raise exception 'One or more admin read policies are missing.';
+  end if;
+
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    join pg_roles owner_role on owner_role.oid=p.proowner
+    where n.nspname='private'
+      and p.proname='is_active_admin'
+      and owner_role.rolname='postgres'
+      and coalesce(array_to_string(p.proconfig,','),'') ilike '%row_security=off%'
+  ) then
+    raise exception 'Active admin helper must be postgres-owned with row_security=off.';
+  end if;
+
   for r in
     select tablename,policyname,qual
     from pg_policies
