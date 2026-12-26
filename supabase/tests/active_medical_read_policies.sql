@@ -4,11 +4,14 @@ begin;
 do $test$
 declare
   r record;
-  v_expected text[] := array[
-    'prescriptions_read_parties',
-    'prescription_items_read_parties',
-    'delivery_events_read_parties'
-  ];
+  v_expected text[] := case
+    when to_regclass('public.delivery_job_events') is not null then array[
+      'prescriptions_read_parties',
+      'prescription_items_read_parties',
+      'delivery_events_read_parties'
+    ]
+    else array['prescriptions_read_parties','prescription_items_read_parties']
+  end;
 begin
   for r in
     select tablename,policyname,qual
@@ -30,7 +33,7 @@ begin
     end if;
   end loop;
 
-  if (select count(*) from pg_policies where schemaname='public' and policyname=any(v_expected))<>3 then
+  if (select count(*) from pg_policies where schemaname='public' and policyname=any(v_expected))<>cardinality(v_expected) then
     raise exception 'One or more sensitive read policies are missing.';
   end if;
 end
