@@ -137,6 +137,20 @@ jobs:
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
+      - name: Restore pending courier migration for dedicated validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
+          test ! -f "$pending"
+          mv "$RUNNER_TEMP/pending-migrations/20261226130000_courier_ledger_serialization.sql" "$pending"
+          all_migrations=(supabase/migrations/*.sql)
+          test "${#all_migrations[@]}" -eq 55
+          echo "Pending courier migration restored only for isolated validation; hosted migration history remains untouched."
+      - name: Rebuild isolated database including courier ledger serialization
+        run: npx --yes supabase@latest db reset --local --no-seed
+      - name: Run courier ledger serialization regression assertions
+        run: npx --yes supabase@latest db execute --local --file supabase/tests/courier_ledger_serialization.sql
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
