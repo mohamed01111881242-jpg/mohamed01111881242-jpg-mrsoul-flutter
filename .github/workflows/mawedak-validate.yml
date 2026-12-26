@@ -164,8 +164,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          status_json="$(npx --yes supabase@latest status --env --output-format json)"
-          export DB_URL="$(printf '%s' "$status_json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).DB_URL||""))')"
+          status_text="$(npx --yes supabase@latest status)"
+          export DB_URL="$(printf '%s\n' "$status_text" | sed -nE 's/^[[:space:]]*DB URL:[[:space:]]*(postgresql:\/\/.*)$/\1/p')"
           test -n "$DB_URL"
           bash supabase/tests/courier-start-concurrency.sh
       # Keep this workflow focused on disposable local database replay only.
