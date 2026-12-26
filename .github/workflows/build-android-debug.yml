@@ -13,6 +13,7 @@ on:
       - "scripts/sync-mobile-web.mjs"
       - "scripts/validate-mobile-role-apps.mjs"
       - ".github/workflows/build-android-debug.yml"
+      - "docs/android-app-build.md"
   workflow_dispatch:
 
 permissions:
@@ -34,6 +35,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         role: [patient, doctor, pharmacy, courier]
     steps:
