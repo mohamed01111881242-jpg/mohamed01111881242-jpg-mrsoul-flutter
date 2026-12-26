@@ -64,8 +64,8 @@ begin
      or not has_function_privilege('authenticated','public.courier_complete_delivery(uuid,numeric,boolean,text,text,text)','EXECUTE') then
     raise exception 'Completion RPC must be authenticated-only.';
   end if;
-  if has_function_privilege('anon','public.admin_record_courier_debt_payment(uuid,integer,text)')
-     or not has_function_privilege('authenticated','public.admin_record_courier_debt_payment(uuid,integer,text)') then
+  if has_function_privilege('anon','public.admin_record_courier_debt_payment(uuid,integer,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.admin_record_courier_debt_payment(uuid,integer,text)','EXECUTE') then
     raise exception 'Debt collection RPC must be authenticated-only; active-admin authorization remains inside the function.';
   end if;
 end
