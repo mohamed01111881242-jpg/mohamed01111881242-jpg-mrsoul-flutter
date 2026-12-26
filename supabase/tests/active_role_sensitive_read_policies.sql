@@ -6,6 +6,8 @@ declare
   r record;
   v_qual text;
   v_expected text[] := array[
+    'prescriptions_read_parties',
+    'prescription_items_read_parties',
     'pharmacy_orders_read_patient',
     'pharmacy_quotes_read_order_patient_or_pharmacy',
     'pharmacy_quote_items_read_related',
@@ -18,11 +20,14 @@ begin
     from pg_policies
     where schemaname='public' and policyname=any(v_expected)
   loop
-    if r.qual is null or r.qual not ilike '%is_active%' then
+    if r.qual is null or r.qual not ilike '%active_profile_id_for_role%' then
       raise exception 'Policy % on % is missing an active-account check.',r.policyname,r.tablename;
     end if;
 
-    if r.policyname='pharmacy_orders_read_patient'
+    if r.policyname in ('prescriptions_read_parties','prescription_items_read_parties')
+       and (r.qual not ilike '%active_profile_id_for_role%' or r.qual not ilike '%patient%' or r.qual not ilike '%doctor%') then
+      raise exception 'Prescription policies must use active patient and doctor profile resolution.';
+    elsif r.policyname='pharmacy_orders_read_patient'
        and (r.qual not ilike '%role%' or r.qual not ilike '%patient%') then
       raise exception 'Patient order policy must enforce the patient role.';
     elsif r.policyname in ('pharmacy_quotes_read_order_patient_or_pharmacy','pharmacy_quote_items_read_related')
@@ -35,7 +40,7 @@ begin
     end if;
   end loop;
 
-  if (select count(*) from pg_policies where schemaname='public' and policyname=any(v_expected))<>5 then
+  if (select count(*) from pg_policies where schemaname='public' and policyname=any(v_expected))<>7 then
     raise exception 'One or more operational read policies are missing.';
   end if;
 
