@@ -3,7 +3,7 @@
 begin;
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
-values ('a1000000-0000-4000-8000-000000000005','authenticated','authenticated','fixture-admin@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
+values ('a1000000-0000-4000-8000-000000000005','authenticated','authenticated','Spedygo2@gmail.com','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
 on conflict (id) do nothing;
 
 insert into public.profiles (id,user_id,full_name,role,area,is_active,courier_kind)
