@@ -65,7 +65,6 @@ using (
     select 1
     from public.pharmacy_quotes q
     join public.pharmacies ph on ph.id=q.pharmacy_id
-    join public.pharmacies ph on ph.id=q.pharmacy_id
     where q.id=pharmacy_quote_items.quote_id
       and ph.profile_id = (select private.active_profile_id_for_role('pharmacy'::public.account_role))
       and ph.is_active=true
