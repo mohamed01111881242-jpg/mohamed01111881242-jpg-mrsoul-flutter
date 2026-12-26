@@ -4,8 +4,16 @@ on:
   pull_request:
     paths:
       - "prototype/**/*.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**/*.mjs"
+      - ".github/workflows/build-android-debug.yml"
+      - "prototype/**/*.js"
+      - "prototype/**/*.svg"
+      - "prototype/**/*.webmanifest"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
+      - "supabase/tests/**/*.mjs"
       - "supabase/functions/**/*.ts"
       - ".github/workflows/mawedak-validate.yml"
   push:
@@ -14,8 +22,16 @@ on:
       - "feature/doctor-prescription-followup"
     paths:
       - "prototype/**/*.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**/*.mjs"
+      - ".github/workflows/build-android-debug.yml"
+      - "prototype/**/*.js"
+      - "prototype/**/*.svg"
+      - "prototype/**/*.webmanifest"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
+      - "supabase/tests/**/*.mjs"
       - ".github/workflows/mawedak-validate.yml"
 
 jobs:
@@ -34,9 +50,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check courier route Edge Function
-        run: deno check supabase/functions/courier-start-delivery/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/courier-start-delivery/index.ts
       - name: Test private routing configuration
-        run: deno test supabase/functions/courier-start-delivery/router_test.ts
+        run: deno test --node-modules-dir=auto supabase/functions/courier-start-delivery/router_test.ts
       - name: Check inline JavaScript syntax in prototype pages
         shell: bash
         run: |
@@ -82,6 +98,12 @@ jobs:
                   checked += 1
           print(f"Validated {checked} inline script blocks across {len(pages)} HTML pages.")
           PY
+      - name: Test PWA installability and privacy-safe offline shell
+        run: node --test supabase/tests/pwa-shell-static.test.mjs
+      - name: Test Capacitor Android wrapper and debug build configuration
+        run: node --test supabase/tests/android-shell-static.test.mjs
+      - name: Test admin settings authorization and audit workflow
+        run: node --test supabase/tests/admin-settings-edit.test.mjs
 
   full-migration-replay:
     name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
@@ -118,3 +140,44 @@ jobs:
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
+
+  android-debug:
+    name: Build Capacitor Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+          cmdline-tools-version: "15859902"
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+      - name: Prepare local web bundle
+        run: npm run mobile:sync
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync native project
+        run: npx cap sync android
+      - name: Build debug APK
+        run: cd android && ./gradlew --no-daemon assembleDebug
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mawedak-pharma-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

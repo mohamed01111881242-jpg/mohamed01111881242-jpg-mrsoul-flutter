@@ -1,0 +1,11 @@
+{
+  "appId": "com.mawaedak.pharma",
+  "appName": "موعدك فارما",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
