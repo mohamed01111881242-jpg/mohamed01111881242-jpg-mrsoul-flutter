@@ -112,7 +112,7 @@ jobs:
         run: node --test supabase/tests/admin-settings-edit.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus six reconciliation migrations on isolated Supabase
+    name: Replay 49 hosted migrations plus seven reconciliation migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
