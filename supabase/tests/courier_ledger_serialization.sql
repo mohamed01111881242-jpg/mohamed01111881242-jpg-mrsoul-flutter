@@ -1,3 +1,34 @@
+-- The restored delivery-job schema must match the hosted billing invariants.
+do $schema$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='delivery_jobs'
+      and column_name='billing_distance_source'
+      and is_nullable='NO' and column_default like '%map%'
+  ) then
+    raise exception 'billing_distance_source must be NOT NULL with the map default.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='delivery_jobs'
+      and column_name='settings_snapshot'
+      and is_nullable='NO' and column_default like '%{}%'
+  ) then
+    raise exception 'settings_snapshot must be NOT NULL with an empty-object default for legacy rows.';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.delivery_jobs'::regclass
+      and conname='delivery_jobs_billing_distance_source_check'
+  ) then
+    raise exception 'The map-only billing distance source constraint is missing.';
+  end if;
+end
+$schema$;
+
 -- Static regression checks for courier ledger serialization, identity guards, and RPC ACLs.
 -- Run after the migration in a disposable project. This is not a concurrency test.
 do $test$
