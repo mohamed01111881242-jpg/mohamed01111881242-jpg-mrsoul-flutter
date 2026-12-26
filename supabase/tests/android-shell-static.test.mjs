@@ -14,6 +14,7 @@ test("Capacitor package and app identity are pinned", () => {
   assert.equal(config.appId, "com.mawaedak.pharma");
   assert.equal(config.webDir, "www");
   assert.equal(config.android.allowMixedContent, false);
+  assert.equal(JSON.parse(read("../../deno.json")).nodeModulesDir, "auto");
 });
 
 test("mobile sync script is valid and bundles only the prototype web shell", () => {
@@ -27,6 +28,8 @@ test("mobile sync script is valid and bundles only the prototype web shell", () 
 test("Android workflow builds and uploads a debug APK without release secrets", () => {
   const workflow = read("../../.github/workflows/build-android-debug.yml");
   assert.match(workflow, /node-version: "24"/);
+  assert.match(workflow, /android-actions\/setup-android@v4/);
+  assert.match(workflow, /packages: "platform-tools"/);
   assert.match(workflow, /java-version: "21"/);
   assert.match(workflow, /npx cap add android/);
   assert.match(workflow, /assembleDebug/);
