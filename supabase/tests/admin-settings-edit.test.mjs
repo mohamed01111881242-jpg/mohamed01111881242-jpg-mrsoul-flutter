@@ -32,8 +32,9 @@ test("delivery and notification controls enforce database invariants and preserv
   assert.match(page, /payload\.billing_distance_source="map"/);
   assert.match(page, /payload\.courier_share_percent\+payload\.platform_share_percent!==100/);
   assert.match(page, /payload\.maximum_delivery_fee_piasters<payload\.minimum_delivery_fee_piasters/);
-  assert.match(page, /values\.length>6/);
-  assert.match(page, /x<1\|\|x>10080/);
+  assert.match(page, /parts\.length>6/);
+  assert.match(page, /values\.some\(x=>!Number\.isInteger\(x\)\|\|x<1\|\|x>10080\)/);
+  assert.match(page, /piasters>2147483647/);
   assert.match(page, /await loadAudit\(\)/);
   assert.match(page, /commission_settings/);
   assert.match(page, /الرسوم والعمولات للعرض فقط/);
