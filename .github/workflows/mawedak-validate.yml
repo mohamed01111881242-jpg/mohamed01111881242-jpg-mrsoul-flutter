@@ -183,6 +183,8 @@ jobs:
           bash supabase/tests/courier-start-concurrency.sh
       - name: Verify inactive and wrong-role courier RPC access is rejected
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_inactive_and_wrong_role_rpc_access.sql
+      - name: Verify active-role sensitive read policy definitions
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_sensitive_read_policies.sql
       - name: Verify patient and doctor prescription row isolation
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/prescription_patient_doctor_isolation.sql
       - name: Verify pharmacy quote and delivery read isolation
