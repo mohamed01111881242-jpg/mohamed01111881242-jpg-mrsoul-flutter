@@ -72,7 +72,13 @@ begin
     and pg_get_function_identity_arguments(p.oid)='';
 
   if v_helper_definer is distinct from true
-     or not coalesce(v_helper_config @> array['search_path=','row_security=off'], false)
+     or not coalesce(v_helper_config @> array['row_security=off'], false)
+     or not exists (
+       select 1
+       from unnest(coalesce(v_helper_config, array[]::text[])) as setting
+       where split_part(setting, '=', 1) = 'search_path'
+         and replace(split_part(setting, '=', 2), '"', '') = ''
+     )
      or not exists (
        select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
        where n.nspname='private' and p.proname='has_active_profile'
