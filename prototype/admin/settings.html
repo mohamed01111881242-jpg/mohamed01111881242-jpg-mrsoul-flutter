@@ -96,7 +96,7 @@ function collectSettingsPayload(tableKey){
   }
   if(kind==="minutes"){
    const parts=input.value.split(/[،,]/).map(x=>x.trim());
-   if(parts.length<1||parts.length>6||parts.some(x=>!/^\\d+$/.test(x)))throw new Error("أدخل من 1 إلى 6 أوقات تذكير رقمية بالدقائق.");
+   if(parts.length<1||parts.length>6||parts.some(x=>!/^[0-9]+$/.test(x)))throw new Error("أدخل من 1 إلى 6 أوقات تذكير رقمية بالدقائق.");
    const values=parts.map(Number);
    if(values.some(x=>!Number.isInteger(x)||x<1||x>10080))throw new Error("كل وقت تذكير يجب أن يكون بين 1 و10080 دقيقة.");
    if(new Set(values).size!==values.length)throw new Error("لا تكرر وقت التذكير نفسه.");
