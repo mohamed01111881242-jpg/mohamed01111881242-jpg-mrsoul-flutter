@@ -1,0 +1,23 @@
+{
+  "id": "/prototype/",
+  "name": "موعدك فارما",
+  "short_name": "موعدك",
+  "description": "بوابات موعدك فارما للمريض والطبيب والصيدلية والمندوب والإدارة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/prototype/index.html",
+  "scope": "/prototype/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f7fa",
+  "theme_color": "#123247",
+  "categories": ["medical", "health", "productivity"],
+  "icons": [
+    {
+      "src": "/prototype/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
