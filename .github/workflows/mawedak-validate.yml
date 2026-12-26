@@ -173,6 +173,8 @@ jobs:
           echo "DB_URL=$db_url" >> "$GITHUB_ENV"
       - name: Run courier ledger serialization regression assertions
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_ledger_serialization.sql
+      - name: Run negative access checks for admin operational RPCs
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/admin_sensitive_rpc_negative_access.sql
       - name: Run real two-session courier debt concurrency regression
         shell: bash
         run: |
