@@ -172,10 +172,8 @@ jobs:
       - name: Run real two-session courier debt concurrency regression
         shell: bash
         run: |
-        run: |
           set -euo pipefail
           test -n "$DB_URL"
-          bash supabase/tests/courier-start-concurrency.sh
           bash supabase/tests/courier-start-concurrency.sh
       # Keep this workflow focused on disposable local database replay only.
       - name: Stop isolated Supabase stack
