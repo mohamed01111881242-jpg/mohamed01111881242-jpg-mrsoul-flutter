@@ -2,7 +2,7 @@
 -- and courier authorization checks. Existing pharmacy assignments are preserved;
 -- unassigned legacy courier profiles are classified as platform couriers.
 alter table public.profiles
-  add column if not exists courier_kind text;
+  add column if not exists courier_kind text not null default 'platform';
 
 -- Partner provisioning also records pharmacy-owned couriers in this relation.
 -- The original partner approval flow referenced it before a table migration existed.
@@ -13,31 +13,27 @@ create table if not exists public.pharmacy_couriers (
   created_at timestamptz not null default now()
 );
 
-update public.profiles
+update public.profiles p
 set courier_kind = case
   when exists (
     select 1 from public.pharmacy_couriers pc
-    where pc.profile_id = profiles.id
+    where pc.profile_id = p.id
   ) then 'pharmacy'
-  else 'platform'
+  else coalesce(p.courier_kind, 'platform')
 end
-where role = 'courier'::public.account_role
-  and courier_kind is null;
+where p.role = 'courier'::public.account_role;
 
-update public.profiles
-set courier_kind = null
-where role <> 'courier'::public.account_role
-  and courier_kind is not null;
+alter table public.profiles
+  alter column courier_kind set default 'platform',
+  alter column courier_kind set not null;
 
 alter table public.profiles
   drop constraint if exists profiles_courier_kind_role_check;
 alter table public.profiles
-  add constraint profiles_courier_kind_role_check
-  check (
-    (role = 'courier'::public.account_role and courier_kind is not null and courier_kind in ('platform','pharmacy'))
-    or
-    (role <> 'courier'::public.account_role and courier_kind is null)
-  );
+  drop constraint if exists profiles_courier_kind_check;
+alter table public.profiles
+  add constraint profiles_courier_kind_check
+  check (courier_kind in ('platform','pharmacy'));
 
 create index if not exists pharmacy_couriers_pharmacy_idx
   on public.pharmacy_couriers (pharmacy_id, profile_id);
