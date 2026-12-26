@@ -63,8 +63,22 @@ jobs:
         run: npx cap add android
       - name: Sync native project
         run: npx cap sync android
-      - name: Build debug APK
-        run: cd android && ./gradlew --no-daemon assembleDebug
+      - name: Build debug APK with transient repository retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if (cd android && ./gradlew --no-daemon assembleDebug); then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 20))
+              echo "Android build attempt $attempt failed; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          echo "Android build failed after three attempts."
+          exit 1
       - name: Name APK and create checksum
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk "Mawaedak-${{ matrix.role }}.apk"
