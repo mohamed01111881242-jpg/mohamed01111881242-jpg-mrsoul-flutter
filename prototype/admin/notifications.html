@@ -19,6 +19,9 @@
 </section>
 <section id="adminPanel" hidden>
 <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>إرسال إشعار جديد</h1><p class="muted" id="adminName"></p></div><button class="btn secondary" id="logoutBtn">تسجيل الخروج</button></div>
+
+<div class="success" style="background:#fff8e9;color:#76521a;border:1px solid #f0dfb5"><strong>توضيح حالة التسليم:</strong> الإرسال الحالي ينشئ إشعارات داخل حسابات المنصة. لا يعني ذلك إرسال Push للهاتف أو تشغيل صوت في الخلفية؛ هذه المرحلة لم تُفعّل بعد.</div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn secondary" type="button" id="soundPreviewBtn">اختبار صوت التنبيه</button><span class="muted" id="soundPreviewStatus" role="status" aria-live="polite">اختبار صوت أمامي عند فتح الصفحة فقط — لا يعمل في الخلفية.</span></div>
 <div class="stats"><div class="stat"><span class="muted">الحسابات النشطة المستهدفة</span><b id="recipientCount">—</b></div><div class="stat"><span class="muted">نوع الإشعار</span><b style="font-size:16px">داخل المنصة</b></div></div>
 <form id="sendForm">
 <div class="field"><strong>حدد المستلمين</strong><label class="target"><input type="checkbox" id="allRoles" checked> إرسال إلى الجميع (كل الأدوار)</label>
@@ -70,7 +73,7 @@ $("sendForm").addEventListener("submit",async e=>{
  const roles=selectedRoles(),title=$("noticeTitle").value.trim(),message=$("noticeMessage").value.trim();
  if(!roles.length){$("sendStatus").textContent="حدد دورًا واحدًا على الأقل.";return}
  if(!title||!message){$("sendStatus").textContent="اكتب عنوان الإشعار ونصه.";return}
- $("sendBtn").disabled=true;$("sendStatus").textContent="جارٍ جلب الحسابات النشطة…";
+ if(!window.confirm("تأكيد إرسال إشعار داخل المنصة إلى الحسابات النشطة المحددة؟"))return;\n $("sendBtn").disabled=true;$("sendStatus").textContent="جارٍ جلب الحسابات النشطة…";
  try{
   const {data:recipients,error:recipientsError}=await sb.from("profiles").select("id,role").eq("is_active",true).in("role",roles);
   if(recipientsError)throw recipientsError;if(!recipients?.length)throw new Error("لا توجد حسابات نشطة ضمن الاختيار.");
@@ -79,7 +82,7 @@ $("sendForm").addEventListener("submit",async e=>{
    const batch=recipients.slice(i,i+100).map(p=>({recipient_profile_id:p.id,event_type:"system_alert",title,message,scheduled_for:new Date().toISOString(),dedupe_key:"admin-broadcast-"+stamp+"-"+p.id}));
    const {error}=await sb.from("notifications").insert(batch);if(error)throw error;sent+=batch.length;
   }
-  $("sendStatus").textContent="تم إرسال الإشعار إلى "+sent+" حساب نشط. سيظهر داخل تبويب الإشعارات في حساباتهم.";
+  $("sendStatus").textContent="تم إنشاء إشعارات داخل المنصة لـ "+sent+" حساب نشط. هذا لا يرسل Push للهاتف ولا يضمن تنبيهًا صوتيًا في الخلفية.";
   $("noticeTitle").value="";$("noticeMessage").value="";await loadHistory();
  }catch(err){$("sendStatus").textContent="تعذر إكمال الإرسال: "+(err.message||"خطأ غير معروف")}
  finally{$("sendBtn").disabled=false}
@@ -95,6 +98,11 @@ async function loadHistory(){
  box.innerHTML="";
  data.forEach(item=>{const row=document.createElement("div");row.className="history";const b=document.createElement("b");b.textContent=item.title;const msg=document.createElement("div");msg.textContent=item.message;const small=document.createElement("small");small.textContent=new Date(item.created_at).toLocaleString("ar-EG")+" · "+(roleNames[roleById.get(item.recipient_profile_id)]||"مستلم");row.append(b,msg,small);box.appendChild(row)});
 }
-$("logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();adminProfile=null;$("adminPanel").hidden=true;$("loginPanel").hidden=false;$("password").value=""});
+
+$("soundPreviewBtn").addEventListener("click",async()=>{
+ const status=$("soundPreviewStatus"),button=$("soundPreviewBtn");button.disabled=true;status.textContent="جارٍ تشغيل نغمة الاختبار…";
+ try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw new Error("المتصفح لا يدعم تشغيل الصوت هنا.");const ctx=new Audio();if(ctx.state==="suspended")await ctx.resume();[660,880,660].forEach((hz,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+i*.22;osc.type="sine";osc.frequency.value=hz;osc.connect(gain);gain.connect(ctx.destination);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.09,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.17);osc.start(start);osc.stop(start+.19)});status.textContent="نجح اختبار الصوت أثناء فتح الصفحة. لا يختبر الإشعارات أو الصوت في الخلفية.";setTimeout(()=>ctx.close(),1100)}catch(err){status.textContent=err.message||"تعذر تشغيل صوت الاختبار."}finally{button.disabled=false}
+});
+\n$("logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();adminProfile=null;$("adminPanel").hidden=true;$("loginPanel").hidden=false;$("password").value=""});
 </script>
 <script src="/prototype/shared/auth-recovery.js"></script></body></html>
