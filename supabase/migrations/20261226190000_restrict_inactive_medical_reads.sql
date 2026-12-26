@@ -45,29 +45,3 @@ using (
   )
 );
 
-drop policy if exists delivery_events_read_parties on public.delivery_job_events;
-create policy delivery_events_read_parties
-on public.delivery_job_events
-for select to authenticated
-using (
-  private.is_active_admin()
-  or exists (
-    select 1
-    from public.delivery_jobs j
-    join public.pharmacy_orders o on o.id=j.order_id
-    join public.profiles patient on patient.id=o.patient_id
-    where j.id=delivery_job_events.delivery_job_id
-      and patient.user_id=(select auth.uid())
-      and patient.role='patient'::public.account_role
-      and patient.is_active=true
-  )
-  or exists (
-    select 1
-    from public.delivery_jobs j
-    join public.profiles courier on courier.id=j.courier_profile_id
-    where j.id=delivery_job_events.delivery_job_id
-      and courier.user_id=(select auth.uid())
-      and courier.role='courier'::public.account_role
-      and courier.is_active=true
-  )
-);
