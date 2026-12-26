@@ -5,8 +5,23 @@
 alter table public.profiles
   add column if not exists courier_kind text;
 
+-- Partner provisioning also records pharmacy-owned couriers in this relation.
+-- The original partner approval flow referenced it before a table migration existed.
+create table if not exists public.pharmacy_couriers (
+  profile_id uuid primary key references public.profiles(id) on delete restrict,
+  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  created_by uuid not null references public.profiles(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+
 update public.profiles
-set courier_kind = 'platform'
+set courier_kind = case
+  when exists (
+    select 1 from public.pharmacy_couriers pc
+    where pc.profile_id = profiles.id
+  ) then 'pharmacy'
+  else 'platform'
+end
 where role = 'courier'::public.account_role
   and courier_kind is null;
 
@@ -33,15 +48,6 @@ begin
   end if;
 end
 $migration$;
-
--- Partner provisioning also records pharmacy-owned couriers in this relation.
--- The original partner approval flow referenced it before a table migration existed.
-create table if not exists public.pharmacy_couriers (
-  profile_id uuid primary key references public.profiles(id) on delete restrict,
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
-  created_by uuid not null references public.profiles(id) on delete restrict,
-  created_at timestamptz not null default now()
-);
 
 create index if not exists pharmacy_couriers_pharmacy_idx
   on public.pharmacy_couriers (pharmacy_id, profile_id);
