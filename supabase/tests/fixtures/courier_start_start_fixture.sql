@@ -7,18 +7,24 @@ insert into auth.users (id, aud, role, email, encrypted_password, email_confirme
 values
  ('a1000000-0000-4000-8000-000000000001','authenticated','authenticated','fixture-patient@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
  ('a1000000-0000-4000-8000-000000000002','authenticated','authenticated','fixture-doctor@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
- ('a1000000-0000-4000-8000-000000000003','authenticated','authenticated','fixture-courier@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
+ ('a1000000-0000-4000-8000-000000000003','authenticated','authenticated','fixture-courier@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+ ('a1000000-0000-4000-8000-000000000004','authenticated','authenticated','fixture-pharmacy@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
 on conflict (id) do nothing;
 
 insert into public.profiles (id,user_id,full_name,role,area,is_active,courier_kind)
 values
  ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','Fixture Patient','patient','العبور',true,'platform'),
  ('a2000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000002','Fixture Doctor','doctor','العبور',true,'platform'),
- ('a2000000-0000-4000-8000-000000000003','a1000000-0000-4000-8000-000000000003','Fixture Courier','courier','العبور',true,'platform')
+ ('a2000000-0000-4000-8000-000000000003','a1000000-0000-4000-8000-000000000003','Fixture Courier','courier','العبور',true,'platform'),
+ ('a2000000-0000-4000-8000-000000000004','a1000000-0000-4000-8000-000000000004','Fixture Pharmacy','pharmacy','العبور',true,'platform')
 on conflict (id) do nothing;
 
 insert into public.clinics (id,name,address,area,is_active)
 values ('a3000000-0000-4000-8000-000000000001','Fixture Clinic','Fixture address, Obour','العبور',true)
+on conflict (id) do nothing;
+
+insert into public.pharmacies (id,profile_id,name,address,area,is_verified,is_active)
+values ('a3100000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000004','Fixture Pharmacy','Fixture pharmacy address','العبور',true,true)
 on conflict (id) do nothing;
 
 insert into public.appointments (id,patient_id,doctor_id,clinic_id,starts_at,status,price_piasters)
@@ -43,6 +49,12 @@ insert into public.pharmacy_orders (id,prescription_id,patient_id,status,deliver
 values
  ('a7000000-0000-4000-8000-000000000001','a5000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','approved','Fixture delivery address, Obour','العبور',30.2280,31.4590,1000),
  ('a7000000-0000-4000-8000-000000000002','a5000000-0000-4000-8000-000000000002','a2000000-0000-4000-8000-000000000001','approved','Fixture delivery address, Obour','العبور',30.2280,31.4590,1000)
+on conflict (id) do nothing;
+
+insert into public.pharmacy_quotes (id,order_id,pharmacy_id,status,items_subtotal_piasters,prepared_at,prepared_by)
+values
+ ('a7100000-0000-4000-8000-000000000001','a7000000-0000-4000-8000-000000000001','a3100000-0000-4000-8000-000000000001','accepted',1000,now(),'a2000000-0000-4000-8000-000000000004'),
+ ('a7100000-0000-4000-8000-000000000002','a7000000-0000-4000-8000-000000000002','a3100000-0000-4000-8000-000000000001','accepted',1000,now(),'a2000000-0000-4000-8000-000000000004')
 on conflict (id) do nothing;
 
 insert into public.delivery_jobs (
