@@ -1,0 +1,54 @@
+/* Mawaedak Pharma UI polish — additive layer, no workflow or data changes */
+:root{
+  --mp-navy:#102f43;--mp-teal:#087f83;--mp-mint:#dff5f0;--mp-bg:#f4f8fb;
+  --mp-ink:#172b3a;--mp-muted:#667b8b;--mp-line:#e2ebf0;
+  --mp-shadow:0 12px 32px rgba(16,47,67,.07);--mp-radius:18px;
+}
+html{scroll-behavior:smooth}
+body{color:var(--mp-ink);background:radial-gradient(ellipse at 90% 0%,rgba(8,127,131,.07),transparent 34%),var(--mp-bg);line-height:1.65}
+::selection{background:#bcebe2;color:#10384a}
+a{transition:color .18s ease,opacity .18s ease}
+button,.btn,.book{min-height:42px;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+button:not(:disabled):hover,.btn:not(:disabled):hover,.book:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(8,127,131,.16)}
+button:active,.btn:active,.book:active{transform:translateY(0)}
+:where(a,button,input,select,textarea):focus-visible{outline:3px solid rgba(8,127,131,.35);outline-offset:2px}
+:where(input,select,textarea){transition:border-color .15s ease,box-shadow .15s ease}
+:where(input,select,textarea):focus{border-color:var(--mp-teal)!important;box-shadow:0 0 0 3px rgba(8,127,131,.10);outline:0}
+.panel,.doctor,.appointment,.quote,.job,.stat,.card,.filters{
+  border-color:var(--mp-line);border-radius:var(--mp-radius);box-shadow:var(--mp-shadow);
+}
+.panel,.doctor,.appointment,.quote,.job{padding:clamp(15px,2.2vw,22px)}
+.top,.hero{background:linear-gradient(112deg,#102f43 0%,#15546a 58%,#087f83 100%);box-shadow:0 5px 22px rgba(16,47,67,.12)}
+.top{min-height:62px}
+.top span{color:#9ce8dc}
+.hero{position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,255,255,.12);border-radius:50%;inset-inline-end:-90px;bottom:-170px;pointer-events:none}
+.hero h1{letter-spacing:-.4px}
+.card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.card:hover{box-shadow:0 16px 34px rgba(16,47,67,.12);border-color:#a8dcd4;transform:translateY(-3px)}
+.btn,.book,.map{border-radius:11px;font-weight:700;letter-spacing:.05px}
+.btn.secondary{background:#e8f5f3;color:#096d70}
+.notice,.warning,.private,.share,.empty,.note{border-radius:13px}
+.avatar{border-radius:18px;background:linear-gradient(145deg,#e3f7f3,#d8e9f2);box-shadow:inset 0 0 0 1px rgba(8,127,131,.06)}
+.status,.state,.tag{font-weight:700;letter-spacing:.1px}
+table{font-size:13px}
+th{font-weight:700}
+tr:hover td{background:rgba(8,127,131,.025)}
+.app .side{background:linear-gradient(180deg,#102b3d,#123f50)}
+.app .top{box-shadow:0 2px 10px rgba(16,47,67,.04)}
+.stat strong{letter-spacing:-.5px}
+.quick button{border-radius:13px;transition:all .16s ease}
+.quick button:hover{background:#eef8f7;border-color:#b8ded9;transform:translateY(-2px)}
+@media(max-width:700px){
+  body{font-size:14px}
+  .wrap{margin-top:18px}
+  .top{padding-top:14px;padding-bottom:14px}
+  .hero{padding:30px 18px}
+  .hero h1{font-size:26px}
+  .panel,.doctor,.appointment,.quote,.job{border-radius:15px}
+  .actions>*{flex:0 1 auto}
+  button,.btn,.book{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}

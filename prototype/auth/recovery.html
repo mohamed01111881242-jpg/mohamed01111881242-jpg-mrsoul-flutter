@@ -7,6 +7,7 @@
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#1d2c3a;background:#f3f7fa}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px}.card{width:min(100%,460px);background:white;border:1px solid #e3ebf0;border-radius:18px;padding:24px;box-shadow:0 12px 36px #12324712}h1{font-size:22px;margin:0 0 10px}.muted{color:#718096;font-size:13px;line-height:1.9}label{display:grid;gap:7px;margin:14px 0;font-size:13px}input{width:100%;padding:12px;border:1px solid #d9e2e9;border-radius:9px;font:inherit}.btn{border:0;border-radius:9px;background:#087f83;color:#fff;padding:12px 16px;font:inherit;cursor:pointer}.btn:disabled{opacity:.6}.status{font-size:13px;line-height:1.8;margin-top:12px;color:#526477}.error{color:#a33}.success{color:#176b51}a{color:#087f83}
 </style>
+  <link rel="stylesheet" href="/prototype/shared/polish.css">
 </head><body>
 <main class="card"><h1>تعيين كلمة مرور جديدة</h1><p class="muted">افتح هذه الصفحة من رابط الاستعادة الذي وصلك على بريدك. لا تشارك الرابط مع أي شخص.</p>
 <form id="resetForm" hidden><label>كلمة المرور الجديدة<input id="newPassword" type="password" minlength="10" autocomplete="new-password" required></label><label>تأكيد كلمة المرور<input id="confirmPassword" type="password" minlength="10" autocomplete="new-password" required></label><button class="btn" id="saveButton" type="submit">حفظ كلمة المرور</button></form>
