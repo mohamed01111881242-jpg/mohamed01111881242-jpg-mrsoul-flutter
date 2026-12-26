@@ -45,3 +45,12 @@ cd android
 - لا يوجد في هذا التغيير إعداد إشعارات صوتية تعمل باستمرار في الخلفية.
 - لا توجد تغييرات على Supabase الإنتاج أو Vercel أو بيانات المرضى.
 - لا تستخدم بيانات مرضى حقيقية قبل إغلاق بوابات الجاهزية والمراجعة الطبية والقانونية.
+
+
+## Verified CI checkpoint — 2026-12-26
+
+- GitHub Actions run [51996822113](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51996822113) completed successfully.
+- The Android debug build job completed and uploaded the installable debug artifact `mawedak-pharma-android-debug`.
+- The same run passed isolated Supabase migration replay, courier ledger SQL assertions, and the real two-independent-session courier debt concurrency regression.
+- The artifact is a debug build for controlled testing, not a signed release or public-store package.
+- Push notifications and audible background delivery are not implemented; see [notifications readiness](notifications-readiness.md).
