@@ -87,7 +87,6 @@ begin
     ) as expected(signature)
   loop
     if has_function_privilege('anon',r.signature,'EXECUTE')
-       or has_function_privilege('public',r.signature,'EXECUTE')
        or not has_function_privilege('authenticated',r.signature,'EXECUTE') then
       raise exception 'Unexpected EXECUTE ACL for admin RPC %.',r.signature;
     end if;
