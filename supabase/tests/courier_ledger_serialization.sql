@@ -1,7 +1,5 @@
 -- Static regression checks for courier ledger serialization and debt reservations.
 -- Run after the migration in a disposable project or inside a rollback-only transaction.
-begin;
-
 do $test$
 declare
   v_payment text;
