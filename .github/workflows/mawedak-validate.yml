@@ -108,7 +108,7 @@ jobs:
         run: node --test supabase/tests/admin-settings-edit.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
+    name: Replay 49 hosted migrations plus six reconciliation migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -125,7 +125,7 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 56
+          test "${#files[@]}" -eq 57
           pending_courier="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           pending_columns="supabase/migrations/20261226140000_restore_delivery_job_billing_snapshot_columns.sql"
           test -f "$pending_courier"
@@ -134,8 +134,8 @@ jobs:
           mv "$pending_courier" "$RUNNER_TEMP/pending-migrations/"
           mv "$pending_columns" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 54
-          echo "Confirmed 49 hosted-applied migrations plus five production-prerequisite reconciliation migrations; two pending courier migrations excluded."
+          test "${#remaining[@]}" -eq 55
+          echo "Confirmed 49 hosted-applied migrations plus six production-prerequisite reconciliation migrations; two pending courier migrations excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
       - name: Rebuild local database from 54 historical and reconciliation migrations
@@ -153,7 +153,7 @@ jobs:
           mv "$RUNNER_TEMP/pending-migrations/20261226130000_courier_ledger_serialization.sql" "$pending_courier"
           mv "$RUNNER_TEMP/pending-migrations/20261226140000_restore_delivery_job_billing_snapshot_columns.sql" "$pending_columns"
           all_migrations=(supabase/migrations/*.sql)
-          test "${#all_migrations[@]}" -eq 56
+          test "${#all_migrations[@]}" -eq 57
           echo "Both pending courier migrations restored only for isolated validation; hosted migration history remains untouched."
       - name: Rebuild isolated database including courier ledger serialization
         run: npx --yes supabase@latest db reset --local --no-seed
