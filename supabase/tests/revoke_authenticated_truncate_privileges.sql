@@ -20,7 +20,9 @@ begin
 end;
 $$;
 
--- Prevent the same privilege from silently returning on future tables.
+-- CI and migration owner is postgres; verify its future-table defaults here.
+-- supabase_admin is a separate superuser-owned role and must run the manual
+-- hardening script under that role; postgres cannot alter its default ACL.
 do $$
 begin
   if exists (
@@ -31,14 +33,14 @@ begin
     join pg_roles owner_role on owner_role.oid = d.defaclrole
     where n.nspname = 'public'
       and d.defaclobjtype = 'r'
-      and owner_role.rolname in ('postgres', 'supabase_admin')
+      and owner_role.rolname = 'postgres'
       and a.grantee in (
         (select oid from pg_roles where rolname = 'anon'),
         (select oid from pg_roles where rolname = 'authenticated')
       )
       and a.privilege_type = 'TRUNCATE'
   ) then
-    raise exception 'A public-table default privilege still grants TRUNCATE to an API role.';
+    raise exception 'Postgres public-table default privileges still grant TRUNCATE to an API role.';
   end if;
 end;
 $$;
