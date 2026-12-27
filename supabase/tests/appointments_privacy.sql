@@ -9,8 +9,20 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000099'
 DO $$
 DECLARE
   blocked boolean := false;
+  profile_admin_policy text;
 BEGIN
-  -- Doctor UI's approved projection (appointment details + clinic address).
+  SELECT qual INTO profile_admin_policy
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'profiles'
+    AND policyname = 'profiles_admin_read_all';
+
+  IF profile_admin_policy IS NULL
+     OR profile_admin_policy NOT ILIKE '%private.is_active_admin%'
+     OR profile_admin_policy ILIKE '%public.profiles%' THEN
+    RAISE EXCEPTION 'FAIL: profiles admin policy must use private.is_active_admin() without self-query recursion';
+  END IF;
+
   PERFORM a.id, a.starts_at, a.status, a.price_piasters,
           c.name, c.address, c.area
   FROM public.appointments a
@@ -18,7 +30,6 @@ BEGIN
   WHERE a.doctor_id = '00000000-0000-0000-0000-000000000002'
   LIMIT 0;
 
-  -- Patient address and GPS must not be selectable by authenticated users.
   BEGIN
     EXECUTE 'SELECT patient_address_snapshot FROM public.appointments LIMIT 0';
   EXCEPTION WHEN insufficient_privilege THEN blocked := true;
@@ -32,7 +43,6 @@ BEGIN
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'FAIL: patient GPS column is readable'; END IF;
 
-  -- Direct REST-style INSERT must fail before any row can be created.
   blocked := false;
   BEGIN
     EXECUTE $sql$INSERT INTO public.appointments
@@ -48,14 +58,16 @@ BEGIN
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'FAIL: direct appointment INSERT is allowed'; END IF;
 
-  -- A caller without an active patient profile cannot use the booking RPC.
+  -- Either the RPC rejects an inactive patient, or EXECUTE is revoked entirely.
+  -- Both outcomes safely prevent an unprivileged caller from booking.
   blocked := false;
   BEGIN
     PERFORM * FROM public.create_patient_appointment(
       '00000000-0000-0000-0000-000000000003', now(), NULL, false, false, NULL, NULL
     );
   EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM LIKE 'يجب تسجيل الدخول بحساب مريض نشط%' THEN
+    IF SQLSTATE = '42501'
+       OR SQLERRM LIKE 'يجب تسجيل الدخول بحساب مريض نشط%' THEN
       blocked := true;
     ELSE
       RAISE;

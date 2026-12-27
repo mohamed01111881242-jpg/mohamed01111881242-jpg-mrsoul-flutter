@@ -9,6 +9,7 @@ on:
       - "supabase/tests/**/*.sql"
       - "supabase/functions/**/*.ts"
       - "supabase/config.toml"
+      - "tests/**/*.mjs"
       - ".github/workflows/mawedak-validate.yml"
   push:
     branches:
@@ -33,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check server-side courier route function
+      - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -42,6 +43,7 @@ jobs:
           deno check supabase/functions/courier-start-delivery/index.ts
           deno check supabase/functions/register-notification-device/index.ts
           deno check supabase/functions/send-web-push/index.ts
+          deno check supabase/functions/get-web-push-config/index.ts
       - name: Test private routing configuration
         run: deno test supabase/functions/courier-start-delivery/router_test.ts
       - name: Check inline JavaScript syntax in prototype pages
@@ -94,9 +96,11 @@ jobs:
           node --check prototype/shared/notification-preferences.js
           node --check prototype/shared/notification-push.js
           node --check prototype/shared/media-notifications.js
+      - name: Test notification privacy and push client contracts
+        run: node --test tests/security/*.test.mjs tests/regression/*.test.mjs
 
   full-migration-replay:
-    name: Replay 50 hosted migrations plus six reconciliation and feature migrations on isolated Supabase
+    name: Replay historical, reconciliation, and feature migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -113,24 +117,38 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 57
+          test "${#files[@]}" -eq 61
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 56
-          echo "Confirmed 50 hosted-applied migrations plus six reconciliation/feature migrations; pending courier migration excluded."
-      - name: Start isolated Supabase stack
-        run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 56 historical, reconciliation, and feature migrations
+          test "${#remaining[@]}" -eq 60
+          echo "Confirmed 50 hosted-applied migrations plus ten reconciliation/feature migrations; pending courier migration excluded."
+      - name: Start isolated Supabase stack (retry transient registry failures)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,supavisor; then
+              exit 0
+            fi
+            npx --yes supabase@latest stop --no-backup || true
+            if [ "$attempt" -lt 3 ]; then
+              echo "Supabase image pull/start failed; retrying after 20 seconds (attempt $attempt/3)."
+              sleep 20
+            fi
+          done
+          echo "Supabase local stack could not start after three attempts."
+          exit 1
+      - name: Rebuild local database from 60 historical, reconciliation, and feature migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
       - name: Run rollback-only role and workflow SQL regressions
         shell: bash
         env:
-          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/postgres
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -143,6 +161,8 @@ jobs:
             supabase/tests/doctor_reviews.sql
             supabase/tests/empty_search_path_server_functions.sql
             supabase/tests/pharmacy_quote_workflow.sql
+            supabase/tests/provider_commission_receivables.sql
+            supabase/tests/weekly_settlement_reminders.sql
             supabase/tests/revoke_anon_public_grants.sql
           )
           for test_file in "${tests[@]}"; do
@@ -150,6 +170,12 @@ jobs:
             psql "$TEST_DATABASE_URL" --set ON_ERROR_STOP=1 --file "$test_file"
             echo "::endgroup::"
           done
+          echo "::group::Apply pending courier-ledger serialization migration in isolated database only"
+          psql "$TEST_DATABASE_URL" --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/pending-migrations/20261226130000_courier_ledger_serialization.sql"
+          echo "::endgroup::"
+          echo "::group::Courier ledger serialization SQL regression"
+          psql "$TEST_DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/courier_ledger_serialization.sql
+          echo "::endgroup::"
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
