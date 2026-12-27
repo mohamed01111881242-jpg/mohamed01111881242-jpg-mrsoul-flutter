@@ -35,8 +35,11 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check courier route Edge Function
-        run: deno check supabase/functions/courier-start-delivery/index.ts
+      - name: Type-check Edge Functions
+        run: |
+          deno check supabase/functions/courier-start-delivery/index.ts
+          deno check supabase/functions/register-notification-device/index.ts
+          deno check supabase/functions/send-web-push/index.ts
       - name: Test private routing configuration
         run: deno test supabase/functions/courier-start-delivery/router_test.ts
       - name: Check inline JavaScript syntax in prototype pages
@@ -87,6 +90,7 @@ jobs:
       - name: Check shared notification JavaScript syntax
         run: |
           node --check prototype/shared/notification-preferences.js
+          node --check prototype/shared/notification-push.js
           node --check prototype/shared/media-notifications.js
 
   full-migration-replay:
@@ -107,14 +111,14 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 56
+          test "${#files[@]}" -eq 57
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 55
-          echo "Confirmed 50 hosted-applied migrations plus five production-prerequisite reconciliation migrations; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 56
+          echo "Confirmed 50 hosted-applied migrations plus six reconciliation/feature migrations; pending courier migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
       - name: Rebuild local database from 55 historical and reconciliation migrations
