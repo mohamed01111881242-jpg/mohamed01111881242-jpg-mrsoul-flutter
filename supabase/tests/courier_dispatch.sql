@@ -4,6 +4,21 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000000',true);
 
 do $test$ begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles' and column_name='courier_kind'
+  ) then
+    raise exception 'profiles.courier_kind is required by courier dispatch and partner provisioning.';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.profiles'::regclass and conname='profiles_courier_kind_check'
+  ) then
+    raise exception 'profiles.courier_kind must be constrained to platform/pharmacy.';
+  end if;
+end $test$;
+
+do $test$ begin
   begin perform * from public.admin_get_dispatchable_orders(); raise exception 'FAIL_ADMIN_READ';
   exception when others then if sqlerrm='FAIL_ADMIN_READ' then raise; end if; if sqlerrm not like '%غير مصرح%' then raise exception 'Unexpected admin rejection: %',sqlerrm; end if; end;
 end $test$;
