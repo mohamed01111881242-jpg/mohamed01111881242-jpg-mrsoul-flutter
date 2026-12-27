@@ -64,11 +64,18 @@ BEGIN
     RAISE EXCEPTION 'FAIL: anonymous users can execute the privileged booking RPC';
   END IF;
   IF NOT has_function_privilege(
+    'authenticated',
+    'public.create_patient_appointment_with_difficulty(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: authenticated patient cannot execute the validated difficulty-aware booking RPC';
+  END IF;
+  IF NOT has_function_privilege(
     'service_role',
     'public.create_patient_appointment(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric)',
     'EXECUTE'
   ) THEN
-    RAISE EXCEPTION 'FAIL: service role cannot execute the validated booking RPC';
+    RAISE EXCEPTION 'FAIL: service role cannot execute the internal booking RPC';
   END IF;
 END $$;
 
