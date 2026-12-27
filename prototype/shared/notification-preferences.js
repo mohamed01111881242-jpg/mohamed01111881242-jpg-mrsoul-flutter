@@ -38,6 +38,7 @@
       <div class="mpnp-grid">
         <label class="mpnp-toggle">إشعارات داخل المنصة <input id="mpnpInApp" type="checkbox"></label>
         <label class="mpnp-toggle">صوت التنبيه أثناء فتح الصفحة <input id="mpnpSound" type="checkbox"></label>
+        <label class="mpnp-toggle">إشعارات الهاتف في الخلفية <input type="checkbox" disabled></label>
         <label class="mpnp-toggle">تحديثات المواعيد <input id="mpnpAppointments" type="checkbox"></label>
         <label class="mpnp-toggle">تحديثات الروشتات <input id="mpnpPrescriptions" type="checkbox"></label>
         <label class="mpnp-toggle">تحديثات الصيدلية <input id="mpnpPharmacy" type="checkbox"></label>
@@ -118,7 +119,7 @@
   }
   async function openPanel(){
     overlay.style.display="flex";
-    try{if(!profile)await loadProfile();await loadPreferences();await loadDevices();startRealtime();status("متصل بالتحديثات الفورية أثناء فتح هذه الصفحة.");}
+    try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio){audioContext=audioContext||new Audio();if(audioContext.state==="suspended")await audioContext.resume()}if(!profile)await loadProfile();await loadPreferences();await loadDevices();startRealtime();status("متصل بالتحديثات الفورية أثناء فتح هذه الصفحة.");}
     catch(error){status(error.message||"تعذر تحميل الإعدادات.",true)}
   }
   button.addEventListener("click",openPanel);
