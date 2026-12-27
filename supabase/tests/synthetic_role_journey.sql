@@ -11,7 +11,8 @@ insert into auth.users (
   ('10000000-0000-4000-8000-000000000003','authenticated','authenticated','mawedak-test-doctor-a@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Doctor A"}'::jsonb,now(),now()),
   ('10000000-0000-4000-8000-000000000004','authenticated','authenticated','mawedak-test-doctor-b@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Doctor B"}'::jsonb,now(),now()),
   ('10000000-0000-4000-8000-000000000005','authenticated','authenticated','mawedak-test-pharmacy@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Pharmacy"}'::jsonb,now(),now()),
-  ('10000000-0000-4000-8000-000000000006','authenticated','authenticated','mawedak-test-courier@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Courier"}'::jsonb,now(),now())
+  ('10000000-0000-4000-8000-000000000006','authenticated','authenticated','mawedak-test-courier@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Courier"}'::jsonb,now(),now()),
+  ('10000000-0000-4000-8000-000000000007','authenticated','authenticated','mawedak-test-pharmacy-b@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Pharmacy B"}'::jsonb,now(),now())
 on conflict (id) do nothing;
 
 insert into public.profiles(id,user_id,full_name,role,area,is_active) values
@@ -20,7 +21,8 @@ insert into public.profiles(id,user_id,full_name,role,area,is_active) values
   ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','Synthetic Doctor A','doctor','العبور',true),
   ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004','Synthetic Doctor B','doctor','العبور',true),
   ('20000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000005','Synthetic Pharmacy','pharmacy','العبور',true),
-  ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000006','Synthetic Courier','courier','العبور',true)
+  ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000006','Synthetic Courier','courier','العبور',true),
+  ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000007','Synthetic Pharmacy B','pharmacy','العبور',true)
 on conflict (id) do nothing;
 
 -- Pharmacy operational identity is separate from the profile and must be present,
@@ -31,6 +33,17 @@ values (
   '20000000-0000-4000-8000-000000000005',
   'Synthetic Test Pharmacy','عنوان اختبار غير حقيقي','العبور','SYNTHETIC-LIC-005',true,true
 ) on conflict (id) do nothing;
+
+update public.pharmacies set created_at=now()-interval '1 day'
+where id='50000000-0000-4000-8000-000000000005';
+insert into public.pharmacies(id,profile_id,name,address,area,latitude,longitude,license_number,is_verified,is_active,delivery_available,created_at)
+values ('50000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000007',
+  'Synthetic Test Pharmacy B','عنوان اختبار غير حقيقي 2','العبور',30.20,31.40,'SYNTHETIC-LIC-007',true,true,true,now())
+on conflict (id) do nothing;
+
+-- Enable only the synthetic launch-area fixture for this rollback-only workflow test.
+update public.service_areas set pharmacy_orders_enabled=true,delivery_enabled=true where name='العبور';
+update public.delivery_settings set pharmacy_orders_enabled=true where id=1;
 
 insert into public.clinics(id,name,address,area,is_active)
 values ('30000000-0000-4000-8000-000000000001','Synthetic Test Clinic','عنوان اختبار غير حقيقي','العبور',true)
@@ -102,6 +115,100 @@ begin
   end;
 end
 $test$;
+
+-- End-to-end pharmacy split: first pharmacy supplies one item, forwards only the missing item,
+-- second pharmacy supplies that item, patient approves both offers, and both pharmacies confirm preparation.
+insert into public.prescription_items(id,prescription_id,medicine_name,strength,dosage,duration,quantity,sort_order)
+select '60000000-0000-4000-8000-000000000002',pr.id,'Synthetic second medicine','5 mg','once daily','3 days','3',2
+from public.prescriptions pr
+where pr.appointment_id='40000000-0000-4000-8000-000000000001'
+on conflict (id) do nothing;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+do $pharmacy_flow$
+declare
+  v_prescription uuid;
+  v_order uuid;
+  v_quote_a uuid;
+  v_quote_b uuid;
+  v_item_a uuid;
+  v_item_b uuid;
+  v_forwarded integer;
+  v_status public.pharmacy_order_status;
+  v_total integer;
+begin
+  select id into v_prescription from public.prescriptions
+  where appointment_id='40000000-0000-4000-8000-000000000001' and status='issued';
+  select id into v_item_a from public.prescription_items
+  where prescription_id=v_prescription and medicine_name='Synthetic medicine';
+  select id into v_item_b from public.prescription_items
+  where prescription_id=v_prescription and medicine_name='Synthetic second medicine';
+  if v_prescription is null or v_item_a is null or v_item_b is null then
+    raise exception 'Synthetic prescription fixture is incomplete.';
+  end if;
+
+  select order_id into v_order
+  from public.patient_request_pharmacy_delivery(v_prescription,'عنوان توصيل اختباري غير حقيقي','العبور',30.10,31.30);
+  if v_order is null then raise exception 'Patient pharmacy delivery request was not created.'; end if;
+
+  select id into v_quote_a from public.pharmacy_quotes
+  where order_id=v_order and pharmacy_id='50000000-0000-4000-8000-000000000005';
+  if v_quote_a is null then raise exception 'First pharmacy was not selected deterministically.'; end if;
+
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated"}',true);
+  select forwarded_items,order_status into v_forwarded,v_status
+  from public.pharmacy_submit_quote(v_quote_a,
+    jsonb_build_array(
+      jsonb_build_object('prescription_item_id',v_item_a,'available',true,'unit_price_piasters',1250),
+      jsonb_build_object('prescription_item_id',v_item_b,'available',false)
+    ));
+  if v_forwarded<>1 or v_status<>'awaiting_quotes'::public.pharmacy_order_status then
+    raise exception 'First pharmacy must forward exactly one missing item; forwarded %, status %.',v_forwarded,v_status;
+  end if;
+  if exists(select 1 from public.pharmacy_quote_items qi
+    join public.pharmacy_quotes q on q.id=qi.quote_id
+    where q.order_id=v_order and q.pharmacy_id='50000000-0000-4000-8000-000000000007'
+      and qi.prescription_item_id<>v_item_b) then
+    raise exception 'The second pharmacy received an item already available at the first pharmacy.';
+  end if;
+
+  select id into v_quote_b from public.pharmacy_quotes
+  where order_id=v_order and pharmacy_id='50000000-0000-4000-8000-000000000007';
+  if v_quote_b is null then raise exception 'Missing item was not forwarded to the second pharmacy.'; end if;
+
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000007',true);
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated"}',true);
+  select forwarded_items,order_status into v_forwarded,v_status
+  from public.pharmacy_submit_quote(v_quote_b,
+    jsonb_build_array(jsonb_build_object('prescription_item_id',v_item_b,'available',true,'unit_price_piasters',875)));
+  if v_forwarded<>0 or v_status<>'awaiting_patient_approval'::public.pharmacy_order_status then
+    raise exception 'Second pharmacy response did not complete quote collection.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+  select items_subtotal_piasters into v_total
+  from public.patient_approve_pharmacy_split(v_order,array[v_quote_a,v_quote_b],false);
+  if v_total<>2125 then raise exception 'Patient-approved split total mismatch: expected 2125 piasters, got %.',v_total; end if;
+  if (select status from public.pharmacy_orders where id=v_order)<>'approved'::public.pharmacy_order_status then
+    raise exception 'Patient approval did not move the pharmacy order to approved.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated"}',true);
+  perform * from public.pharmacy_mark_quote_ready(v_quote_a);
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000007',true);
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated"}',true);
+  perform * from public.pharmacy_mark_quote_ready(v_quote_b);
+
+  if (select count(*) from public.pharmacy_quotes
+      where order_id=v_order and status='accepted' and prepared_at is not null)<>2 then
+    raise exception 'Both accepted pharmacies must confirm preparation before dispatch.';
+  end if;
+end
+$pharmacy_flow$;
 
 -- Each operational role passes its own authenticated entry point and is denied another role's entry point.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
