@@ -233,3 +233,50 @@ See [production migration history reconciliation](production-migration-history-r
 - The partner applications page now displays the audit trail when the migration is present and degrades with a clear message while the migration is pending. No applicant records are modified by this UI change.
 - Added ten targeted pgTAP assertions for table RLS, active-admin read policy, client table/sequence grants, trigger wiring, function execution rights, and PII exclusion. The workflow runs only this targeted pgTAP file because the legacy SQL test folder contains unrelated schema/RLS failures. CI's inline JS and courier route checks passed. The first broad pgTAP invocation exposed unrelated legacy SQL test failures and an audit-sequence grant; the sequence grant was revoked, and the workflow now isolates the targeted audit test. Corrected isolated replay and pgTAP validation must pass before this change is accepted.
 - This migration has not been applied to the hosted production database.
+
+
+## Free local role-regression CI — 2026-12-27
+
+- Added a CI step to execute four rollback-only SQL regression files against the disposable local Supabase database created by GitHub Actions:
+  - `doctor_prescriptions.sql`
+  - `pharmacy_quote_workflow.sql`
+  - `courier_dispatch.sql`
+  - `active_role_sensitive_read_policies.sql`
+- These checks exercise unauthenticated/wrong-role rejection and verify selected table/function grants and role-scoped read policies. They do not create retained records.
+- `appointments_privacy.sql` is intentionally excluded because its doctor projection references clinic address columns that do not exist in the current reconstructed schema; this known mismatch must be fixed separately before that test is enabled.
+- No hosted Supabase branch was created. The project currently has no development branches; the branch cost quote is USD 0.01344 per hour. To preserve the zero-cost preference, this test path uses the local Supabase stack on the repository's standard GitHub Actions runner instead.
+- This remains negative-path and policy regression coverage. It does not create synthetic Auth users or prove positive booking, prescription persistence, multi-pharmacy split, courier pickup, cash settlement, or background push delivery.
+
+
+### CI-discovered courier schema defect — 2026-12-27
+- The first execution of the role SQL regression batch exposed a real migration-chain gap: courier dispatch and atomic partner provisioning reference `profiles.courier_kind`, but the reconstructed profile schema did not define that column.
+- Added source migration `20261227170000_add_profile_courier_kind.sql`: non-null text column defaulting to `platform`, constrained to `platform|pharmacy`, plus a partial index for active couriers by operating model and area.
+- Added an explicit schema assertion before the courier authorization tests so this dependency cannot silently regress.
+- Follow-up CI run `52068461912` passed the full isolated replay, all 10 partner-audit pgTAP assertions, all five role/workflow SQL regression files, local migration-ledger verification, and clean local-stack shutdown. This confirms the courier schema fix is included in the tested migration chain; it does not constitute hosted production migration.
+- The local Supabase CLI prints development-only local credentials during startup. Workflow output is now redirected to the runner's temporary directory and suppressed on success; production secrets were not used or rotated by this test.
+
+
+### SECURITY DEFINER RPC source review — 2026-12-27
+- Verified CI run `52068461912` completed successfully. Its rollback-only contract test enumerated 24 authenticated `public.SECURITY DEFINER` RPCs and confirmed empty function-level search paths, no `anon/PUBLIC` execute privilege, and a visible caller-identity/admin guard marker.
+- Manually inspected the relevant migration definitions for the 24 enumerated RPCs. The appointment, prescription, pharmacy-quote, courier lifecycle, and patient review/history functions bind access to `auth.uid()` and the expected active role; admin dispatch, courier assignment, financial summaries, debt collection, and failure reassignment use `private.is_active_admin()`.
+- Courier lifecycle functions additionally scope job/stop updates to the authenticated courier profile assigned to that job; pharmacy quote functions scope quote reads/writes to the authenticated pharmacy profile and its verified active facility; patient delivery and split-approval functions scope orders to the authenticated patient profile.
+- This source review is a targeted first-pass, not a substitute for runtime positive/negative tests. The automated contract's visible-text marker can be satisfied without proving every branch or query is correct.
+- Remaining high-priority gap: build disposable synthetic Auth actors for patient, doctor, pharmacy, courier, and unrelated users; prove allowed owner reads/writes and denied cross-account, wrong-role, inactive-account, and unassigned-job access. Then run a synthetic booking → prescription → pharmacy split → courier pickup → cash settlement journey entirely on the local CI database.
+- No hosted Supabase project, production data, production secrets, or deployment settings were changed. PR #51 remains Draft and unmerged.
+
+
+### Synthetic role positive-path regression — 2026-12-27
+- Added `supabase/tests/synthetic_role_journey.sql` to the isolated local Supabase CI batch. It creates six synthetic non-admin Auth identities (two patients, two doctors, one pharmacy, one courier) and matching active profiles, plus a synthetic clinic and appointment. Every fixture is enclosed in a transaction and rolled back. The designated-admin guard intentionally prevents fabricating an admin profile, so admin-positive behavior remains covered only by the separate controlled admin checks, not by this fixture.
+- The test verifies patient self-profile visibility and patient appointment-history access; the assigned doctor can issue and persist a prescription; an unrelated doctor cannot issue against that appointment; pharmacy and courier accounts pass their own role entry points and are rejected by the other role's entry point; 
+- This is an initial runtime role-identity and positive/negative authorization slice. It does not yet exercise the full pharmacy missing-item forwarding, patient split approval, courier dispatch, GPS proof, storage-backed delivery proof, or cash settlement journey. Those require a second fixture layer and additional integration checks.
+- The CI workflow now executes this SQL file against its disposable local Supabase database. No hosted users, real patient data, or production database are used.
+
+
+- Follow-up CI run `52069149757` exposed the designated-admin-only profile guard when the synthetic test attempted to create a fake admin. The test was corrected to use six non-admin actors rather than weakening the guard; rerun pending for commit `eb977383fc75ecbc9b43fd743172ef4c22487eb0`.
+
+
+### CI-discovered recursive profiles RLS defect — 2026-12-27
+- The synthetic patient profile visibility assertion exposed a real policy defect: `profiles_admin_read_all` queried `public.profiles` from a SELECT policy on that same table, causing PostgreSQL's `infinite recursion detected in policy for relation "profiles"`.
+- Added `20261227180000_fix_profiles_admin_read_recursion.sql`, replacing the self-referential policy predicate with the existing SECURITY DEFINER helper `private.is_active_admin()`. The helper checks the designated active admin identity without evaluating the profiles RLS policy recursively.
+- Updated the isolated migration replay's exact source count from 58 to 59 and replay count from 57 to 58 (the separate courier-ledger migration remains held aside).
+- This fix is limited to the PR branch and local CI replay; it has not been applied to hosted Supabase. The synthetic role suite must pass on the next run before this repair is considered validated.

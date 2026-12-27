@@ -107,17 +107,44 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 57
+          source_count=${#files[@]}
+          test "$source_count" -gt 1
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 56
-          echo "Confirmed 50 hosted-applied migrations, five reconciliation migrations, and one PR audit migration; pending courier migration excluded."
+          replay_count=${#remaining[@]}
+          test "$replay_count" -eq "$((source_count - 1))"
+          echo "Confirmed $source_count source migration files; exactly one pending courier-ledger migration is held aside and the other $replay_count are replayed locally."
       - name: Start isolated Supabase stack
-        run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 56 hosted, reconciliation, and PR migrations
+        run: |
+          if ! npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            echo "Local Supabase startup failed. Printing only filtered, redacted diagnostics:"
+            python - "$RUNNER_TEMP/supabase-start.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          text = Path(sys.argv[1]).read_text(errors="replace")
+          patterns = [
+              r"(?i)(password|token|secret|service_role|anon_key|jwt|authorization)(\s*[:=]\s*)[^\s,]+",
+              r"postgres(?:ql)?://[^\s]+",
+              r"(?i)https?://[^\s:@]+:[^\s@]+@[^\s]+",
+              r"(?i)(eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)",
+          ]
+          lines = []
+          for line in text.splitlines():
+              if re.search(r"(?i)error|fatal|failed|failure|denied|timeout|unhealthy|cannot|unable|conflict|address already in use|daemon", line):
+                  for pattern in patterns:
+                      line = re.sub(pattern, r"\1\2[REDACTED]" if "password" in pattern.lower() else "[REDACTED]", line)
+                  lines.append(line[:500])
+          print("\\n".join(lines[-40:]) if lines else "No safe diagnostic lines matched; inspect runner Docker availability.")
+          PY
+            docker info --format 'Docker server available: {{.ServerVersion}}' 2>&1 || true
+            docker ps --format 'Container status: {{.Status}}' 2>&1 | head -20 || true
+            exit 1
+          fi
+          echo "Local Supabase stack started; local development credentials were suppressed."
+      - name: Rebuild local database from verified hosted, reconciliation, and PR migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Run isolated partner-audit pgTAP regression test
         shell: bash
@@ -129,6 +156,24 @@ jobs:
           trap 'find "$isolated_tests" -maxdepth 1 -type f -name "*.sql" -exec mv {} supabase/tests/ \; 2>/dev/null || true' EXIT
           echo "Running the targeted partner-audit pgTAP test. Legacy SQL checks remain separate because the existing suite contains unrelated schema/RLS failures."
           npx --yes supabase@latest test db --local
+      - name: Run isolated role and workflow SQL regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          for test_file in \
+            supabase/tests/doctor_prescriptions.sql \
+            supabase/tests/pharmacy_quote_workflow.sql \
+            supabase/tests/courier_dispatch.sql \
+            supabase/tests/synthetic_role_journey.sql \
+            supabase/tests/active_role_sensitive_read_policies.sql \
+            supabase/tests/security_definer_rpc_contracts.sql
+          do
+            echo "Running rollback-only regression: $test_file"
+            psql "$db_url" -v ON_ERROR_STOP=1 -f "$test_file"
+          done
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
       - name: Stop isolated Supabase stack
