@@ -113,10 +113,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 56
-          echo "Confirmed 50 hosted-applied migrations, five reconciliation migrations, and one PR audit migration; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 57
+          echo "Confirmed 50 hosted-applied migrations, five reconciliation migrations, one PR audit migration, and one courier profile schema fix; pending courier ledger migration excluded."
       - name: Start isolated Supabase stack
-        run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
+        run: |
+          if ! npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            echo "Local Supabase startup failed; startup output is intentionally withheld because the CLI prints local development credentials."
+            exit 1
+          fi
+          echo "Local Supabase stack started; local development credentials were suppressed."
       - name: Rebuild local database from 56 hosted, reconciliation, and PR migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Run isolated partner-audit pgTAP regression test
