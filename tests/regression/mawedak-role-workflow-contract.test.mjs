@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 
 const read = path => readFileSync(path, 'utf8');
 const patient = read('prototype/patient/availability.html');
+const patientAccount = read('prototype/patient/account.html');
+const adminDispatch = read('prototype/admin/dispatch.html');
 const doctor = read('prototype/doctor/appointments.html');
 const pharmacy = read('prototype/pharmacy/index.html');
 const courier = read('prototype/courier/index.html');
@@ -45,6 +47,23 @@ test('pharmacy UI and database implement quote, missing-item forwarding, patient
   assert.match(pharmacySql, /status='approved'::public\.pharmacy_order_status/i);
   assert.match(prepSql, /q\.prepared_at is null/i);
   assert.match(prepSql, /create or replace function public\.admin_get_dispatchable_orders/i);
+});
+
+test('patient prescription delivery UI requests pharmacy quotes and lets the patient approve the split', () => {
+  assert.match(patientAccount, /patient_request_pharmacy_delivery/);
+  assert.match(patientAccount, /patient_approve_pharmacy_split/);
+  assert.match(patientAccount, /p_delivery_latitude:/);
+  assert.match(patientAccount, /p_delivery_longitude:/);
+  assert.match(patientAccount, /data-partial/);
+  assert.match(patientAccount, /اختر الصيدليات التي توافق على عروضها/);
+  assert.match(pharmacySql, /create or replace function public\.patient_approve_pharmacy_split/i);
+});
+
+test('admin dispatch waits for patient approval and all accepted pharmacies to prepare', () => {
+  assert.match(adminDispatch, /admin_get_dispatchable_orders/);
+  assert.match(adminDispatch, /admin_dispatch_pharmacy_order/);
+  assert.match(prepSql, /q\.prepared_at is null/i);
+  assert.match(courierSql, /o\.patient_approved_at is not null/i);
 });
 
 test('courier UI calls server route calculation, ordered pickup, GPS audit and cash-proof completion', () => {
