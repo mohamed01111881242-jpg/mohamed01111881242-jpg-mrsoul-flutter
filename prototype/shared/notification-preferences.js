@@ -157,3 +157,12 @@
   client.auth.getSession().then(({data})=>{if(data?.session)bootRealtime()}).catch(()=>{});
   window.addEventListener("pagehide",()=>{if(channel)client.removeChannel(channel);if(audioContext)audioContext.close().catch(()=>{})});
 })();
+
+/* Load the explicit opt-in Web Push registration UI. */
+(() => {
+  const script = document.createElement("script");
+  script.src = "/prototype/shared/notification-push.js";
+  script.defer = true;
+  document.head.appendChild(script);
+})();
+
