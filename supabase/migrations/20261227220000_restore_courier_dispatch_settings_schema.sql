@@ -23,6 +23,24 @@ alter table public.delivery_jobs
   add column if not exists billing_distance_source text not null default 'map',
   add column if not exists settings_snapshot jsonb not null default '{}'::jsonb;
 
+-- If this reconciliation is applied where historical jobs predate settings snapshots,
+-- capture the current admin settings once for those rows; never overwrite an existing snapshot.
+update public.delivery_jobs j
+set settings_snapshot=jsonb_build_object(
+  'price_per_km_piasters',ds.price_per_km_piasters,
+  'courier_share_percent',ds.courier_share_percent,
+  'platform_share_percent',ds.platform_share_percent,
+  'courier_debt_limit_piasters',ds.courier_debt_limit_piasters,
+  'minimum_delivery_fee_piasters',ds.minimum_delivery_fee_piasters,
+  'maximum_delivery_fee_piasters',ds.maximum_delivery_fee_piasters,
+  'gps_audit_enabled',ds.gps_audit_enabled,
+  'gps_audit_threshold_km',ds.gps_audit_threshold_km,
+  'cash_collection_enabled',ds.cash_collection_enabled,
+  'billing_distance_source','map'
+)
+from public.delivery_settings ds
+where ds.id=1 and j.settings_snapshot='{}'::jsonb;
+
 do $migration$
 begin
   if not exists (
