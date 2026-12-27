@@ -215,3 +215,12 @@ See [production migration history reconciliation](production-migration-history-r
 - [ ] Replace demo counters and sample queues with explicitly sourced live queries only after role-scoped data access and privacy tests pass; otherwise keep the demo label prominent.
 
 **Safety boundary:** this checkpoint used read-only schema/policy inspection. No hosted settings, accounts, payment flags, production migrations, or deployments were changed.
+
+
+### SECURITY DEFINER inventory — read-only inspection, 2026-12-27
+- The current hosted security check still reports 28 public `SECURITY DEFINER` functions executable by `authenticated` users.
+- A read-only catalog inventory confirmed all 28 have an empty function-level `search_path` (`search_path=""`). This is a useful hardening property, but it does not prove authorization correctness or remove the advisor warning.
+- The inventory showed 8 admin-oriented functions reference `private.is_active_admin()`; the remaining patient, doctor, pharmacy, and courier functions reference `auth.uid()` and role-related logic in their definitions. This is only a source-level triage signal, not a successful authorization test.
+- Do not revoke EXECUTE wholesale: these functions include legitimate role workflows. Each must be tested with valid owner, wrong role, inactive account, unrelated record, and unauthenticated contexts before changing grants or function bodies.
+- Leaked-password protection remains disabled in hosted Auth and requires a separate owner/plan decision; it was not changed during this audit.
+
