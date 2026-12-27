@@ -25,7 +25,7 @@ test('only an active admin can approve and record provider-to-platform commissio
   assert.match(migration,/private\.is_active_admin\(\)/);
   assert.match(migration,/admin_approve_partner_commission/);
   assert.match(migration,/v_row\.status<>'approved'/);
-  assert.match(adminPortal,/العميل يدفع قيمة الخدمة من مقدم الخدمة مباشرة/);
+  assert.match(adminPortal,/مقدم الخدمة يحصل قيمة الخدمة من العميل مباشرة/);
   assert.match(adminPortal,/admin_approve_partner_commission/);
   assert.match(adminPortal,/admin_record_partner_commission_receipt/);
 });
