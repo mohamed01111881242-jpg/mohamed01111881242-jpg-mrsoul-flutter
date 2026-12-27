@@ -9,7 +9,22 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000099'
 DO $$
 DECLARE
   blocked boolean := false;
+  profile_admin_policy text;
 BEGIN
+  -- Admin profile access must use the SECURITY DEFINER helper, not a direct
+  -- self-query against profiles (which causes infinite RLS recursion).
+  SELECT qual INTO profile_admin_policy
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'profiles'
+    AND policyname = 'profiles_admin_read_all';
+
+  IF profile_admin_policy IS NULL
+     OR profile_admin_policy NOT ILIKE '%private.is_active_admin%'
+     OR profile_admin_policy ILIKE '%public.profiles%' THEN
+    RAISE EXCEPTION 'FAIL: profiles admin policy must use private.is_active_admin() without self-query recursion';
+  END IF;
+
   -- Doctor UI's approved projection (appointment details + clinic address).
   PERFORM a.id, a.starts_at, a.status, a.price_piasters,
           c.name, c.address, c.area
