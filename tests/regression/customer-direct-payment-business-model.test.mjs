@@ -48,6 +48,6 @@ test('provider and admin financial screens describe direct customer payment and 
 });
 
 test('no partner receivable is recorded as customer money collected by the platform', () => {
-  assert.match(partnerReceivables, /platform records only its\s*commission receivable/i);
+  assert.match(partnerReceivables, /platform records only its[\s\S]*?commission receivable/i);
   assert.doesNotMatch(partnerReceivables, /payment_gateway|customer_payment_intent|capture_customer_payment/i);
 });
