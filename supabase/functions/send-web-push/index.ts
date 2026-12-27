@@ -108,6 +108,12 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Release abandoned claims after a worker crash so they can be retried.
+    await db.from("notification_push_deliveries")
+      .update({ status: "pending", locked_at: null, updated_at: now })
+      .eq("status", "processing")
+      .lt("locked_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
+
     const { data: pending, error: pendingError } = await db.from("notification_push_deliveries")
       .select("id,notification_id,device_id,attempt_count")
       .eq("status", "pending")
