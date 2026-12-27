@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 select ok(
   exists (
@@ -33,6 +33,12 @@ select ok(
   and not has_table_privilege('authenticated', 'public.role_application_audit', 'UPDATE')
   and not has_table_privilege('authenticated', 'public.role_application_audit', 'DELETE'),
   'authenticated clients cannot mutate or delete audit rows'
+);
+
+select ok(
+  not has_table_privilege('anon', 'public.role_application_audit', 'SELECT')
+  and not has_table_privilege('anon', 'public.role_application_audit', 'INSERT'),
+  'anonymous clients have no access to the partner audit table'
 );
 
 select ok(
