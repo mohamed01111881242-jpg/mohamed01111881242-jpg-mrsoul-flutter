@@ -161,6 +161,7 @@ jobs:
             supabase/tests/doctor_reviews.sql
             supabase/tests/empty_search_path_server_functions.sql
             supabase/tests/pharmacy_quote_workflow.sql
+            supabase/tests/provider_commission_receivables.sql
             supabase/tests/revoke_anon_public_grants.sql
           )
           for test_file in "${tests[@]}"; do
