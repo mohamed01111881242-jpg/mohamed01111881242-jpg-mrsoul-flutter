@@ -114,13 +114,13 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 58
+          test "${#files[@]}" -eq 59
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 57
+          test "${#remaining[@]}" -eq 58
           echo "Confirmed 50 hosted-applied migrations plus seven reconciliation/feature migrations; pending courier migration excluded."
       - name: Start isolated Supabase stack (retry transient registry failures)
         shell: bash
@@ -138,7 +138,7 @@ jobs:
           done
           echo "Supabase local stack could not start after three attempts."
           exit 1
-      - name: Rebuild local database from 57 historical, reconciliation, and feature migrations
+      - name: Rebuild local database from 58 historical, reconciliation, and feature migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
