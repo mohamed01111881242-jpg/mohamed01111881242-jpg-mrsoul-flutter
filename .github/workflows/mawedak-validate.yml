@@ -125,8 +125,8 @@ jobs:
           set -euo pipefail
           isolated_tests="$RUNNER_TEMP/mawedak-unrelated-db-tests"
           mkdir -p "$isolated_tests"
-          find supabase/tests -maxdepth 1 -type f -name '*.sql' ! -name 'role_application_review_audit.test.sql' -exec mv {} "$isolated_tests/" \\;
-          trap 'find "$isolated_tests" -maxdepth 1 -type f -name "*.sql" -exec mv {} supabase/tests/ \\; 2>/dev/null || true' EXIT
+          find supabase/tests -maxdepth 1 -type f -name '*.sql' ! -name 'role_application_review_audit.test.sql' -exec mv {} "$isolated_tests/" \;
+          trap 'find "$isolated_tests" -maxdepth 1 -type f -name "*.sql" -exec mv {} supabase/tests/ \; 2>/dev/null || true' EXIT
           echo "Running the targeted partner-audit pgTAP test. Legacy SQL checks remain separate because the existing suite contains unrelated schema/RLS failures."
           npx --yes supabase@latest test db --local
       - name: Verify local migration ledger
