@@ -117,14 +117,14 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 60
+          test "${#files[@]}" -eq 61
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 59
-          echo "Confirmed 50 hosted-applied migrations plus nine reconciliation/feature migrations; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 60
+          echo "Confirmed 50 hosted-applied migrations plus ten reconciliation/feature migrations; pending courier migration excluded."
       - name: Start isolated Supabase stack (retry transient registry failures)
         shell: bash
         run: |
@@ -141,7 +141,7 @@ jobs:
           done
           echo "Supabase local stack could not start after three attempts."
           exit 1
-      - name: Rebuild local database from 59 historical, reconciliation, and feature migrations
+      - name: Rebuild local database from 60 historical, reconciliation, and feature migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
@@ -162,6 +162,7 @@ jobs:
             supabase/tests/empty_search_path_server_functions.sql
             supabase/tests/pharmacy_quote_workflow.sql
             supabase/tests/provider_commission_receivables.sql
+            supabase/tests/weekly_settlement_reminders.sql
             supabase/tests/revoke_anon_public_grants.sql
           )
           for test_file in "${tests[@]}"; do
