@@ -39,3 +39,93 @@ test("customer payments remain direct to providers and couriers", () => {
   assert.match(html, /المنصة لا تستلم أموال العميل/);
   assert.doesNotMatch(html, /createPaymentIntent|captureCustomerPayment|customer_payment_gateway/i);
 });
+
+
+import { runInNewContext } from "node:vm";
+
+function makeElement() {
+  const handlers = {};
+  const classes = new Set();
+  return {
+    handlers, value: "", textContent: "", innerHTML: "",
+    classList: {
+      add: (...names) => names.forEach(n => classes.add(n)),
+      remove: (...names) => names.forEach(n => classes.delete(n)),
+      contains: name => classes.has(name)
+    },
+    addEventListener: (name, callback) => { handlers[name] = callback; }
+  };
+}
+
+async function bootMockDashboard(profile) {
+  const elements = new Map();
+  const getElement = id => {
+    if (!elements.has(id)) elements.set(id, makeElement());
+    return elements.get(id);
+  };
+  const rpcCalls = [];
+  let signOutCalls = 0;
+  const client = {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      signInWithPassword: async () => ({ data: { user: { id: "synthetic-user" } }, error: null }),
+      signOut: async () => { signOutCalls++; return { error: null }; }
+    },
+    from: table => ({
+      select: columns => ({
+        eq: (column, value) => ({
+          maybeSingle: async () => {
+            assert.equal(table, "profiles");
+            assert.equal(columns, "id,full_name,role,is_active");
+            assert.equal(column, "user_id");
+            assert.equal(value, "synthetic-user");
+            return { data: profile, error: null };
+          }
+        })
+      })
+    }),
+    rpc: async (name, args) => {
+      rpcCalls.push({ name, args });
+      return { data: [], error: null };
+    }
+  };
+  const context = {
+    window: { supabase: { createClient: () => client } },
+    document: { getElementById: getElement, querySelectorAll: () => [] },
+    console, Date, Intl, Promise, confirm: () => true
+  };
+  const inline = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1]).filter(source => source.trim()).at(-1);
+  assert.ok(inline, "dashboard inline script must be present");
+  runInNewContext(inline, context);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  getElement("email").value = "synthetic-admin@example.test";
+  getElement("password").value = "not-a-real-password";
+  await getElement("loginForm").handlers.submit({ preventDefault() {} });
+  return { elements, rpcCalls, signOutCalls };
+}
+
+test("mocked sign-in opens operations only for an active admin", async () => {
+  const result = await bootMockDashboard({
+    id: "synthetic-profile", full_name: "Synthetic Admin", role: "admin", is_active: true
+  });
+  assert.equal(result.elements.get("app").classList.contains("hidden"), false);
+  assert.equal(result.elements.get("loginPanel").classList.contains("hidden"), true);
+  assert.deepEqual(result.rpcCalls.map(call => call.name).sort(), [
+    "admin_get_courier_financials",
+    "admin_get_dispatchable_orders",
+    "admin_get_failed_delivery_jobs"
+  ]);
+  assert.equal(result.signOutCalls, 0);
+});
+
+test("mocked sign-in rejects an inactive admin before any operational RPC", async () => {
+  const result = await bootMockDashboard({
+    id: "synthetic-profile", full_name: "Synthetic Admin", role: "admin", is_active: false
+  });
+  assert.equal(result.elements.get("app").classList.contains("hidden"), true);
+  assert.equal(result.elements.get("loginPanel").classList.contains("hidden"), false);
+  assert.equal(result.rpcCalls.length, 0);
+  assert.equal(result.signOutCalls, 1);
+});
