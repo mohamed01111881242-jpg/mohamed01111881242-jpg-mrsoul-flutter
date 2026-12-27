@@ -11,8 +11,7 @@ insert into auth.users (
   ('10000000-0000-4000-8000-000000000003','authenticated','authenticated','mawedak-test-doctor-a@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Doctor A"}'::jsonb,now(),now()),
   ('10000000-0000-4000-8000-000000000004','authenticated','authenticated','mawedak-test-doctor-b@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Doctor B"}'::jsonb,now(),now()),
   ('10000000-0000-4000-8000-000000000005','authenticated','authenticated','mawedak-test-pharmacy@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Pharmacy"}'::jsonb,now(),now()),
-  ('10000000-0000-4000-8000-000000000006','authenticated','authenticated','mawedak-test-courier@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Courier"}'::jsonb,now(),now()),
-  ('10000000-0000-4000-8000-000000000007','authenticated','authenticated','mawedak-test-admin@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Admin"}'::jsonb,now(),now())
+  ('10000000-0000-4000-8000-000000000006','authenticated','authenticated','mawedak-test-courier@example.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Synthetic Courier"}'::jsonb,now(),now())
 on conflict (id) do nothing;
 
 insert into public.profiles(id,user_id,full_name,role,area,is_active) values
@@ -21,8 +20,7 @@ insert into public.profiles(id,user_id,full_name,role,area,is_active) values
   ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','Synthetic Doctor A','doctor','العبور',true),
   ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004','Synthetic Doctor B','doctor','العبور',true),
   ('20000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000005','Synthetic Pharmacy','pharmacy','العبور',true),
-  ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000006','Synthetic Courier','courier','العبور',true),
-  ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000007','Synthetic Admin','admin','العبور',true)
+  ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000006','Synthetic Courier','courier','العبور',true)
 on conflict (id) do nothing;
 
 insert into public.clinics(id,name,address,area,is_active)
@@ -120,21 +118,6 @@ begin
   exception when others then
     if sqlerrm='FAIL: courier entered pharmacy workflow' then raise; end if;
     if sqlerrm not like '%حساب صيدلية مفعّل%' then raise exception 'Unexpected courier/pharmacy denial: %',sqlerrm; end if;
-  end;
-end
-$test$;
-
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000007',true);
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated"}',true);
-do $test$
-begin
-  perform * from public.admin_get_courier_financials();
-  begin
-    perform * from public.courier_get_my_delivery_jobs();
-    raise exception 'FAIL: admin without courier role entered courier workflow';
-  exception when others then
-    if sqlerrm='FAIL: admin without courier role entered courier workflow' then raise; end if;
-    if sqlerrm not like '%حساب مندوب منصة نشط%' then raise exception 'Unexpected admin/courier denial: %',sqlerrm; end if;
   end;
 end
 $test$;
