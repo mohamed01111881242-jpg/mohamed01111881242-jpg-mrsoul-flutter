@@ -163,3 +163,15 @@ This section supersedes earlier statements in this document that the partner-onb
 - The private router URL/token and SMTP sender remain unconfigured. Password recovery remains unverified end-to-end.
 - Vercel production remains on the existing READY `b98cad43` deployment with SSO enabled. The public demo is simulation-only; no new production deployment was created.
 - No paid branch was created: the quoted development-branch price was $0.01344/hour. No paid setting or service was enabled.
+
+
+## CI verification update — 2026-12-27 (PR #41, commit 4da5b7d0)
+
+- GitHub Actions run [52098855249](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/52098855249) completed successfully: inline JavaScript checks, isolated Supabase rebuild of 62 migrations, migration-ledger verification, and appointment/prescription/pharmacy/courier/debt/storage/privilege regression suite all passed. The generic Capacitor Android debug APK was also built and uploaded.
+- Role-app run [52098855274](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/52098855274) completed successfully. Patient, doctor, pharmacy, and courier Android debug APK artifacts were uploaded. These are debug/test artifacts, not signed production/store releases.
+- The clean-rebuild gap for `profiles.courier_kind` was reconciled in source with migration `20261227180000_restore_profiles_courier_kind.sql` and a schema regression test. The migration has **not** been applied to hosted production.
+- Read-only live inspection confirms the admin guard checks `auth.uid()`, active admin role, and has an empty search_path. All 28 authenticated-callable public SECURITY DEFINER functions have a fixed empty search_path; zero are anon-callable. Function-by-function negative role tests remain required.
+- Live Supabase health check returned no critical health issues. Leaked-password protection remains disabled on the current plan; do not upgrade or incur cost without explicit approval.
+- A Vercel lookup for PR #41 commit `4da5b7d0b139ce6996a80c1e4969dd4cbac3dbee` found no linked Vercel project/preview. The previously referenced preview URL did not resolve in the current Vercel scope. No Vercel project, deployment, production setting, or SSO setting was created or changed.
+- Production release remains **NO-GO**: private HTTPS routing URL/token are not configured; no synthetic patient/doctor/two-pharmacy/courier/support accounts or full end-to-end journey exist; Auth email/reset and push/background notifications are unverified; independent-session courier-ledger concurrency, backup/restore, and legal/clinical/operational approvals remain open.
+- PR #41 remains open as Draft. No production migrations, data, Auth settings, or live delivery settings were changed.

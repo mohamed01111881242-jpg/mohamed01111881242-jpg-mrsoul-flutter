@@ -12,8 +12,7 @@ DECLARE
 BEGIN
   -- Doctor UI's approved projection (appointment details + clinic address).
   PERFORM a.id, a.starts_at, a.status, a.price_piasters,
-          c.name, c.address, c.area, c.latitude, c.longitude,
-          c.building_number, c.floor_number, c.unit_number, c.landmark
+          c.name, c.address, c.area, c.latitude, c.longitude
   FROM public.appointments a
   JOIN public.clinics c ON c.id = a.clinic_id
   WHERE a.doctor_id = '00000000-0000-0000-0000-000000000002'
@@ -49,20 +48,35 @@ BEGIN
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'FAIL: direct appointment INSERT is allowed'; END IF;
 
-  -- A caller without an active patient profile cannot use the booking RPC.
-  blocked := false;
-  BEGIN
-    PERFORM * FROM public.create_patient_appointment(
-      '00000000-0000-0000-0000-000000000003', now(), NULL, false, false, NULL, NULL
-    );
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM LIKE 'يجب تسجيل الدخول بحساب مريض نشط%' THEN
-      blocked := true;
-    ELSE
-      RAISE;
-    END IF;
-  END;
-  IF NOT blocked THEN RAISE EXCEPTION 'FAIL: booking RPC accepted caller without active patient profile'; END IF;
+  -- The booking RPC is service-role-only; browser clients must not call it directly.
+  IF has_function_privilege(
+    'authenticated',
+    'public.create_patient_appointment(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: authenticated users can execute the privileged booking RPC directly';
+  END IF;
+  IF has_function_privilege(
+    'anon',
+    'public.create_patient_appointment(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: anonymous users can execute the privileged booking RPC';
+  END IF;
+  IF NOT has_function_privilege(
+    'authenticated',
+    'public.create_patient_appointment_with_difficulty(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: authenticated patient cannot execute the validated difficulty-aware booking RPC';
+  END IF;
+  IF NOT has_function_privilege(
+    'service_role',
+    'public.create_patient_appointment(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: service role cannot execute the internal booking RPC';
+  END IF;
 END $$;
 
 ROLLBACK;

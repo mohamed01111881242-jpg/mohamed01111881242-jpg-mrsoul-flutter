@@ -1,5 +1,9 @@
 name: Mawaedak prototype validation
 
+concurrency:
+  group: mawedak-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     paths:
@@ -104,9 +108,13 @@ jobs:
         run: node --test supabase/tests/android-shell-static.test.mjs
       - name: Test admin settings authorization and audit workflow
         run: node --test supabase/tests/admin-settings-edit.test.mjs
+      - name: Test private medical storage and signed URL expiry
+        run: node --test supabase/tests/private-storage-signed-url.test.mjs
+      - name: Test patient booking RPC wiring
+        run: node --test supabase/tests/appointments-booking-rpc-static.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
+    name: Replay hosted migrations, reconciliation fixes, debt and active-role policies, and API-role TRUNCATE hardening on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -123,20 +131,37 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 55
+          test "${#files[@]}" -eq 63
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 54
-          echo "Confirmed 49 hosted-applied migrations plus five production-prerequisite reconciliation migrations; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 62
+          echo "Confirmed migration count and held the pending courier migration aside; debt-collection, prescription-policy, attachment-role, delivery-proof access, and TRUNCATE hardening migrations are included in isolated replay."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 54 historical and reconciliation migrations
+      - name: Rebuild local database from 62 historical, reconciliation, debt-fix, courier-profile, prescription-policy, attachment-role, delivery-proof, profile-policy, storage-read, and privilege-hardening migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
+      - name: Run appointment, prescription, pharmacy, courier, debt, storage, and privilege regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(npx --yes supabase@latest status -o env)"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_debt_collection_lock.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_prescription_read_policies.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/revoke_authenticated_truncate_privileges.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_delivery_proof_read.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_workflow_attachment_reads.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/profiles_admin_read_no_recursion.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/profiles_courier_kind_schema.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/private_storage_participant_read.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/appointments_privacy.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/doctor_prescriptions.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_quote_workflow.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_dispatch.sql
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
