@@ -9,6 +9,7 @@ on:
       - "supabase/tests/**/*.sql"
       - "supabase/functions/**/*.ts"
       - "supabase/config.toml"
+      - "tests/**/*.mjs"
       - ".github/workflows/mawedak-validate.yml"
   push:
     branches:
@@ -95,6 +96,8 @@ jobs:
           node --check prototype/shared/notification-preferences.js
           node --check prototype/shared/notification-push.js
           node --check prototype/shared/media-notifications.js
+      - name: Test notification privacy and push client contracts
+        run: node --test tests/security/notification-client-contract.test.mjs
 
   full-migration-replay:
     name: Replay historical, reconciliation, and feature migrations on isolated Supabase
