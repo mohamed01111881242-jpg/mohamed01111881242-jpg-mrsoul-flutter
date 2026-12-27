@@ -29,18 +29,18 @@ function safeEqual(a: string, b: string): boolean {
 
 function categoryEnabled(eventType: string, p: Preference): boolean {
   const type = eventType.toLowerCase();
-  if (/appointment|booking|follow.?up/.test(type)) return p.appointment_updates;
-  if (/prescription|\brx\b/.test(type)) return p.prescription_updates;
-  if (/pharmacy|medicine|drug/.test(type)) return p.pharmacy_updates;
-  if (/delivery|courier/.test(type)) return p.delivery_updates;
-  if (/security|password|login/.test(type)) return p.account_security_updates;
-  if (/system_alert|announcement/.test(type)) return p.system_announcements;
-  if (/marketing|promotion/.test(type)) return p.marketing_updates;
+  if (/^appointment_|^follow_up_/.test(type)) return p.appointment_updates;
+  if (/^prescription_/.test(type)) return p.prescription_updates;
+  if (/^pharmacy_/.test(type)) return p.pharmacy_updates;
+  if (/^delivery_/.test(type)) return p.delivery_updates;
+  if (/^system_alert$/.test(type)) return p.system_announcements;
+  if (/^security_|^password_|^login_/.test(type)) return p.account_security_updates;
+  if (/^marketing_|^promotion_/.test(type)) return p.marketing_updates;
   return true;
 }
 
-function quietNow(p: Preference, now = new Date()): boolean {
-  if (!p.quiet_hours_enabled) return false;
+function quietUntil(p: Preference, now = new Date()): Date | null {
+  if (!p.quiet_hours_enabled) return null;
   try {
     const parts = new Intl.DateTimeFormat("en-GB", {
       timeZone: p.timezone || "Africa/Cairo",
@@ -56,12 +56,23 @@ function quietNow(p: Preference, now = new Date()): boolean {
     };
     const start = minutes(p.quiet_hours_start || "22:00");
     const end = minutes(p.quiet_hours_end || "08:00");
-    return start === end ? true : start < end
-      ? current >= start && current < end
-      : current >= start || current < end;
+    let delay = 0;
+    if (start === end) delay = 24 * 60;
+    else if (start < end && current >= start && current < end) delay = end - current;
+    else if (start > end && current >= start) delay = 24 * 60 - current + end;
+    else if (start > end && current < end) delay = end - current;
+    return delay > 0 ? new Date(now.getTime() + delay * 60_000) : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function markScanned(db: ReturnType<typeof createClient>, notificationId: string, at: string) {
+  const { error } = await db.from("notifications")
+    .update({ push_queue_checked_at: at })
+    .eq("id", notificationId)
+    .is("push_queue_checked_at", null);
+  if (error) throw error;
 }
 
 Deno.serve(async (req: Request) => {
@@ -87,6 +98,7 @@ Deno.serve(async (req: Request) => {
       .from("notifications")
       .select("id,recipient_profile_id,event_type,scheduled_for")
       .lte("scheduled_for", now)
+      .is("push_queue_checked_at", null)
       .order("scheduled_for", { ascending: true })
       .limit(100);
     if (notificationError) throw notificationError;
@@ -99,13 +111,23 @@ Deno.serve(async (req: Request) => {
       ]);
       if (prefError || devicesError) { failed++; continue; }
       const p = pref as Preference | null;
-      if (!p?.push_enabled || !categoryEnabled(notification.event_type, p) || quietNow(p)) { skipped++; continue; }
-      for (const device of devices || []) {
+      if (!p?.push_enabled || !categoryEnabled(notification.event_type, p) || !devices?.length) {
+        await markScanned(db, notification.id, now);
+        skipped++;
+        continue;
+      }
+      const deferredUntil = quietUntil(p);
+      for (const device of devices) {
         const { error: insertError } = await db.from("notification_push_deliveries")
-          .upsert({ notification_id: notification.id, device_id: device.id }, { onConflict: "notification_id,device_id", ignoreDuplicates: true });
+          .upsert({
+            notification_id: notification.id,
+            device_id: device.id,
+            next_attempt_at: deferredUntil?.toISOString() || now
+          }, { onConflict: "notification_id,device_id", ignoreDuplicates: true });
         if (insertError) { failed++; continue; }
         queued++;
       }
+      await markScanned(db, notification.id, now);
     }
 
     // Release abandoned claims after a worker crash so they can be retried.
@@ -129,13 +151,34 @@ Deno.serve(async (req: Request) => {
         .eq("id", item.id).eq("status", "pending").select("id").maybeSingle();
       if (!claim) continue;
 
-      const [{ data: device }, { data: notification }] = await Promise.all([
+      const [{ data: device }, { data: notification }, { data: pref }] = await Promise.all([
         db.from("notification_devices").select("id,push_token").eq("id", item.device_id).eq("is_active", true).maybeSingle(),
-        db.from("notifications").select("id").eq("id", item.notification_id).maybeSingle(),
+        db.from("notifications").select("id,event_type").eq("id", item.notification_id).maybeSingle(),
+        db.from("notification_preferences").select("*").eq("profile_id", (await db.from("notification_devices").select("profile_id").eq("id", item.device_id).maybeSingle()).data?.profile_id || "").maybeSingle(),
       ]);
       if (!device || !notification) {
-        await db.from("notification_push_deliveries").update({ status: "failed", last_error: "Device or notification no longer available", updated_at: new Date().toISOString() }).eq("id", item.id);
+        await db.from("notification_push_deliveries").update({
+          status: "failed", locked_at: null, last_error: "Device or notification no longer available", updated_at: new Date().toISOString()
+        }).eq("id", item.id);
         failed++;
+        continue;
+      }
+
+      const p = pref as Preference | null;
+      if (!p?.push_enabled || !categoryEnabled(notification.event_type, p)) {
+        await db.from("notification_push_deliveries").update({
+          status: "failed", locked_at: null, last_error: "Push disabled by recipient preference", updated_at: new Date().toISOString()
+        }).eq("id", item.id);
+        skipped++;
+        continue;
+      }
+      const deferredUntil = quietUntil(p);
+      if (deferredUntil) {
+        await db.from("notification_push_deliveries").update({
+          status: "pending", attempt_count: item.attempt_count, next_attempt_at: deferredUntil.toISOString(),
+          locked_at: null, updated_at: new Date().toISOString()
+        }).eq("id", item.id);
+        skipped++;
         continue;
       }
 
