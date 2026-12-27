@@ -155,7 +155,10 @@ begin
       and n.recipient_profile_id=ph.profile_id
       and n.recipient_profile_id<>ph.id
   ) then
-    raise exception 'Initial pharmacy request notification must target the selected pharmacy profile, not its facility ID.';
+    raise exception 'Initial pharmacy notice mismatch. recipients=%, expected_profile=%, selected_facility=%',
+      (select string_agg(n.recipient_profile_id::text,',') from public.notifications n where n.related_id=v_order and n.event_type='pharmacy_quote_requested'),
+      (select ph.profile_id::text from public.pharmacies ph where ph.id='50000000-0000-4000-8000-000000000005'),
+      '50000000-0000-4000-8000-000000000005';
   end if;
 
   select id into v_quote_a from public.pharmacy_quotes
