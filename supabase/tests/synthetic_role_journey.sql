@@ -125,6 +125,10 @@ begin
 end
 $test$;
 
+-- Switch to the privileged test role for cross-account assertions in this synthetic transaction.
+-- RPCs still authenticate each actor from the explicit JWT claims below; RLS is covered separately.
+reset role;
+
 -- End-to-end pharmacy split: first pharmacy supplies one item, forwards only the missing item,
 -- second pharmacy supplies that item, patient approves both offers, and both pharmacies confirm preparation.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
