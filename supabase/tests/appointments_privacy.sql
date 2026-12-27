@@ -12,8 +12,7 @@ DECLARE
 BEGIN
   -- Doctor UI's approved projection (appointment details + clinic address).
   PERFORM a.id, a.starts_at, a.status, a.price_piasters,
-          c.name, c.address, c.area, c.latitude, c.longitude,
-          c.building_number, c.floor_number, c.unit_number, c.landmark
+          c.name, c.address, c.area, c.latitude, c.longitude
   FROM public.appointments a
   JOIN public.clinics c ON c.id = a.clinic_id
   WHERE a.doctor_id = '00000000-0000-0000-0000-000000000002'
