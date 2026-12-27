@@ -117,7 +117,7 @@ jobs:
           echo "Confirmed 50 hosted-applied migrations, five reconciliation migrations, and one PR audit migration; pending courier migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 55 historical and reconciliation migrations
+      - name: Rebuild local database from 56 hosted, reconciliation, and PR migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Run database security regression tests
         run: npx --yes supabase@latest test db --local
