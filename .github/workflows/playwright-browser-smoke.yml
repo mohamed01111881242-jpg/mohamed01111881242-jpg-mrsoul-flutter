@@ -1,0 +1,54 @@
+name: Playwright browser smoke tests
+
+on:
+  push:
+    branches:
+      - test/playwright-browser-smoke
+  pull_request:
+    paths:
+      - "prototype/**/*.html"
+      - "prototype/**/*.js"
+      - "tests/e2e/**/*.ts"
+      - "playwright.config.ts"
+      - ".github/workflows/playwright-browser-smoke.yml"
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Preview URL to test (leave empty to use the configured preview)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-smoke:
+    name: Chromium browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: true
+      PLAYWRIGHT_BASE_URL: ${{ inputs.base_url || vars.PLAYWRIGHT_BASE_URL || 'https://mawedak-pharma-roles-preview-dbdl49ffu-mohamed2961994s-projects.vercel.app' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright Test
+        run: npm install --no-save @playwright/test
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npx playwright test
+      - name: Upload Playwright report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mawedak-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
