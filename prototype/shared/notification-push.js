@@ -1,6 +1,6 @@
 /* Mawa3edak Pharma — explicit opt-in Web Push registration.
- * Configure window.MAWEDAK_WEB_PUSH_VAPID_PUBLIC_KEY with the public VAPID key.
- * No permission prompt is shown until the user clicks the enable button.
+ * The public VAPID key is fetched from a server endpoint; the private key
+ * never leaves Supabase. No permission prompt appears before the user clicks.
  */
 (() => {
   if (window.__mawedakWebPushLoaded) return;
@@ -8,13 +8,24 @@
 
   const SUPABASE_URL = "https://fsyfuscyctoblubatcxe.supabase.co";
   const SUPABASE_KEY = "sb_publishable__QR2woMXJKQUDfEbePjMUw_tZna2XdX";
+  const CONFIG_URL = SUPABASE_URL + "/functions/v1/get-web-push-config";
   const FUNCTION_URL = SUPABASE_URL + "/functions/v1/register-notification-device";
+
   const toUint8Array = value => {
     const padding = "=".repeat((4 - value.length % 4) % 4);
     const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
     const raw = atob(base64);
     return Uint8Array.from(raw, char => char.charCodeAt(0));
   };
+
+  async function loadPublicKey() {
+    const response = await fetch(CONFIG_URL, { method: "GET", headers: { "apikey": SUPABASE_KEY } });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || typeof result.publicKey !== "string") {
+      throw new Error(result.error || "تعذر تحميل إعدادات إشعارات الهاتف من الخادم.");
+    }
+    return result.publicKey.trim();
+  }
 
   function mount() {
     const card = document.getElementById("mpNotifyPrefsCard");
@@ -44,11 +55,6 @@
     button.addEventListener("click", async () => {
       button.disabled = true;
       try {
-        const vapidKey = String(window.MAWEDAK_WEB_PUSH_VAPID_PUBLIC_KEY || "").trim();
-        if (!vapidKey) {
-          say("تسجيل الإشعارات جاهز، لكن يلزم ضبط مفتاح VAPID العام أولًا. لم نطلب إذن الهاتف ولم نسجل جهازًا.", true);
-          return;
-        }
         if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
           say("هذا المتصفح لا يدعم Web Push. استخدم متصفحًا حديثًا يدعم إشعارات الويب.", true);
           return;
@@ -57,12 +63,13 @@
           say("يلزم فتح المنصة عبر HTTPS لتفعيل الإشعارات.", true);
           return;
         }
-
         const client = window.__mawedakNotificationClient;
         if (!client) throw new Error("تعذر الاتصال بحسابك. أعد تحميل الصفحة ثم سجّل الدخول.");
         const { data: sessionData, error: sessionError } = await client.auth.getSession();
         if (sessionError || !sessionData?.session?.access_token) throw new Error("سجّل الدخول أولًا.");
 
+        // Fetch configuration before requesting permission to avoid a useless grant.
+        const vapidKey = await loadPublicKey();
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
           say("لم تمنح إذن الإشعارات. لم يتم تسجيل الجهاز.", true);
@@ -96,7 +103,7 @@
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || "تعذر تسجيل الجهاز على الخادم.");
-        say("تم تسجيل هذا المتصفح بنجاح. وصول الإشعارات الفعلية ينتظر تهيئة خدمة الإرسال على الخادم.");
+        say("تم تسجيل هذا المتصفح بنجاح. الخطوة التالية اختبار وصول إشعار تجريبي.");
       } catch (error) {
         say(error.message || "تعذر تفعيل إشعارات الهاتف.", true);
       } finally {
