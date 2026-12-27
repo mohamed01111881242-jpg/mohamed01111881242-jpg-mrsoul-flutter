@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "prototype/**/*.html"
+      - "prototype/**/*.mjs"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
       - "supabase/functions/**/*.ts"
