@@ -82,6 +82,8 @@ jobs:
                   checked += 1
           print(f"Validated {checked} inline script blocks across {len(pages)} HTML pages.")
           PY
+      - name: Test admin operations RPC contract
+        run: node --test prototype/admin/operations.contract.test.mjs
 
   full-migration-replay:
     name: Replay 49 hosted migrations plus six reconciliation migrations on isolated Supabase
