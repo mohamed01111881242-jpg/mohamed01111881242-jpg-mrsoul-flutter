@@ -57,13 +57,25 @@ function makeElement() {
   };
 }
 
-async function bootMockDashboard(profile) {
+async function bootMockDashboard(profile, rpcData = {}) {
   const elements = new Map();
   const getElement = id => {
     if (!elements.has(id)) elements.set(id, makeElement());
     return elements.get(id);
   };
   const rpcCalls = [];
+  const buttons = new Map();
+  const buttonFor = selector => {
+    if (!buttons.has(selector)) {
+      const match = selector.match(/data-(dispatch|reassign|pay)/);
+      const kind = match?.[1];
+      const button = makeElement();
+      button.dataset = { [kind]: "0" };
+      button.disabled = false;
+      buttons.set(selector, button);
+    }
+    return buttons.get(selector);
+  };
   let signOutCalls = 0;
   const client = {
     auth: {
@@ -87,12 +99,19 @@ async function bootMockDashboard(profile) {
     }),
     rpc: async (name, args) => {
       rpcCalls.push({ name, args });
-      return { data: [], error: null };
+      return { data: rpcData[name] ?? [], error: null };
     }
   };
   const context = {
     window: { supabase: { createClient: () => client } },
-    document: { getElementById: getElement, querySelectorAll: () => [] },
+    document: {
+      getElementById: getElement,
+      querySelectorAll: selector => selector.includes("[data-") ? [buttonFor(selector)] : [],
+      querySelector: selector => {
+        const match = selector.match(/\\[data-(dispatch|reassign|pay)=/);
+        return match ? buttonFor(`[data-${match[1]}]`) : null;
+      }
+    },
     console, Date, Intl, Promise, confirm: () => true
   };
   const scriptStart = html.lastIndexOf("<script>");
@@ -104,7 +123,7 @@ async function bootMockDashboard(profile) {
   getElement("email").value = "synthetic-admin@example.test";
   getElement("password").value = "not-a-real-password";
   await getElement("loginForm").handlers.submit({ preventDefault() {} });
-  return { elements, rpcCalls, signOutCalls };
+  return { elements, rpcCalls, signOutCalls, buttons };
 }
 
 test("mocked sign-in opens operations only for an active admin", async () => {
@@ -129,4 +148,63 @@ test("mocked sign-in rejects an inactive admin before any operational RPC", asyn
   assert.equal(result.elements.get("loginPanel").classList.contains("hidden"), false);
   assert.equal(result.rpcCalls.length, 0);
   assert.equal(result.signOutCalls, 1);
+});
+
+
+test("dispatch sends the selected courier and every approved pharmacy stop", async () => {
+  const order = {
+    order_id: "order-synthetic-1", delivery_area: "العبور", requested_at: "2026-12-28T10:00:00Z",
+    patient_name: "Synthetic Patient", items_subtotal_piasters: 12500,
+    delivery_address: "Synthetic address", pharmacies: [
+      { pharmacy_id: "pharmacy-a", name: "Pharmacy A", address: "Area A" },
+      { pharmacy_id: "pharmacy-b", name: "Pharmacy B", address: "Area B" }
+    ]
+  };
+  const result = await bootMockDashboard(
+    { id: "synthetic-profile", full_name: "Synthetic Admin", role: "admin", is_active: true },
+    { admin_get_dispatchable_orders: [order],
+      admin_get_available_couriers: [{ courier_profile_id: "courier-7", full_name: "Synthetic Courier", current_debt_piasters: 0, debt_limit_piasters: 50000 }] }
+  );
+  result.elements.get("courier-0").value = "courier-7";
+  await result.buttons.get("[data-dispatch]").handlers.click();
+  const dispatch = result.rpcCalls.find(call => call.name === "admin_dispatch_pharmacy_order");
+  assert.deepEqual(dispatch.args, {
+    p_order_id: "order-synthetic-1",
+    p_courier_profile_id: "courier-7",
+    p_stop_pharmacy_ids: ["pharmacy-a", "pharmacy-b"]
+  });
+});
+
+test("failed task with picked pharmacy stops does not render reassignment action", async () => {
+  const result = await bootMockDashboard(
+    { id: "synthetic-profile", full_name: "Synthetic Admin", role: "admin", is_active: true },
+    { admin_get_failed_delivery_jobs: [{
+      delivery_job_id: "job-synthetic-1", delivery_area: "العبور",
+      order_id: "order-synthetic-1", failure_reason: "Synthetic failure", has_picked_stops: true
+    }] }
+  );
+  assert.equal(result.buttons.has("[data-reassign]"), false);
+  assert.equal(result.elements.get("failed").innerHTML.includes("إعادة الإسناد الآلية ممنوعة"), true);
+  assert.equal(result.rpcCalls.some(call => call.name === "admin_reassign_failed_delivery"), false);
+});
+
+test("courier debt payment rejects amounts above debt and submits valid amount in piasters", async () => {
+  const result = await bootMockDashboard(
+    { id: "synthetic-profile", full_name: "Synthetic Admin", role: "admin", is_active: true },
+    { admin_get_courier_financials: [{
+      courier_profile_id: "courier-7", full_name: "Synthetic Courier", area: "العبور",
+      current_platform_debt_piasters: 25000, courier_share_due_piasters: 0,
+      delivered_jobs: 2, last_debt_payment_at: null
+    }] }
+  );
+  const input = result.elements.get("pay-0");
+  input.value = "300";
+  await result.buttons.get("[data-pay]").handlers.click();
+  assert.equal(result.rpcCalls.some(call => call.name === "admin_record_courier_debt_payment"), false);
+  input.value = "125.50";
+  await result.buttons.get("[data-pay]").handlers.click();
+  const payment = result.rpcCalls.find(call => call.name === "admin_record_courier_debt_payment");
+  assert.deepEqual(payment.args, {
+    p_courier_profile_id: "courier-7", p_amount_piasters: 12550, p_reference: null
+  });
 });
