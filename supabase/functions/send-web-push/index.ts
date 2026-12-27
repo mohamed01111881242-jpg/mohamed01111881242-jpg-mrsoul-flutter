@@ -117,6 +117,7 @@ Deno.serve(async (req: Request) => {
         continue;
       }
       const deferredUntil = quietUntil(p);
+      let queueComplete = true;
       for (const device of devices) {
         const { error: insertError } = await db.from("notification_push_deliveries")
           .upsert({
@@ -124,10 +125,10 @@ Deno.serve(async (req: Request) => {
             device_id: device.id,
             next_attempt_at: deferredUntil?.toISOString() || now
           }, { onConflict: "notification_id,device_id", ignoreDuplicates: true });
-        if (insertError) { failed++; continue; }
+        if (insertError) { failed++; queueComplete = false; continue; }
         queued++;
       }
-      await markScanned(db, notification.id, now);
+      if (queueComplete) await markScanned(db, notification.id, now);
     }
 
     // Release abandoned claims after a worker crash so they can be retried.
@@ -151,11 +152,13 @@ Deno.serve(async (req: Request) => {
         .eq("id", item.id).eq("status", "pending").select("id").maybeSingle();
       if (!claim) continue;
 
-      const [{ data: device }, { data: notification }, { data: pref }] = await Promise.all([
-        db.from("notification_devices").select("id,push_token").eq("id", item.device_id).eq("is_active", true).maybeSingle(),
+      const [{ data: device }, { data: notification }] = await Promise.all([
+        db.from("notification_devices").select("id,profile_id,push_token").eq("id", item.device_id).eq("is_active", true).maybeSingle(),
         db.from("notifications").select("id,event_type").eq("id", item.notification_id).maybeSingle(),
-        db.from("notification_preferences").select("*").eq("profile_id", (await db.from("notification_devices").select("profile_id").eq("id", item.device_id).maybeSingle()).data?.profile_id || "").maybeSingle(),
       ]);
+      const { data: pref } = device
+        ? await db.from("notification_preferences").select("*").eq("profile_id", device.profile_id).maybeSingle()
+        : { data: null };
       if (!device || !notification) {
         await db.from("notification_push_deliveries").update({
           status: "failed", locked_at: null, last_error: "Device or notification no longer available", updated_at: new Date().toISOString()
