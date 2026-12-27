@@ -195,3 +195,41 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 See [production migration history reconciliation](production-migration-history-reconciliation.md) for the read-only inventory and safe recovery sequence.
 
 **Release status:** full Supabase E2E remains BLOCKED until the source migration chain can reconstruct the application schema from an empty local environment. Do not use production as a test environment.
+
+
+---
+
+## Live acceptance checkpoint — 2026-12-27 (read-only production verification)
+
+This section records the latest live checks and supersedes older counts where they differ. No production schema, account, secret, Vercel SSO setting, or deployment target was changed during this checkpoint.
+
+### Verified
+- Supabase project `fsyfuscyctoblubatcxe` reports `ACTIVE_HEALTHY`.
+- The live `public` schema currently has 51 base tables; all 51 have RLS enabled.
+- The appointment reminder cron is active and had 1,440 successful executions in the preceding 24-hour check.
+- Live migration history currently contains 51 entries through `20261227133905`.
+- `commission_ledger` exists. The queried `partner_commission_receivable_accounts` table does not exist.
+- The live profiles table contains exactly one profile, role `admin`; no patient, doctor, pharmacy, courier, diagnostic-center, or support test accounts are present.
+- The courier-start Edge Function remains fail-closed when private routing URL/token are absent. No real delivery route can be started through that path until the owner-controlled HTTPS router is configured and tested.
+- The latest Vercel preview built from commit `9996470c6736755cfdc44e2cac972ca59afb4f58` is READY. The public entry page and patient, doctor, pharmacy, courier, admin-preview, and partner-application paths returned successfully. The admin page explicitly identifies its values/actions as simulation-only.
+- The latest GitHub Actions checks inspected for the PR head passed the static checks, contract tests, local database rebuild, and SQL regression jobs. This is not a complete Supabase Auth/Storage/Edge Function browser E2E run.
+
+### Still open — do not mark complete
+- [ ] Full source migration reconciliation: 25 hosted migration versions have no corresponding source SQL files; 12 repository filenames/versions differ from hosted history; one duplicate repository version was documented. The live history has since grown to 51 entries, so regenerate the comparison from the current branch and hosted history before attempting any local replay.
+- [ ] Reconstruct a clean, data-free schema baseline or recover the original missing migration SQL. No production migration repair, `db push`, or schema rewrite is authorized as a shortcut.
+- [ ] Create a disposable local Supabase test stack that includes Auth, Storage, Edge Functions, the complete schema, and a deterministic synthetic routing adapter; then execute the documented multi-role workflow.
+- [ ] Test the 28 authenticated-executable SECURITY DEFINER workflow RPCs with valid owner, wrong role, inactive role, unrelated record, and anonymous contexts. Their fixed empty search_path and lack of anon EXECUTE were verified, but successful and denied role behavior is not fully evidenced for every RPC.
+- [ ] Run the genuine two-independent-session courier debt/ledger concurrency test before considering the source-only serialization migration.
+- [ ] Configure and test an owner-controlled private HTTPS router; keep delivery start blocked until then.
+- [ ] Verify Auth redirect URLs and real password-reset email delivery. Leaked-password protection remains disabled on the current plan.
+- [ ] The weekly settlement reminder function is not installed in production, and no weekly settlement cron is active. Do not enable it until its migration is reviewed and notification prerequisites are independently accepted.
+- [ ] Reconcile partner commission accounting: `commission_ledger` exists, but the queried partner receivable account table does not. Confirm the actual intended accounting model before creating schema.
+- [ ] Review 31 unindexed foreign-key findings and 26 multiple-permissive-policy performance findings; index and policy changes must be justified and tested, not applied wholesale.
+- [ ] Two RLS-enabled tables (`delivery_gps_samples` and `notification_push_deliveries`) have no direct policies and are intended for restricted RPC/server access; verify all access paths before changing this design.
+- [ ] Re-run Android Chrome/desktop acceptance, backup/restore, rollback, incident response, and written pilot/legal/clinical/privacy approvals.
+
+### Deferred by owner
+- Web Push/VAPID repair remains deferred. The live config endpoint was previously observed returning 503 because the public VAPID key is missing or invalid. Do not reopen or claim this complete until the owner configures the secrets and an end-to-end push test passes.
+
+### Release decision
+**Preview/demo READY; production operation NOT READY.** Do not accept real patient data, issue live prescriptions, fulfill medicines, or collect cash through the platform until the critical role, migration, routing, workflow, and clinical/privacy/operational gates above have passed with sanitized evidence. No paid service, production migration, production deployment, SSO change, or real-role account provisioning was performed in this checkpoint.
