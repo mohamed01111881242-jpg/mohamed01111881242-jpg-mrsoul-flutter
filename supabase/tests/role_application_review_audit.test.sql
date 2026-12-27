@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(9);
 
 select ok(
   exists (
@@ -55,6 +55,14 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'public.audit_role_application_changes()', 'EXECUTE'),
   'authenticated clients cannot call the trigger function directly'
+);
+
+select ok(
+  not has_sequence_privilege('anon', 'public.role_application_audit_id_seq', 'USAGE')
+  and not has_sequence_privilege('anon', 'public.role_application_audit_id_seq', 'SELECT')
+  and not has_sequence_privilege('authenticated', 'public.role_application_audit_id_seq', 'USAGE')
+  and not has_sequence_privilege('authenticated', 'public.role_application_audit_id_seq', 'SELECT'),
+  'anonymous and authenticated clients have no audit identity sequence privileges'
 );
 
 select ok(
