@@ -1,6 +1,6 @@
 # Web Push sender — deployment checklist
 
-This sender is intentionally not enabled in production until its database migration and secrets are configured.
+The sender function is deployed in production, but it remains non-operational until its secrets are configured and the scheduler is installed.
 
 ## Required Supabase secrets
 - `PUSH_WORKER_SECRET`: long random value used only by the scheduler to authorize POST requests.
