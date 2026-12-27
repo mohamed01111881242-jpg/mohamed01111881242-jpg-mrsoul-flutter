@@ -42,7 +42,7 @@ values ('50000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-00000000
 on conflict (id) do nothing;
 
 -- Enable only the synthetic launch-area fixture for this rollback-only workflow test.
-update public.service_areas set pharmacy_orders_enabled=true,delivery_enabled=true where name='العبور';
+update public.service_areas set pharmacy_orders_enabled=true,delivery_enabled=true,courier_model='mixed' where name='العبور';
 update public.delivery_settings set pharmacy_orders_enabled=true where id=1;
 
 insert into public.clinics(id,name,address,area,is_active)
