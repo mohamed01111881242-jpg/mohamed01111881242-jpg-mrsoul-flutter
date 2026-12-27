@@ -146,6 +146,11 @@ begin
   select order_id into v_order
   from public.patient_request_pharmacy_delivery(v_prescription,'عنوان توصيل اختباري غير حقيقي','العبور',30.10,31.30);
   if v_order is null then raise exception 'Patient pharmacy delivery request was not created.'; end if;
+  if not exists(select 1 from public.notifications
+    where recipient_profile_id='20000000-0000-4000-8000-000000000005'
+      and event_type='pharmacy_quote_requested' and related_id=v_order) then
+    raise exception 'Initial pharmacy request notification must target the pharmacy profile.';
+  end if;
 
   select id into v_quote_a from public.pharmacy_quotes
   where order_id=v_order and pharmacy_id='50000000-0000-4000-8000-000000000005';
@@ -161,6 +166,11 @@ begin
     ));
   if v_forwarded<>1 or v_status<>'awaiting_quotes'::public.pharmacy_order_status then
     raise exception 'First pharmacy must forward exactly one missing item; forwarded %, status %.',v_forwarded,v_status;
+  end if;
+  if not exists(select 1 from public.notifications
+    where recipient_profile_id='20000000-0000-4000-8000-000000000007'
+      and event_type='pharmacy_missing_items_forwarded' and related_id=v_order) then
+    raise exception 'Missing-item notification must target the next pharmacy profile.';
   end if;
   if exists(select 1 from public.pharmacy_quote_items qi
     join public.pharmacy_quotes q on q.id=qi.quote_id
