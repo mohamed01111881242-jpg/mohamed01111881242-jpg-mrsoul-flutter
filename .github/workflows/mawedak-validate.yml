@@ -104,8 +104,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Initialize local Supabase CLI config
-        run: npx --yes supabase@latest init
+      - name: Initialize local Supabase CLI config when absent
+        run: if [ ! -f supabase/config.toml ]; then npx --yes supabase@latest init; fi
       - name: Confirm exact migration set and hold pending courier migration aside
         shell: bash
         run: |
