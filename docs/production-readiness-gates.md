@@ -233,3 +233,16 @@ See [production migration history reconciliation](production-migration-history-r
 - The partner applications page now displays the audit trail when the migration is present and degrades with a clear message while the migration is pending. No applicant records are modified by this UI change.
 - Added ten targeted pgTAP assertions for table RLS, active-admin read policy, client table/sequence grants, trigger wiring, function execution rights, and PII exclusion. The workflow runs only this targeted pgTAP file because the legacy SQL test folder contains unrelated schema/RLS failures. CI's inline JS and courier route checks passed. The first broad pgTAP invocation exposed unrelated legacy SQL test failures and an audit-sequence grant; the sequence grant was revoked, and the workflow now isolates the targeted audit test. Corrected isolated replay and pgTAP validation must pass before this change is accepted.
 - This migration has not been applied to the hosted production database.
+
+
+## Free local role-regression CI — 2026-12-27
+
+- Added a CI step to execute four rollback-only SQL regression files against the disposable local Supabase database created by GitHub Actions:
+  - `doctor_prescriptions.sql`
+  - `pharmacy_quote_workflow.sql`
+  - `courier_dispatch.sql`
+  - `active_role_sensitive_read_policies.sql`
+- These checks exercise unauthenticated/wrong-role rejection and verify selected table/function grants and role-scoped read policies. They do not create retained records.
+- `appointments_privacy.sql` is intentionally excluded because its doctor projection references clinic address columns that do not exist in the current reconstructed schema; this known mismatch must be fixed separately before that test is enabled.
+- No hosted Supabase branch was created. The project currently has no development branches; the branch cost quote is USD 0.01344 per hour. To preserve the zero-cost preference, this test path uses the local Supabase stack on the repository's standard GitHub Actions runner instead.
+- This remains negative-path and policy regression coverage. It does not create synthetic Auth users or prove positive booking, prescription persistence, multi-pharmacy split, courier pickup, cash settlement, or background push delivery.
