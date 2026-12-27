@@ -42,6 +42,14 @@ values ('50000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-00000000
   'Synthetic Test Pharmacy B','عنوان اختبار غير حقيقي 2','العبور',30.20,31.40,'SYNTHETIC-LIC-007',true,true,true,now())
 on conflict (id) do nothing;
 
+-- Make pharmacy ordering deterministic even if the isolated database contains unrelated demo fixtures.
+update public.pharmacies set is_active=false
+where area='العبور'
+  and id not in (
+    '50000000-0000-4000-8000-000000000005',
+    '50000000-0000-4000-8000-000000000007'
+  );
+
 -- Enable only the synthetic launch-area fixture for this rollback-only workflow test.
 update public.service_areas set pharmacy_orders_enabled=true,delivery_enabled=true,courier_model='mixed' where name='العبور';
 update public.delivery_settings set pharmacy_orders_enabled=true where id=1;
