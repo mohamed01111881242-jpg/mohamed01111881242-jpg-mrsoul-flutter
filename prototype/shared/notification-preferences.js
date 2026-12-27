@@ -97,8 +97,32 @@
     const {data,error}=await client.from("notification_preferences").upsert(patch,{onConflict:"profile_id"}).select("*").single();
     if(error)throw error;preferences=data;status("تم حفظ تفضيلات الإشعارات لحسابك.");
   }
+  function isQuietHours(){
+    if(!preferences?.quiet_hours_enabled)return false;
+    try{
+      const parts=new Intl.DateTimeFormat("en-GB",{timeZone:preferences.timezone||"Africa/Cairo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+      const part=name=>Number(parts.find(x=>x.type===name)?.value||0);
+      const now=part("hour")*60+part("minute");
+      const toMinutes=value=>{const [h,m]=String(value||"00:00").slice(0,5).split(":").map(Number);return h*60+m};
+      const start=toMinutes(preferences.quiet_hours_start),end=toMinutes(preferences.quiet_hours_end);
+      return start===end?true:(start<end?(now>=start&&now<end):(now>=start||now<end));
+    }catch(_){return false}
+  }
+  function allowsNotification(item){
+    if(!preferences||!preferences.in_app_enabled)return false;
+    const type=String(item.event_type||"").toLowerCase();
+    let key=null;
+    if(/appointment|booking|follow.?up/.test(type))key="appointment_updates";
+    else if(/prescription|\brx\b/.test(type))key="prescription_updates";
+    else if(/pharmacy|medicine|drug/.test(type))key="pharmacy_updates";
+    else if(/delivery|courier/.test(type))key="delivery_updates";
+    else if(/security|password|login/.test(type))key="account_security_updates";
+    else if(/system_alert|announcement/.test(type))key="system_announcements";
+    else if(/marketing|promotion/.test(type))key="marketing_updates";
+    return !key||preferences[key]!==false;
+  }
   function playForegroundTone(){
-    if(!preferences?.sound_enabled||document.visibilityState!=="visible")return;
+    if(!preferences?.sound_enabled||isQuietHours()||document.visibilityState!=="visible")return;
     try{
       const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
       audioContext=audioContext||new Audio();if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
@@ -109,7 +133,7 @@
     if(channel||!profile)return;
     channel=client.channel("mawedak-notifications-"+profile.id)
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_profile_id=eq."+profile.id},payload=>{
-        const item=payload.new||{};if(preferences&&!preferences.in_app_enabled)return;
+        const item=payload.new||{};if(!allowsNotification(item))return;
         showToast(item.title||"إشعار جديد",item.message||"");playForegroundTone();
         window.dispatchEvent(new CustomEvent("mawedak:notification",{detail:{id:item.id,event_type:item.event_type}}));
       })
