@@ -14,7 +14,8 @@
 <div class="foot">بيانات العيادات والأطباء تُقرأ من قاعدة البيانات. العنوان وموقع العيادة هما اللذان يظهران لك، وموقعك الاختياري يُستخدم لحساب المسافة وفتح الاتجاهات فقط.</div>
 </main><script>
 const sb=window.supabase.createClient("https://fsyfuscyctoblubatcxe.supabase.co","sb_publishable__QR2woMXJKQUDfEbePjMUw_tZna2XdX");
-const $=id=>document.getElementById(id);function normalizePatientEmail(value){return String(value??"").normalize("NFKC").replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,"").trim().toLowerCase();}\nlet patientProfileId=null,patientLocation=null,doctors=[];
+const $=id=>document.getElementById(id);function normalizePatientEmail(value){return String(value??"").normalize("NFKC").replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,"").trim().toLowerCase();}
+let patientProfileId=null,patientLocation=null,doctors=[];
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function localDateTomorrow(){const d=new Date();d.setDate(d.getDate()+1);const off=d.getTimezoneOffset();return new Date(d.getTime()-off*60000).toISOString().slice(0,10)}
 $("day").value=localDateTomorrow();
