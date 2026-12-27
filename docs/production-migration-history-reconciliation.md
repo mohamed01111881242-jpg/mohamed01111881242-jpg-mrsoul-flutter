@@ -88,3 +88,27 @@ There is also a duplicate timestamp in the repository: both `20261225190000_part
 **NOT READY for full end-to-end execution or official operation yet.**
 
 The immediate blocker is not a missing paid service. It is source-of-truth drift: the repository lacks the original schema migrations and several migration versions differ from the hosted history. The safe next action is to recover and review a schema-only baseline, then reconcile the migration chain. No production database changes, account provisioning, Vercel deployment, SSO changes, paid resources, or real patient operations are authorized here.
+
+
+---
+
+## Superseding CI update — 2026-12-27
+
+The inventory above describes the state of the default branch at the time of the 2026-12-25 read-only comparison. A later recovery/feature branch, `fix/web-push-public-key-bootstrap` (PR #52, still Draft), now contains a reproducible local migration replay workflow.
+
+Verified from GitHub Actions for head `9996470c6736755cfdc44e2cac972ca59afb4f58`:
+- The isolated Supabase job completed successfully.
+- The job rebuilt a disposable database from 59 historical, reconciliation, and feature migrations and verified the local migration ledger.
+- The rollback-only SQL regression job completed successfully, including the provider receivables and workflow checks in that branch.
+- The separate courier private-router parser unit workflow completed successfully.
+- The pending courier-ledger serialization migration is not considered production-approved by this CI result; a real two-independent-session concurrency test is still required.
+
+This is a meaningful improvement: the recovered branch can reconstruct and test the schema in CI. It does **not** mean the recovery has been merged into `main`, that every hosted migration is applied to production, or that the full authenticated browser journey passed. PR #52 remains Draft and contains the owner's deferred Push work; do not merge it as a single bundle without separately reviewing and preserving that deferral.
+
+### Updated interpretation
+- The historical missing-file/version-drift finding remains accurate for the default branch snapshot used in the original comparison.
+- The recovery branch has a passing isolated replay; the immediate source-chain task is now to review and promote the recovered migration chain to the default branch without silently applying it to production.
+- Production still has 51 migration-history entries as of this checkpoint. No production migration repair, migration application, or account provisioning occurred as part of the CI run.
+- Full product E2E remains blocked on isolated Auth/Storage/Edge Function browser actors, private synthetic routing, positive and negative role journeys, and device acceptance.
+
+**Release decision remains unchanged:** no real patient intake, prescriptions, medicine fulfillment, or customer cash collection until all operational, clinical, privacy, and legal gates are independently satisfied.
