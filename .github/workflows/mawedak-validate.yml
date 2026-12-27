@@ -107,14 +107,14 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 58
+          test "${#files[@]}" -eq 59
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 57
-          echo "Confirmed 58 source migration files; one pending courier-ledger migration is held aside and the other 57 are replayed locally, including the new courier profile schema fix."
+          test "${#remaining[@]}" -eq 58
+          echo "Confirmed 59 source migration files; one pending courier-ledger migration is held aside and the other 58 are replayed locally, including courier profile schema and recursive profiles RLS fixes."
       - name: Start isolated Supabase stack
         run: |
           if ! npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
