@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check server-side courier route function
+      - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -42,6 +42,7 @@ jobs:
           deno check supabase/functions/courier-start-delivery/index.ts
           deno check supabase/functions/register-notification-device/index.ts
           deno check supabase/functions/send-web-push/index.ts
+          deno check supabase/functions/get-web-push-config/index.ts
       - name: Test private routing configuration
         run: deno test supabase/functions/courier-start-delivery/router_test.ts
       - name: Check inline JavaScript syntax in prototype pages
