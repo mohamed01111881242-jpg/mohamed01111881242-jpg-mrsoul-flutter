@@ -266,7 +266,10 @@ See [production migration history reconciliation](production-migration-history-r
 
 
 ### Synthetic role positive-path regression — 2026-12-27
-- Added `supabase/tests/synthetic_role_journey.sql` to the isolated local Supabase CI batch. It creates seven synthetic Auth identities (two patients, two doctors, one pharmacy, one courier, one admin) and matching active profiles, plus a synthetic clinic and appointment. Every fixture is enclosed in a transaction and rolled back.
-- The test verifies patient self-profile visibility and patient appointment-history access; the assigned doctor can issue and persist a prescription; an unrelated doctor cannot issue against that appointment; pharmacy and courier accounts pass their own role entry points and are rejected by the other role's entry point; and the admin passes the courier-financial read entry point but cannot enter the courier workflow.
+- Added `supabase/tests/synthetic_role_journey.sql` to the isolated local Supabase CI batch. It creates six synthetic non-admin Auth identities (two patients, two doctors, one pharmacy, one courier) and matching active profiles, plus a synthetic clinic and appointment. Every fixture is enclosed in a transaction and rolled back. The designated-admin guard intentionally prevents fabricating an admin profile, so admin-positive behavior remains covered only by the separate controlled admin checks, not by this fixture.
+- The test verifies patient self-profile visibility and patient appointment-history access; the assigned doctor can issue and persist a prescription; an unrelated doctor cannot issue against that appointment; pharmacy and courier accounts pass their own role entry points and are rejected by the other role's entry point; 
 - This is an initial runtime role-identity and positive/negative authorization slice. It does not yet exercise the full pharmacy missing-item forwarding, patient split approval, courier dispatch, GPS proof, storage-backed delivery proof, or cash settlement journey. Those require a second fixture layer and additional integration checks.
 - The CI workflow now executes this SQL file against its disposable local Supabase database. No hosted users, real patient data, or production database are used.
+
+
+- Follow-up CI run `52069149757` exposed the designated-admin-only profile guard when the synthetic test attempted to create a fake admin. The test was corrected to use six non-admin actors rather than weakening the guard; rerun pending for commit `eb977383fc75ecbc9b43fd743172ef4c22487eb0`.
