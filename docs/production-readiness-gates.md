@@ -246,3 +246,11 @@ See [production migration history reconciliation](production-migration-history-r
 - `appointments_privacy.sql` is intentionally excluded because its doctor projection references clinic address columns that do not exist in the current reconstructed schema; this known mismatch must be fixed separately before that test is enabled.
 - No hosted Supabase branch was created. The project currently has no development branches; the branch cost quote is USD 0.01344 per hour. To preserve the zero-cost preference, this test path uses the local Supabase stack on the repository's standard GitHub Actions runner instead.
 - This remains negative-path and policy regression coverage. It does not create synthetic Auth users or prove positive booking, prescription persistence, multi-pharmacy split, courier pickup, cash settlement, or background push delivery.
+
+
+### CI-discovered courier schema defect — 2026-12-27
+- The first execution of the role SQL regression batch exposed a real migration-chain gap: courier dispatch and atomic partner provisioning reference `profiles.courier_kind`, but the reconstructed profile schema did not define that column.
+- Added source migration `20261227170000_add_profile_courier_kind.sql`: non-null text column defaulting to `platform`, constrained to `platform|pharmacy`, plus a partial index for active couriers by operating model and area.
+- Added an explicit schema assertion before the courier authorization tests so this dependency cannot silently regress.
+- The same CI run confirmed the local schema replay and all 10 partner-audit pgTAP assertions passed; the courier SQL suite stopped at the missing column before testing the remaining courier guards. Re-run is required after this fix.
+- The local Supabase CLI prints development-only local credentials during startup. Workflow output is now redirected to the runner's temporary directory and suppressed on success; production secrets were not used or rotated by this test.
