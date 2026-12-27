@@ -106,6 +106,8 @@ jobs:
         run: node --test supabase/tests/admin-settings-edit.test.mjs
       - name: Test private medical storage and signed URL expiry
         run: node --test supabase/tests/private-storage-signed-url.test.mjs
+      - name: Test patient booking RPC wiring
+        run: node --test supabase/tests/appointments-booking-rpc-static.test.mjs
 
   full-migration-replay:
     name: Replay hosted migrations, reconciliation fixes, debt and active-role policies, and API-role TRUNCATE hardening on isolated Supabase
