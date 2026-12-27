@@ -34,7 +34,8 @@ values (
   'Synthetic Test Pharmacy','عنوان اختبار غير حقيقي','العبور','SYNTHETIC-LIC-005',true,true
 ) on conflict (id) do nothing;
 
-update public.pharmacies set created_at=now()-interval '1 day'
+update public.pharmacies
+set created_at=now()-interval '1 day',delivery_available=true,latitude=30.15,longitude=31.35
 where id='50000000-0000-4000-8000-000000000005';
 insert into public.pharmacies(id,profile_id,name,address,area,latitude,longitude,license_number,is_verified,is_active,delivery_available,created_at)
 values ('50000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000007',
