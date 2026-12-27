@@ -195,3 +195,41 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 See [production migration history reconciliation](production-migration-history-reconciliation.md) for the read-only inventory and safe recovery sequence.
 
 **Release status:** full Supabase E2E remains BLOCKED until the source migration chain can reconstruct the application schema from an empty local environment. Do not use production as a test environment.
+
+
+---
+
+## Admin settings verification — 2026-12-27
+
+### Verified from the current preview source and hosted schema (read-only inspection)
+- The admin overview at `prototype/admin/index.html` is a demonstration dashboard: its counters, charts, recent appointments, and sample operational queues are hard-coded synthetic examples. It correctly labels itself as a demo and states that it does not perform real bookings or cash collection.
+- The actual settings page at `prototype/admin/settings.html` authenticates the active admin profile and reads the singleton rows from `delivery_settings`, `commission_settings`, and `notification_settings`. It is explicitly read-only; it does not issue UPDATE/INSERT/DELETE requests.
+- Hosted RLS inspection confirmed `delivery_settings` is restricted to `private.is_active_admin()`. `commission_settings` and `notification_settings` also have active-admin policies. The commission UPDATE policy additionally requires `collection_enabled = false`; do not expose a UI control that can enable collection until payment and settlement acceptance tests pass.
+- Audit triggers exist for delivery, commission, and notification settings. The settings page reads the corresponding audit tables; audit history is not a substitute for testing a settings change end-to-end.
+
+### Remaining admin-settings gates
+- [ ] Build an editable settings workflow only against an isolated non-production database first; do not connect preview write controls to the hosted production project.
+- [ ] Validate numeric bounds and invariants server-side: delivery fee non-negative, courier/platform shares sum to 100, debt limit non-negative, maximum fee not below minimum fee, billing distance source remains map, and GPS remains audit-only.
+- [ ] Verify every accepted update writes the correct audit record with the authenticated admin identity and that rejected/unauthorized updates leave both settings and audit history unchanged.
+- [ ] Keep commission collection disabled until cash/electronic collection, refunds, reconciliation, and accounting acceptance tests are complete.
+- [ ] Replace demo counters and sample queues with explicitly sourced live queries only after role-scoped data access and privacy tests pass; otherwise keep the demo label prominent.
+
+**Safety boundary:** this checkpoint used read-only schema/policy inspection. No hosted settings, accounts, payment flags, production migrations, or deployments were changed.
+
+
+### SECURITY DEFINER inventory — read-only inspection, 2026-12-27
+- The current hosted security check still reports 28 public `SECURITY DEFINER` functions executable by `authenticated` users.
+- A read-only catalog inventory confirmed all 28 have an empty function-level `search_path` (`search_path=""`). This is a useful hardening property, but it does not prove authorization correctness or remove the advisor warning.
+- The inventory showed 8 admin-oriented functions reference `private.is_active_admin()`; the remaining patient, doctor, pharmacy, and courier functions reference `auth.uid()` and role-related logic in their definitions. This is only a source-level triage signal, not a successful authorization test.
+- Do not revoke EXECUTE wholesale: these functions include legitimate role workflows. Each must be tested with valid owner, wrong role, inactive account, unrelated record, and unauthenticated contexts before changing grants or function bodies.
+- Leaked-password protection remains disabled in hosted Auth and requires a separate owner/plan decision; it was not changed during this audit.
+
+
+
+### Partner application review audit — implementation in PR, 2026-12-27
+- Added migration `20261227153000_role_application_review_audit.sql` to create an append-only review audit table and an `AFTER UPDATE` trigger for status, courier type, assigned pharmacy, and admin-note changes.
+- The audit stores only changed field names and non-contact operational values. It deliberately does not copy applicant name, phone, email, or free-text admin-note contents.
+- Authenticated clients receive SELECT only; RLS limits reads to active admins. Client INSERT/UPDATE/DELETE and direct EXECUTE on the trigger function are revoked.
+- The partner applications page now displays the audit trail when the migration is present and degrades with a clear message while the migration is pending. No applicant records are modified by this UI change.
+- Added ten targeted pgTAP assertions for table RLS, active-admin read policy, client table/sequence grants, trigger wiring, function execution rights, and PII exclusion. The workflow runs only this targeted pgTAP file because the legacy SQL test folder contains unrelated schema/RLS failures. CI's inline JS and courier route checks passed. The first broad pgTAP invocation exposed unrelated legacy SQL test failures and an audit-sequence grant; the sequence grant was revoked, and the workflow now isolates the targeted audit test. Corrected isolated replay and pgTAP validation must pass before this change is accepted.
+- This migration has not been applied to the hosted production database.
