@@ -146,6 +146,7 @@ jobs:
             supabase/tests/pharmacy_quote_workflow.sql \
             supabase/tests/courier_dispatch.sql \
             supabase/tests/active_role_sensitive_read_policies.sql
+            supabase/tests/security_definer_rpc_contracts.sql
           do
             echo "Running rollback-only regression: $test_file"
             psql "$db_url" -v ON_ERROR_STOP=1 -f "$test_file"
