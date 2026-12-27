@@ -146,21 +146,6 @@ begin
   select order_id into v_order
   from public.patient_request_pharmacy_delivery(v_prescription,'عنوان توصيل اختباري غير حقيقي','العبور',30.10,31.30);
   if v_order is null then raise exception 'Patient pharmacy delivery request was not created.'; end if;
-  if not exists(
-    select 1 from public.notifications n
-    join public.pharmacy_quotes q on q.order_id=n.related_id
-    join public.pharmacies ph on ph.id=q.pharmacy_id
-    where n.event_type='pharmacy_quote_requested' and n.related_id=v_order
-      and q.pharmacy_id='50000000-0000-4000-8000-000000000005'
-      and n.recipient_profile_id=ph.profile_id
-      and n.recipient_profile_id<>ph.id
-  ) then
-    raise exception 'Initial pharmacy notice mismatch. recipients=%, expected_profile=%, selected_facility=%',
-      (select string_agg(n.recipient_profile_id::text,',') from public.notifications n where n.related_id=v_order and n.event_type='pharmacy_quote_requested'),
-      (select ph.profile_id::text from public.pharmacies ph where ph.id='50000000-0000-4000-8000-000000000005'),
-      '50000000-0000-4000-8000-000000000005';
-  end if;
-
   select id into v_quote_a from public.pharmacy_quotes
   where order_id=v_order and pharmacy_id='50000000-0000-4000-8000-000000000005';
   if v_quote_a is null then raise exception 'First pharmacy was not selected deterministically.'; end if;
@@ -175,17 +160,6 @@ begin
     ));
   if v_forwarded<>1 or v_status<>'awaiting_quotes'::public.pharmacy_order_status then
     raise exception 'First pharmacy must forward exactly one missing item; forwarded %, status %.',v_forwarded,v_status;
-  end if;
-  if not exists(
-    select 1 from public.notifications n
-    join public.pharmacy_quotes q on q.order_id=n.related_id
-    join public.pharmacies ph on ph.id=q.pharmacy_id
-    where n.event_type='pharmacy_missing_items_forwarded' and n.related_id=v_order
-      and q.pharmacy_id='50000000-0000-4000-8000-000000000007'
-      and n.recipient_profile_id=ph.profile_id
-      and n.recipient_profile_id<>ph.id
-  ) then
-    raise exception 'Missing-item notification must target the next pharmacy profile, not its facility ID.';
   end if;
   if exists(select 1 from public.pharmacy_quote_items qi
     join public.pharmacy_quotes q on q.id=qi.quote_id
@@ -229,6 +203,39 @@ begin
   end if;
 end
 $pharmacy_flow$;
+
+-- Notification ownership is checked as the privileged test role because the patient must not
+-- be able to read pharmacy-only notifications under notifications_read_own RLS.
+reset role;
+do $notification_audit$
+declare v_order uuid;
+begin
+  select o.id into v_order
+  from public.pharmacy_orders o
+  join public.prescriptions pr on pr.id=o.prescription_id
+  where pr.appointment_id='40000000-0000-4000-8000-000000000001';
+  if v_order is null then raise exception 'Synthetic pharmacy order is missing for notification audit.'; end if;
+  if not exists(
+    select 1 from public.notifications n
+    join public.pharmacy_quotes q on q.order_id=n.related_id
+    join public.pharmacies ph on ph.id=q.pharmacy_id
+    where n.event_type='pharmacy_quote_requested' and n.related_id=v_order
+      and q.pharmacy_id='50000000-0000-4000-8000-000000000005'
+      and n.recipient_profile_id=ph.profile_id
+      and n.recipient_profile_id<>ph.id
+  ) then raise exception 'Initial pharmacy notice must target the selected pharmacy profile.'; end if;
+  if not exists(
+    select 1 from public.notifications n
+    join public.pharmacy_quotes q on q.order_id=n.related_id
+    join public.pharmacies ph on ph.id=q.pharmacy_id
+    where n.event_type='pharmacy_missing_items_forwarded' and n.related_id=v_order
+      and q.pharmacy_id='50000000-0000-4000-8000-000000000007'
+      and n.recipient_profile_id=ph.profile_id
+      and n.recipient_profile_id<>ph.id
+  ) then raise exception 'Missing-item notice must target the next pharmacy profile.'; end if;
+end
+$notification_audit$;
+set local role authenticated;
 
 -- Each operational role passes its own authenticated entry point and is denied another role's entry point.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
