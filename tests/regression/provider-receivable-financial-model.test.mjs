@@ -14,7 +14,7 @@ test('provider commissions are receivables from service providers, not customer 
   assert.match(migration,/partner_get_my_commission_account/);
   assert.match(migration,/admin_record_partner_commission_receipt/);
   assert.match(migration,/partner_commission_receipts/);
-  assert.match(migration,/partner_profile_id=ph\.profile_id/i);
+  assert.match(migration,/partner_profile_id\s*=\s*ph\.profile_id/i);
   assert.match(migration,/platform receivable from pharmacy; customer pays pharmacy directly/i);
   assert.match(providerPortal,/العميل يدفع لك مباشرةً/);
   assert.match(providerPortal,/عمولة المنصة المستحقة عليك فقط/);
@@ -31,7 +31,7 @@ test('only an active admin can approve and record provider-to-platform commissio
 });
 
 test('courier receives delivery cash from customer and owes only the platform share', () => {
-  assert.match(courierPortal,/تحصيل إجمالي رسوم التوصيل من العميل مباشرةً نقدًا/);
+  assert.match(courierPortal,/إجمالي رسوم التوصيل التي تحصلها نقدًا من العميل/);
   assert.match(courierSettlement,/حصة المندوب من رسوم التوصيل/);
   assert.match(courierSettlement,/حصة المنصة فقط تُسجل كمديونية على المندوب/);
   assert.doesNotMatch(courierSettlement,/تحصيل مديونية \(جنيه\)[\s\S]{0,200}مستحقات للمندوب/);
