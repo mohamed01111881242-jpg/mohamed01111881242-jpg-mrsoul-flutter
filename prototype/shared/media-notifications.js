@@ -109,11 +109,11 @@
   }
   async function loadNotifications() {
     const box = $("mpNoticeList"); box.textContent = "جارٍ تحميل الإشعارات…";
-    const { data, error } = await sb.from("notifications").select("id,event_type,title,message,created_at,read_at").order("created_at", { ascending: false }).limit(30);
+    const { data, error } = await sb.from("notifications").select("id,event_type,title,message,created_at,read_at").eq("recipient_profile_id", profile.id).order("created_at", { ascending: false }).limit(30);
     if (error) { box.textContent = "تعذر تحميل الإشعارات: " + error.message; return; }
     const unread = (data || []).filter(x => !x.read_at).length; $("mpUnreadCount").textContent = unread ? "(" + unread + ")" : ""; box.innerHTML = "";
     if (!data || !data.length) { box.textContent = "لا توجد إشعارات حتى الآن."; return; }
-    for (const item of data) { const row = document.createElement("article"); row.className = "mpMediaNotice" + (!item.read_at ? " unread" : ""); const title = document.createElement("b"); title.textContent = item.title; const message = document.createElement("div"); message.textContent = item.message; const time = document.createElement("time"); time.textContent = formatDate(item.created_at); row.append(title, message, time); if (!item.read_at) { const mark = document.createElement("button"); mark.className = "mpMediaBtn"; mark.type = "button"; mark.textContent = "تحديد كمقروء"; mark.onclick = async () => { const { error: updateError } = await sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id); if (updateError) alert(updateError.message); else await loadNotifications(); }; row.appendChild(mark); } box.appendChild(row); }
+    for (const item of data) { const row = document.createElement("article"); row.className = "mpMediaNotice" + (!item.read_at ? " unread" : ""); const title = document.createElement("b"); title.textContent = item.title; const message = document.createElement("div"); message.textContent = item.message; const time = document.createElement("time"); time.textContent = formatDate(item.created_at); row.append(title, message, time); if (!item.read_at) { const mark = document.createElement("button"); mark.className = "mpMediaBtn"; mark.type = "button"; mark.textContent = "تحديد كمقروء"; mark.onclick = async () => { const { error: updateError } = await sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id).eq("recipient_profile_id", profile.id); if (updateError) alert(updateError.message); else await loadNotifications(); }; row.appendChild(mark); } box.appendChild(row); }
   }
   async function openPanel() {
     overlay.style.display = "flex";
