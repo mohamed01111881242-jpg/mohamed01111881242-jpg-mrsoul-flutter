@@ -104,6 +104,8 @@ jobs:
         run: node --test supabase/tests/android-shell-static.test.mjs
       - name: Test admin settings authorization and audit workflow
         run: node --test supabase/tests/admin-settings-edit.test.mjs
+      - name: Test private medical storage and signed URL expiry
+        run: node --test supabase/tests/private-storage-signed-url.test.mjs
 
   full-migration-replay:
     name: Replay hosted migrations, reconciliation fixes, debt and active-role policies, and API-role TRUNCATE hardening on isolated Supabase
