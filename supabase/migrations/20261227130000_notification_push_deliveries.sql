@@ -15,6 +15,13 @@ create table if not exists public.notification_push_deliveries (
   unique (notification_id, device_id)
 );
 
+alter table public.notifications
+  add column if not exists push_queue_checked_at timestamptz;
+
+create index if not exists notifications_push_queue_pending_idx
+  on public.notifications (scheduled_for, created_at)
+  where push_queue_checked_at is null;
+
 create index if not exists notification_push_deliveries_pending_idx
   on public.notification_push_deliveries (next_attempt_at, created_at)
   where status = 'pending';
