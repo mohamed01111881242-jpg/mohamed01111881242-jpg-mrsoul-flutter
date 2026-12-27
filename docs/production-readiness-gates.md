@@ -224,3 +224,12 @@ See [production migration history reconciliation](production-migration-history-r
 - Do not revoke EXECUTE wholesale: these functions include legitimate role workflows. Each must be tested with valid owner, wrong role, inactive account, unrelated record, and unauthenticated contexts before changing grants or function bodies.
 - Leaked-password protection remains disabled in hosted Auth and requires a separate owner/plan decision; it was not changed during this audit.
 
+
+
+### Partner application review audit — implementation in PR, 2026-12-27
+- Added migration `20261227153000_role_application_review_audit.sql` to create an append-only review audit table and an `AFTER UPDATE` trigger for status, courier type, assigned pharmacy, and admin-note changes.
+- The audit stores only changed field names and non-contact operational values. It deliberately does not copy applicant name, phone, email, or free-text admin-note contents.
+- Authenticated clients receive SELECT only; RLS limits reads to active admins. Client INSERT/UPDATE/DELETE and direct EXECUTE on the trigger function are revoked.
+- The partner applications page now displays the audit trail when the migration is present and degrades with a clear message while the migration is pending. No applicant records are modified by this UI change.
+- Added eight pgTAP assertions and wired `supabase test db --local` into the isolated migration workflow. CI's inline JS and courier route checks passed; the isolated database replay and pgTAP run are still in progress and must pass before this change is accepted.
+- This migration has not been applied to the hosted production database.
