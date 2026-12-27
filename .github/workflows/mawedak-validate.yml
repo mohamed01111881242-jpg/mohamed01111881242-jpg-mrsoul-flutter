@@ -19,6 +19,7 @@ on:
       - "prototype/**/*.js"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
+      - "supabase/config.toml"
       - ".github/workflows/mawedak-validate.yml"
 
 jobs:
