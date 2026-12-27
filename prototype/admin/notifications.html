@@ -73,7 +73,8 @@ $("sendForm").addEventListener("submit",async e=>{
  const roles=selectedRoles(),title=$("noticeTitle").value.trim(),message=$("noticeMessage").value.trim();
  if(!roles.length){$("sendStatus").textContent="حدد دورًا واحدًا على الأقل.";return}
  if(!title||!message){$("sendStatus").textContent="اكتب عنوان الإشعار ونصه.";return}
- if(!window.confirm("تأكيد إرسال إشعار داخل المنصة إلى الحسابات النشطة المحددة؟"))return;\n $("sendBtn").disabled=true;$("sendStatus").textContent="جارٍ جلب الحسابات النشطة…";
+ if(!window.confirm("تأكيد إرسال إشعار داخل المنصة إلى الحسابات النشطة المحددة؟"))return;
+ $("sendBtn").disabled=true;$("sendStatus").textContent="جارٍ جلب الحسابات النشطة…";
  try{
   const {data:recipients,error:recipientsError}=await sb.from("profiles").select("id,role").eq("is_active",true).in("role",roles);
   if(recipientsError)throw recipientsError;if(!recipients?.length)throw new Error("لا توجد حسابات نشطة ضمن الاختيار.");
@@ -103,6 +104,7 @@ $("soundPreviewBtn").addEventListener("click",async()=>{
  const status=$("soundPreviewStatus"),button=$("soundPreviewBtn");button.disabled=true;status.textContent="جارٍ تشغيل نغمة الاختبار…";
  try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw new Error("المتصفح لا يدعم تشغيل الصوت هنا.");const ctx=new Audio();if(ctx.state==="suspended")await ctx.resume();[660,880,660].forEach((hz,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+i*.22;osc.type="sine";osc.frequency.value=hz;osc.connect(gain);gain.connect(ctx.destination);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.09,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.17);osc.start(start);osc.stop(start+.19)});status.textContent="نجح اختبار الصوت أثناء فتح الصفحة. لا يختبر الإشعارات أو الصوت في الخلفية.";setTimeout(()=>ctx.close(),1100)}catch(err){status.textContent=err.message||"تعذر تشغيل صوت الاختبار."}finally{button.disabled=false}
 });
-\n$("logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();adminProfile=null;$("adminPanel").hidden=true;$("loginPanel").hidden=false;$("password").value=""});
+
+$("logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();adminProfile=null;$("adminPanel").hidden=true;$("loginPanel").hidden=false;$("password").value=""});
 </script>
 <script src="/prototype/shared/auth-recovery.js"></script></body></html>

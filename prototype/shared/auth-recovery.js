@@ -12,7 +12,7 @@
   const status=document.createElement("span");status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.style.cssText="font-size:12px;color:#526477";
   button.addEventListener("click",async()=>{
     const emailInput=(host.querySelector('input[type="email"]'))||document.querySelector('input[type="email"]');
-    const email=emailInput?.value?.trim();
+    const email=String(emailInput?.value??"").normalize("NFKC").replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,"").trim().toLowerCase();
     if(!email){status.textContent="اكتب بريدك الإلكتروني أولًا.";emailInput?.focus();return;}
     button.disabled=true;status.textContent="جارٍ إرسال رابط الاستعادة…";
     try{
