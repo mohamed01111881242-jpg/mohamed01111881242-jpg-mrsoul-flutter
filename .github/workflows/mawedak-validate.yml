@@ -169,6 +169,12 @@ jobs:
             psql "$TEST_DATABASE_URL" --set ON_ERROR_STOP=1 --file "$test_file"
             echo "::endgroup::"
           done
+          echo "::group::Apply pending courier-ledger serialization migration in isolated database only"
+          psql "$TEST_DATABASE_URL" --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/pending-migrations/20261226130000_courier_ledger_serialization.sql"
+          echo "::endgroup::"
+          echo "::group::Courier ledger serialization SQL regression"
+          psql "$TEST_DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/courier_ledger_serialization.sql
+          echo "::endgroup::"
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
