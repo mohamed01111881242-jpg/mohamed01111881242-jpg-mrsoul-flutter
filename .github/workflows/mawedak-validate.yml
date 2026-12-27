@@ -139,7 +139,7 @@ jobs:
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
-      - name: Run courier debt, prescription, delivery-proof, and TRUNCATE privilege regression tests
+      - name: Run appointment, prescription, pharmacy, courier, debt, storage, and privilege regression tests
         shell: bash
         run: |
           set -euo pipefail
@@ -149,6 +149,10 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/revoke_authenticated_truncate_privileges.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_delivery_proof_read.test.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_workflow_attachment_reads.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/appointments_privacy.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/doctor_prescriptions.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_quote_workflow.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_dispatch.sql
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
