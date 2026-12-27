@@ -129,3 +129,10 @@
   $("mpCameraClose").addEventListener("click", closeCamera); $("mpCameraCapture").addEventListener("click", capturePhoto); $("mpRecordSelect").addEventListener("change", () => { if (sb) loadAttachments(); });
   window.addEventListener("pagehide", closeCamera);
 })();
+/* Load the account-level notification settings and foreground Realtime listener. */
+(() => {
+  const script = document.createElement("script");
+  script.src = "/prototype/shared/notification-preferences.js";
+  script.defer = true;
+  document.head.appendChild(script);
+})();
