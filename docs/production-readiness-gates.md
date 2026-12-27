@@ -208,7 +208,7 @@ This section records the latest live checks and supersedes older counts where th
 - The live `public` schema currently has 51 base tables; all 51 have RLS enabled.
 - The appointment reminder cron is active and had 1,440 successful executions in the preceding 24-hour check.
 - Live migration history currently contains 51 entries through `20261227133905`.
-- `commission_ledger` exists. The queried `partner_commission_receivable_accounts` table does not exist.
+- `commission_ledger` exists. The proposed `partner_commission_receipts` table from the current feature branch migration is not yet present in production; the feature branch also contains `partner_get_my_commission_account()` and admin approval/receipt RPCs, but they remain unmerged/unapplied.
 - The live profiles table contains exactly one profile, role `admin`; no patient, doctor, pharmacy, courier, diagnostic-center, or support test accounts are present.
 - The courier-start Edge Function remains fail-closed when private routing URL/token are absent. No real delivery route can be started through that path until the owner-controlled HTTPS router is configured and tested.
 - The latest Vercel preview built from commit `9996470c6736755cfdc44e2cac972ca59afb4f58` is READY. The public entry page and patient, doctor, pharmacy, courier, admin-preview, and partner-application paths returned successfully. The admin page explicitly identifies its values/actions as simulation-only.
