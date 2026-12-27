@@ -94,7 +94,7 @@ jobs:
           node --check prototype/shared/media-notifications.js
 
   full-migration-replay:
-    name: Replay 50 hosted migrations plus five reconciliation migrations on isolated Supabase
+    name: Replay 50 hosted migrations plus six reconciliation and feature migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -121,7 +121,7 @@ jobs:
           echo "Confirmed 50 hosted-applied migrations plus six reconciliation/feature migrations; pending courier migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 55 historical and reconciliation migrations
+      - name: Rebuild local database from 56 historical, reconciliation, and feature migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
