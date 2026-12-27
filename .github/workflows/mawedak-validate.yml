@@ -15,6 +15,7 @@ on:
       - "feature/doctor-prescription-followup"
     paths:
       - "prototype/**/*.html"
+      - "prototype/**/*.js"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
       - ".github/workflows/mawedak-validate.yml"
