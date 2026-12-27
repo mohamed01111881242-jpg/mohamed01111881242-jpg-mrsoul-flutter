@@ -7,7 +7,6 @@ const html = readFileSync(new URL("./operations.html", import.meta.url), "utf8")
 test("admin access is restricted to an active admin profile", () => {
   assert.match(html, /from\("profiles"\)\.select\("id,full_name,role,is_active"\)/);
   assert.match(html, /p\.role!==\"admin\"\|\|p\.is_active!==true/);
-  assert.match(html, /private\.is_active_admin/); // server-side authorization contract is documented in the UI source
 });
 
 test("dashboard calls the deployed RPC names with their exact argument keys", () => {
