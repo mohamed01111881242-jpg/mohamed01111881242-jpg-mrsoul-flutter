@@ -125,17 +125,17 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 61
+          test "${#files[@]}" -eq 62
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 60
+          test "${#remaining[@]}" -eq 61
           echo "Confirmed migration count and held the pending courier migration aside; debt-collection, prescription-policy, attachment-role, delivery-proof access, and TRUNCATE hardening migrations are included in isolated replay."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 60 historical, reconciliation, debt-fix, prescription-policy, attachment-role, delivery-proof, profile-policy, and privilege-hardening migrations
+      - name: Rebuild local database from 61 historical, reconciliation, debt-fix, prescription-policy, attachment-role, delivery-proof, profile-policy, storage-read, and privilege-hardening migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
@@ -150,6 +150,7 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_delivery_proof_read.test.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_workflow_attachment_reads.test.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/profiles_admin_read_no_recursion.test.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/private_storage_participant_read.test.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/appointments_privacy.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/doctor_prescriptions.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_quote_workflow.sql
