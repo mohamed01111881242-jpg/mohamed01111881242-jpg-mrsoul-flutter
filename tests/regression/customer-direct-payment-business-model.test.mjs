@@ -11,6 +11,8 @@ const courierSerialization = read('supabase/migrations/20261226130000_courier_le
 const partnerAccountUi = read('prototype/shared/partner-financial-account.html');
 const partnerAdminUi = read('prototype/admin/partner-settlement.html');
 const courierAdminUi = read('prototype/admin/courier-settlement.html');
+const patientAccountUi = read('prototype/patient/account.html');
+const patientBookingUi = read('prototype/patient/availability.html');
 
 test('platform does not enable customer collection and partner fees are receivables only', () => {
   assert.match(partnerBase, /collection_enabled boolean not null default false check \(collection_enabled = false\)/i);
@@ -45,6 +47,9 @@ test('provider and admin financial screens describe direct customer payment and 
   assert.match(partnerAccountUi, /لا تخصم المنصة قيمة الكشف أو الدواء من العميل/i);
   assert.match(partnerAdminUi, /مقدم الخدمة يحصل قيمة الخدمة من العميل مباشرة/i);
   assert.match(partnerAdminUi, /تسجيل استلام العمولة/i);
+  assert.match(patientAccountUi, /تدفع قيمة كل صنف للصيدلية التي توفره مباشرةً/i);
+  assert.match(patientAccountUi, /رسوم التوصيل للمندوب نقدًا عند الاستلام/i);
+  assert.match(patientBookingUi, /تدفع قيمة الكشف للطبيب أو العيادة مباشرةً/i);
 });
 
 test('no partner receivable is recorded as customer money collected by the platform', () => {
