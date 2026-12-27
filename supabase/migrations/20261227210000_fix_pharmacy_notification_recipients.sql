@@ -139,14 +139,14 @@ begin
          or nullif(btrim(v_item->>'pharmacist_note'),'') is null) then
       raise exception 'البديل المقترح يحتاج اسمًا وملاحظة توضيحية.';
     end if;
-    update public.pharmacy_quote_items
+    update public.pharmacy_quote_items qi
     set available=v_available,
         unit_price_piasters=v_price,
         offered_medicine_name=nullif(btrim(v_item->>'offered_medicine_name'),''),
         offered_strength=nullif(btrim(v_item->>'offered_strength'),''),
         substitution_requested=coalesce((v_item->>'substitution_requested')::boolean,false),
         pharmacist_note=nullif(btrim(v_item->>'pharmacist_note'),'')
-    where quote_id=p_quote_id and prescription_item_id=v_item_id;
+    where qi.quote_id=p_quote_id and qi.prescription_item_id=v_item_id;
   end loop;
 
   select coalesce(sum(qi.unit_price_piasters),0) into v_subtotal
