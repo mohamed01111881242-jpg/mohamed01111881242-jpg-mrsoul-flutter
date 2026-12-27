@@ -2,3 +2,6 @@ project_id = "mawedak-pharma"
 
 [functions.send-web-push]
 verify_jwt = false
+
+[functions.get-web-push-config]
+verify_jwt = false
