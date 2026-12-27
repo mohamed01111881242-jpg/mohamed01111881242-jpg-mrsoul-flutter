@@ -4,6 +4,7 @@ do $$
 declare
   v_function oid;
   v_event_check text;
+  v_function_source text;
 begin
   select p.oid into v_function
   from pg_proc p
@@ -32,6 +33,31 @@ begin
 
   if v_event_check is null or position('weekly_settlement_reminder' in v_event_check)=0 then
     raise exception 'weekly settlement reminder event type is not allowed';
+  end if;
+
+  select pg_get_functiondef(v_function) into v_function_source;
+  if position('Africa/Cairo' in v_function_source)=0
+     or position('11:00' in v_function_source)=0
+     or position('13:00' in v_function_source)=0
+     or position('17:00' in v_function_source)=0
+     or position('21:00' in v_function_source)=0 then
+    raise exception 'Cairo Thursday reminder slots are incomplete';
+  end if;
+
+  if position('commission_ledger' in v_function_source)=0
+     or position('courier_ledger' in v_function_source)=0
+     or position('weekly-settlement-' in v_function_source)=0 then
+    raise exception 'provider/courier receivable or deduplication logic is missing';
+  end if;
+
+  if position('insert into public.notifications' in lower(v_function_source))=0
+     or position('insert into public.commission_ledger' in lower(v_function_source))>0
+     or position('insert into public.courier_ledger' in lower(v_function_source))>0 then
+    raise exception 'reminder function must enqueue notices only, not post financial entries';
+  end if;
+
+  if exists(select 1 from cron.job where jobname='mawedak-weekly-settlement-reminders') then
+    raise exception 'weekly settlement cron must remain disabled until push/device readiness is confirmed';
   end if;
 end;
 $$;
