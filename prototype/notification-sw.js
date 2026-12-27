@@ -9,8 +9,6 @@ self.addEventListener("push", event => {
   const title = String(payload.title || "موعدك فارما").slice(0, 80);
   const options = {
     body: String(payload.body || "لديك إشعار جديد. افتح المنصة لمعرفة التفاصيل.").slice(0, 180),
-    icon: "/prototype/assets/icon-192.png",
-    badge: "/prototype/assets/badge-72.png",
     tag: String(payload.tag || "mawedak-general"),
     renotify: false,
     data: { url: "/prototype/" }
