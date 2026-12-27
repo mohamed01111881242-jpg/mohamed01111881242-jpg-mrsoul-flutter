@@ -113,8 +113,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 57
-          echo "Confirmed 50 hosted-applied migrations, five reconciliation migrations, one PR audit migration, and one courier profile schema fix; pending courier ledger migration excluded."
+          test "${#remaining[@]}" -eq 56
+          echo "Confirmed 57 source migration files; one pending courier-ledger migration is held aside and the other 56 are replayed locally, including the new courier profile schema fix."
       - name: Start isolated Supabase stack
         run: |
           if ! npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
