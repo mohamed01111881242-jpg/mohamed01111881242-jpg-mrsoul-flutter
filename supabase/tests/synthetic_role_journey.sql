@@ -149,7 +149,7 @@ begin
   end if;
 
   select order_id into v_order
-  from public.patient_request_pharmacy_delivery(v_prescription,'عنوان توصيل اختباري غير حقيقي','العبور',30.10,31.30);
+  from public.patient_request_pharmacy_delivery(v_prescription,'عنوان توصيل اختباري غير حقيقي','العبور');
   if v_order is null then raise exception 'Patient pharmacy delivery request was not created.'; end if;
 
   select id into v_quote_a from public.pharmacy_quotes
