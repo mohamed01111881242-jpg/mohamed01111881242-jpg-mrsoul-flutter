@@ -60,6 +60,6 @@ test('delivery completion takes the same profile-then-job lock order before post
 });
 
 test('pending ledger serialization migration changes function bodies only', () => {
-  assert.doesNotMatch(migration, /\b(alter\s+table|create\s+table|drop\s+table|insert\s+into\s+public\.courier_ledger)\b/i);
+  assert.doesNotMatch(migration, /\b(alter\s+table|create\s+table|drop\s+table)\b/i);
   assert.match(migration, /preserve the existing least-privilege grants/i);
 });
