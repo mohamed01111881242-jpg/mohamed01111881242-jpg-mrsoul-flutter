@@ -78,6 +78,9 @@ begin
   where appointment_id='40000000-0000-4000-8000-000000000001'
     and doctor_id='20000000-0000-4000-8000-000000000003' and status='issued';
   if n<>1 then raise exception 'Doctor prescription positive path did not persist exactly one prescription.'; end if;
+  -- Switch the JWT identity to Doctor B before testing cross-doctor access.
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
   begin
     perform * from public.doctor_issue_prescription(
       '40000000-0000-4000-8000-000000000001',null,null,null,
