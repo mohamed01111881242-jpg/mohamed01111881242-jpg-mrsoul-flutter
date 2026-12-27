@@ -107,14 +107,14 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 61
+          test "${#files[@]}" -eq 62
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 60
-          echo "Confirmed 61 source migration files; one pending courier-ledger migration is held aside and the other 60 are replayed locally, including courier profile, RLS recursion, follow-up notification, and service-area delivery-control fixes."
+          test "${#remaining[@]}" -eq 61
+          echo "Confirmed 62 source migration files; one pending courier-ledger migration is held aside and the other 61 are replayed locally, including courier profile, RLS recursion, follow-up notification, and service-area delivery-control fixes."
       - name: Start isolated Supabase stack
         run: |
           if ! npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
@@ -142,7 +142,7 @@ jobs:
             exit 1
           fi
           echo "Local Supabase stack started; local development credentials were suppressed."
-      - name: Rebuild local database from 60 hosted, reconciliation, and PR migrations
+      - name: Rebuild local database from 61 hosted, reconciliation, and PR migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Run isolated partner-audit pgTAP regression test
         shell: bash
