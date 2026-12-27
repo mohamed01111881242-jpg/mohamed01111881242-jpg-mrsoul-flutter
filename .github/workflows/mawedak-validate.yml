@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
       - "supabase/functions/**/*.ts"
+      - "supabase/config.toml"
       - ".github/workflows/mawedak-validate.yml"
   push:
     branches:
