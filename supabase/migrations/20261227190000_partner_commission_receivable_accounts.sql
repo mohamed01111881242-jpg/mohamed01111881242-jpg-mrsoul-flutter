@@ -158,6 +158,38 @@ grant execute on function public.partner_get_my_commission_account() to authenti
 grant execute on function public.admin_approve_partner_commission(uuid,text) to authenticated;
 grant execute on function public.admin_record_partner_commission_receipt(uuid,text) to authenticated;
 
+
+create or replace function public.admin_get_partner_commissions()
+returns table(
+  ledger_id uuid,
+  source_type text,
+  source_id uuid,
+  partner_profile_id uuid,
+  partner_name text,
+  partner_role public.account_role,
+  commission_piasters integer,
+  commission_status text,
+  calculated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if not private.is_active_admin() then raise exception 'غير مصرح بعرض حسابات مقدمي الخدمة.'; end if;
+  return query
+  select cl.id,cl.source_type,cl.source_id,cl.partner_profile_id,p.full_name,p.role,
+    cl.fixed_fee_piasters,cl.status,cl.calculated_at
+  from public.commission_ledger cl
+  left join public.profiles p on p.id=cl.partner_profile_id
+  order by case cl.status when 'pending_review' then 1 when 'reviewed' then 2 when 'approved' then 3 else 4 end,
+    cl.calculated_at desc;
+end;
+$function$;
+revoke all on function public.admin_get_partner_commissions() from public,anon;
+grant execute on function public.admin_get_partner_commissions() to authenticated;
+
 -- Replace the pharmacy trigger so each accepted quote is charged to the correct pharmacy profile.
 create or replace function public.record_pharmacy_commissions()
 returns trigger language plpgsql security definer set search_path = ''
