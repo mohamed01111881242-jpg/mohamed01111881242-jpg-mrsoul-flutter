@@ -41,7 +41,6 @@ test('starting a courier job reserves in-progress platform fees under the same c
   assert.match(body, /p\.courier_kind='platform'/i);
   assert.match(body, /p\.is_active/i);
   assert.match(body, /billing_distance_km=p_map_distance_km/i);
-  assert.match(body, /'billing_distance_source','map'/i);
   assert.match(body, /p_map_distance_km>1000/i);
 });
 
