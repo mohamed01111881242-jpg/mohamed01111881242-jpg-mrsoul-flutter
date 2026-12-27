@@ -243,6 +243,156 @@ begin
   ) then raise exception 'Missing-item notice must target the next pharmacy profile.'; end if;
 end
 $notification_audit$;
+
+-- End-to-end courier lifecycle. Dispatch fixture is created by the privileged test role;
+-- the server-side route RPC, ordered pickups, GPS audit, cash confirmation, and ledger
+-- settlement are then exercised under their actual service/courier roles.
+do $courier_fixture$
+declare v_order uuid;
+begin
+  select o.id into v_order
+  from public.pharmacy_orders o
+  join public.prescriptions pr on pr.id=o.prescription_id
+  where pr.appointment_id='40000000-0000-4000-8000-000000000001';
+  if v_order is null then raise exception 'Synthetic approved pharmacy order is missing for courier flow.'; end if;
+
+  insert into public.delivery_jobs(
+    id,order_id,courier_profile_id,status,billing_distance_km,gps_distance_km,
+    rate_per_km_piasters,courier_share_percent,platform_share_percent,
+    delivery_fee_piasters,courier_share_piasters,platform_share_piasters,
+    cash_collected,assigned_at,billing_distance_source,settings_snapshot
+  ) values (
+    '80000000-0000-4000-8000-000000000001',v_order,
+    '20000000-0000-4000-8000-000000000006','assigned',0,null,
+    100,70,30,0,0,0,false,now(),'map',
+    '{"price_per_km_piasters":100,"courier_share_percent":70,"platform_share_percent":30,"minimum_delivery_fee_piasters":0,"maximum_delivery_fee_piasters":null,"courier_debt_limit_piasters":5000,"gps_audit_enabled":true,"gps_audit_threshold_km":2,"cash_collection_enabled":true}'::jsonb
+  );
+
+  insert into public.delivery_stops(
+    id,delivery_job_id,pharmacy_id,stop_order,address_snapshot,latitude,longitude
+  ) values
+    ('70000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000001',
+     '50000000-0000-4000-8000-000000000005','1','Synthetic Pharmacy A · Test address · العبور',30.15,31.35),
+    ('70000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000001',
+     '50000000-0000-4000-8000-000000000007','2','Synthetic Pharmacy B · Test address · العبور',30.20,31.40);
+end
+$courier_fixture$;
+
+set local role service_role;
+do $courier_start$
+declare v_fee integer; v_distance numeric;
+begin
+  select delivery_fee_piasters,map_distance_km into v_fee,v_distance
+  from public.courier_start_delivery_server(
+    '80000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000006',30.10,31.30,4.25
+  );
+  if v_distance<>4.25 or v_fee<>425 then
+    raise exception 'Map-distance billing mismatch: expected 4.25 km and 425 piasters, got % km and % piasters.',v_distance,v_fee;
+  end if;
+end
+$courier_start$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated"}',true);
+do $courier_pickup_and_gps$
+declare v_recorded boolean;
+begin
+  begin
+    perform * from public.courier_pickup_delivery_stop(
+      '80000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000002'
+    );
+    raise exception 'FAIL: courier picked up the second pharmacy before the first.';
+  exception when others then
+    if sqlerrm='FAIL: courier picked up the second pharmacy before the first.' then raise; end if;
+    if sqlerrm not like '%المحطة السابقة أولًا%' then raise exception 'Unexpected pickup-order rejection: %',sqlerrm; end if;
+  end;
+
+  perform * from public.courier_pickup_delivery_stop(
+    '80000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000001'
+  );
+  perform * from public.courier_pickup_delivery_stop(
+    '80000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000002'
+  );
+  select recorded into v_recorded from public.courier_record_gps_sample(
+    '80000000-0000-4000-8000-000000000001',30.10,31.30
+  );
+  if not coalesce(v_recorded,false) then raise exception 'First GPS audit sample was not recorded.'; end if;
+end
+$courier_pickup_and_gps$;
+
+reset role;
+insert into public.delivery_gps_samples(delivery_job_id,courier_profile_id,latitude,longitude,created_at)
+values('80000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000006',30.20,31.40,now()+interval '6 seconds');
+insert into storage.objects(bucket_id,name,owner_id)
+values('mawedak-private-files','10000000-0000-4000-8000-000000000006/delivery-proof/synthetic-proof.jpg','10000000-0000-4000-8000-000000000006');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated"}',true);
+do $courier_cash_settlement$
+begin
+  begin
+    perform * from public.courier_complete_delivery(
+      '80000000-0000-4000-8000-000000000001',0,false,
+      'Synthetic Recipient','Synthetic test confirmation',
+      '10000000-0000-4000-8000-000000000006/delivery-proof/synthetic-proof.jpg'
+    );
+    raise exception 'FAIL: delivery completed without cash confirmation.';
+  exception when others then
+    if sqlerrm='FAIL: delivery completed without cash confirmation.' then raise; end if;
+    if sqlerrm not like '%أكد استلام المبلغ النقدي%' then raise exception 'Unexpected cash-confirmation rejection: %',sqlerrm; end if;
+  end;
+
+  perform * from public.courier_complete_delivery(
+    '80000000-0000-4000-8000-000000000001',0,true,
+    'Synthetic Recipient','Synthetic test confirmation',
+    '10000000-0000-4000-8000-000000000006/delivery-proof/synthetic-proof.jpg'
+  );
+end
+$courier_cash_settlement$;
+
+reset role;
+do $courier_assertions$
+declare v_billing numeric;v_gps numeric;v_fee integer;v_courier_share integer;v_platform_share integer;v_cash boolean;v_status public.delivery_status;
+begin
+  select billing_distance_km,gps_distance_km,delivery_fee_piasters,
+         courier_share_piasters,platform_share_piasters,cash_collected,status
+  into v_billing,v_gps,v_fee,v_courier_share,v_platform_share,v_cash,v_status
+  from public.delivery_jobs where id='80000000-0000-4000-8000-000000000001';
+
+  if v_status<>'delivered'::public.delivery_status or not v_cash then
+    raise exception 'Courier cash handoff did not complete the delivery.';
+  end if;
+  if v_billing<>4.25 or v_fee<>425 then
+    raise exception 'GPS must not alter map billing: map %, fee %.',v_billing,v_fee;
+  end if;
+  if v_gps is null or v_gps<10 then
+    raise exception 'GPS audit distance should differ from map billing and be retained; got %.',v_gps;
+  end if;
+  if v_courier_share<>298 or v_platform_share<>127 then
+    raise exception 'Courier/platform split mismatch: % / %.',v_courier_share,v_platform_share;
+  end if;
+  if (select count(*) from public.delivery_stops
+      where delivery_job_id='80000000-0000-4000-8000-000000000001' and picked_up_at is not null)<>2 then
+    raise exception 'Both pharmacy stops must be recorded as picked up.';
+  end if;
+  if not exists(select 1 from public.courier_ledger
+    where delivery_job_id='80000000-0000-4000-8000-000000000001'
+      and entry_type='delivery_share' and amount_piasters=298) then
+    raise exception 'Courier share was not posted to the ledger.';
+  end if;
+  if not exists(select 1 from public.courier_ledger
+    where delivery_job_id='80000000-0000-4000-8000-000000000001'
+      and entry_type='platform_fee' and amount_piasters=127) then
+    raise exception 'Platform cash receivable was not posted to the ledger.';
+  end if;
+end
+$courier_assertions$;
+
 set local role authenticated;
 
 -- Each operational role passes its own authenticated entry point and is denied another role's entry point.
