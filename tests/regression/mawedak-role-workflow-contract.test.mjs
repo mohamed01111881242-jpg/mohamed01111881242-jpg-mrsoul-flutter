@@ -76,7 +76,9 @@ test('courier UI calls server route calculation, ordered pickup, GPS audit and c
   assert.match(courierSql, /create or replace function public\.admin_dispatch_pharmacy_order/i);
   assert.match(courierSql, /create or replace function public\.courier_pickup_delivery_stop/i);
   assert.match(courierSql, /create or replace function public\.courier_complete_delivery/i);
-  assert.match(courierSql, /v_job\.billing_distance_km/i);
+  assert.match(courierSql, /billing_distance_km=p_map_distance_km/i);
+  assert.match(courierSql, /'billing_distance_source','map'/i);
+  assert.match(courierSql, /gps_distance_km=case when v_gps_enabled then 0 else null end/i);
 });
 
 test('courier client does not submit a client-calculated distance as the billing source', () => {
