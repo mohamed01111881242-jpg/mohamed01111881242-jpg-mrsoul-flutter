@@ -273,3 +273,10 @@ See [production migration history reconciliation](production-migration-history-r
 
 
 - Follow-up CI run `52069149757` exposed the designated-admin-only profile guard when the synthetic test attempted to create a fake admin. The test was corrected to use six non-admin actors rather than weakening the guard; rerun pending for commit `eb977383fc75ecbc9b43fd743172ef4c22487eb0`.
+
+
+### CI-discovered recursive profiles RLS defect — 2026-12-27
+- The synthetic patient profile visibility assertion exposed a real policy defect: `profiles_admin_read_all` queried `public.profiles` from a SELECT policy on that same table, causing PostgreSQL's `infinite recursion detected in policy for relation "profiles"`.
+- Added `20261227180000_fix_profiles_admin_read_recursion.sql`, replacing the self-referential policy predicate with the existing SECURITY DEFINER helper `private.is_active_admin()`. The helper checks the designated active admin identity without evaluating the profiles RLS policy recursively.
+- Updated the isolated migration replay's exact source count from 58 to 59 and replay count from 57 to 58 (the separate courier-ledger migration remains held aside).
+- This fix is limited to the PR branch and local CI replay; it has not been applied to hosted Supabase. The synthetic role suite must pass on the next run before this repair is considered validated.
