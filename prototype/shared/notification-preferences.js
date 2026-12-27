@@ -125,6 +125,10 @@
   $("mpnpClose").addEventListener("click",()=>overlay.style.display="none");
   overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.style.display="none"});
   $("mpnpSave").addEventListener("click",async()=>{try{$("mpnpSave").disabled=true;status("جارٍ حفظ التفضيلات…");await savePreferences()}catch(error){status(error.message||"تعذر الحفظ.",true)}finally{$("mpnpSave").disabled=false}});
-  client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){profile=null;preferences=null;if(channel){client.removeChannel(channel);channel=null}}else if(event==="SIGNED_IN"){profile=null}});
+  async function bootRealtime(){
+    try{if(!profile)await loadProfile();if(!preferences)await loadPreferences();startRealtime()}catch(_){}
+  }
+  client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){profile=null;preferences=null;if(channel){client.removeChannel(channel);channel=null}}else if(event==="SIGNED_IN"){profile=null;preferences=null;window.setTimeout(bootRealtime,0)}});
+  client.auth.getSession().then(({data})=>{if(data?.session)bootRealtime()}).catch(()=>{});
   window.addEventListener("pagehide",()=>{if(channel)client.removeChannel(channel);if(audioContext)audioContext.close().catch(()=>{})});
 })();
