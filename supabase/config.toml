@@ -1,5 +1,10 @@
 project_id = "mawedak-pharma"
 
+# Isolated CI database ports: avoid collisions with runner-hosted services.
+[db]
+port = 55432
+shadow_port = 55430
+
 [functions.send-web-push]
 verify_jwt = false
 
