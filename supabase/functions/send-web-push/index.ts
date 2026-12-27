@@ -67,7 +67,7 @@ function quietUntil(p: Preference, now = new Date()): Date | null {
   }
 }
 
-async function markScanned(db: ReturnType<typeof createClient>, notificationId: string, at: string) {
+async function markScanned(db: any, notificationId: string, at: string) {
   const { error } = await db.from("notifications")
     .update({ push_queue_checked_at: at })
     .eq("id", notificationId)
@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     webpush.setVapidDetails(subject, publicKey, privateKey);
-    const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const db: any = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const now = new Date().toISOString();
     const { data: notifications, error: notificationError } = await db
       .from("notifications")
