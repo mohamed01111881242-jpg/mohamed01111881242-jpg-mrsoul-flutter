@@ -264,8 +264,8 @@ begin
     select latitude,longitude,
       lag(latitude) over(order by created_at,id) prev_lat,
       lag(longitude) over(order by created_at,id) prev_lng
-    from public.delivery_gps_samples
-    where delivery_job_id=v_job.id
+    from public.delivery_gps_samples as gps
+    where gps.delivery_job_id=v_job.id
   )
   select count(*)::integer,
     coalesce(sum(
