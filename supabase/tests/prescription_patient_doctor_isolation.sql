@@ -5,29 +5,29 @@ begin;
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
- ('a1000000-0000-4000-8000-000000000005','authenticated','authenticated','fixture-patient-b@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
- ('a1000000-0000-4000-8000-000000000006','authenticated','authenticated','fixture-doctor-b@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
+ ('a1000000-0000-4000-8000-000000000015','authenticated','authenticated','fixture-patient-b@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+ ('a1000000-0000-4000-8000-000000000016','authenticated','authenticated','fixture-doctor-b@mawaedak.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
 on conflict (id) do nothing;
 
 insert into public.profiles (id,user_id,full_name,role,area,is_active)
 values
- ('a2000000-0000-4000-8000-000000000005','a1000000-0000-4000-8000-000000000005','Fixture Patient B','patient','العبور',true),
- ('a2000000-0000-4000-8000-000000000006','a1000000-0000-4000-8000-000000000006','Fixture Doctor B','doctor','العبور',true)
+ ('a2000000-0000-4000-8000-000000000015','a1000000-0000-4000-8000-000000000015','Fixture Patient B','patient','العبور',true),
+ ('a2000000-0000-4000-8000-000000000016','a1000000-0000-4000-8000-000000000016','Fixture Doctor B','doctor','العبور',true)
 on conflict (id) do nothing;
 
 insert into public.appointments (id,patient_id,doctor_id,clinic_id,starts_at,status,price_piasters)
 values
- ('a4000000-0000-4000-8000-000000000005','a2000000-0000-4000-8000-000000000005','a2000000-0000-4000-8000-000000000006','a3000000-0000-4000-8000-000000000001',now(),'completed',0)
+ ('a4000000-0000-4000-8000-000000000015','a2000000-0000-4000-8000-000000000015','a2000000-0000-4000-8000-000000000016','a3000000-0000-4000-8000-000000000001',now(),'completed',0)
 on conflict (id) do nothing;
 
 insert into public.prescriptions (id,appointment_id,patient_id,doctor_id,status,issued_at)
 values
- ('a5000000-0000-4000-8000-000000000005','a4000000-0000-4000-8000-000000000005','a2000000-0000-4000-8000-000000000005','a2000000-0000-4000-8000-000000000006','issued',now())
+ ('a5000000-0000-4000-8000-000000000015','a4000000-0000-4000-8000-000000000015','a2000000-0000-4000-8000-000000000015','a2000000-0000-4000-8000-000000000016','issued',now())
 on conflict (id) do nothing;
 
 insert into public.prescription_items (id,prescription_id,medicine_name,dosage,quantity,sort_order)
 values
- ('a6000000-0000-4000-8000-000000000005','a5000000-0000-4000-8000-000000000005','Fixture medicine B','once daily','1',1)
+ ('a6000000-0000-4000-8000-000000000015','a5000000-0000-4000-8000-000000000015','Fixture medicine B','once daily','1',1)
 on conflict (id) do nothing;
 
 -- Patient A must see only their own two prescriptions and their two items.
@@ -46,7 +46,7 @@ end
 $patient_a$;
 
 -- Patient B must see only the prescription issued to Patient B.
-select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000005',true);
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000015',true);
 do $patient_b$
 declare v_prescriptions integer; v_items integer;
 begin
@@ -72,7 +72,7 @@ end
 $doctor_a$;
 
 -- Doctor B must see only the prescription they authored.
-select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000006',true);
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000016',true);
 do $doctor_b$
 declare v_prescriptions integer; v_items integer;
 begin
