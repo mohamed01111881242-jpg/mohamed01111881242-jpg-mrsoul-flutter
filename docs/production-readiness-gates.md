@@ -195,3 +195,23 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 See [production migration history reconciliation](production-migration-history-reconciliation.md) for the read-only inventory and safe recovery sequence.
 
 **Release status:** full Supabase E2E remains BLOCKED until the source migration chain can reconstruct the application schema from an empty local environment. Do not use production as a test environment.
+
+
+---
+
+## Admin settings verification — 2026-12-27
+
+### Verified from the current preview source and hosted schema (read-only inspection)
+- The admin overview at `prototype/admin/index.html` is a demonstration dashboard: its counters, charts, recent appointments, and sample operational queues are hard-coded synthetic examples. It correctly labels itself as a demo and states that it does not perform real bookings or cash collection.
+- The actual settings page at `prototype/admin/settings.html` authenticates the active admin profile and reads the singleton rows from `delivery_settings`, `commission_settings`, and `notification_settings`. It is explicitly read-only; it does not issue UPDATE/INSERT/DELETE requests.
+- Hosted RLS inspection confirmed `delivery_settings` is restricted to `private.is_active_admin()`. `commission_settings` and `notification_settings` also have active-admin policies. The commission UPDATE policy additionally requires `collection_enabled = false`; do not expose a UI control that can enable collection until payment and settlement acceptance tests pass.
+- Audit triggers exist for delivery, commission, and notification settings. The settings page reads the corresponding audit tables; audit history is not a substitute for testing a settings change end-to-end.
+
+### Remaining admin-settings gates
+- [ ] Build an editable settings workflow only against an isolated non-production database first; do not connect preview write controls to the hosted production project.
+- [ ] Validate numeric bounds and invariants server-side: delivery fee non-negative, courier/platform shares sum to 100, debt limit non-negative, maximum fee not below minimum fee, billing distance source remains map, and GPS remains audit-only.
+- [ ] Verify every accepted update writes the correct audit record with the authenticated admin identity and that rejected/unauthorized updates leave both settings and audit history unchanged.
+- [ ] Keep commission collection disabled until cash/electronic collection, refunds, reconciliation, and accounting acceptance tests are complete.
+- [ ] Replace demo counters and sample queues with explicitly sourced live queries only after role-scoped data access and privacy tests pass; otherwise keep the demo label prominent.
+
+**Safety boundary:** this checkpoint used read-only schema/policy inspection. No hosted settings, accounts, payment flags, production migrations, or deployments were changed.
