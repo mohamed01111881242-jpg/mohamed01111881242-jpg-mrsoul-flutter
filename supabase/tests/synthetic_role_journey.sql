@@ -95,7 +95,7 @@ begin
   perform * from public.doctor_issue_prescription(
     '40000000-0000-4000-8000-000000000001',
     'Synthetic test note',now()+interval '14 days','Synthetic follow-up',
-    '[{"medicine_name":"Synthetic medicine","strength":"10 mg","dosage":"once daily","duration":"5 days","quantity":"5","instructions":"Synthetic test only"}]'::jsonb
+    '[{"medicine_name":"Synthetic medicine","strength":"10 mg","dosage":"once daily","duration":"5 days","quantity":"5","instructions":"Synthetic test only"},{"medicine_name":"Synthetic second medicine","strength":"5 mg","dosage":"once daily","duration":"3 days","quantity":"3","instructions":"Synthetic test only"}]'::jsonb
   );
   select count(*) into n from public.prescriptions
   where appointment_id='40000000-0000-4000-8000-000000000001'
@@ -119,12 +119,6 @@ $test$;
 
 -- End-to-end pharmacy split: first pharmacy supplies one item, forwards only the missing item,
 -- second pharmacy supplies that item, patient approves both offers, and both pharmacies confirm preparation.
-insert into public.prescription_items(id,prescription_id,medicine_name,strength,dosage,duration,quantity,sort_order)
-select '60000000-0000-4000-8000-000000000002',pr.id,'Synthetic second medicine','5 mg','once daily','3 days','3',2
-from public.prescriptions pr
-where pr.appointment_id='40000000-0000-4000-8000-000000000001'
-on conflict (id) do nothing;
-
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 do $pharmacy_flow$
