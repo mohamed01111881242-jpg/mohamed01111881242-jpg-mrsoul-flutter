@@ -263,3 +263,10 @@ See [production migration history reconciliation](production-migration-history-r
 - This source review is a targeted first-pass, not a substitute for runtime positive/negative tests. The automated contract's visible-text marker can be satisfied without proving every branch or query is correct.
 - Remaining high-priority gap: build disposable synthetic Auth actors for patient, doctor, pharmacy, courier, and unrelated users; prove allowed owner reads/writes and denied cross-account, wrong-role, inactive-account, and unassigned-job access. Then run a synthetic booking → prescription → pharmacy split → courier pickup → cash settlement journey entirely on the local CI database.
 - No hosted Supabase project, production data, production secrets, or deployment settings were changed. PR #51 remains Draft and unmerged.
+
+
+### Synthetic role positive-path regression — 2026-12-27
+- Added `supabase/tests/synthetic_role_journey.sql` to the isolated local Supabase CI batch. It creates seven synthetic Auth identities (two patients, two doctors, one pharmacy, one courier, one admin) and matching active profiles, plus a synthetic clinic and appointment. Every fixture is enclosed in a transaction and rolled back.
+- The test verifies patient self-profile visibility and patient appointment-history access; the assigned doctor can issue and persist a prescription; an unrelated doctor cannot issue against that appointment; pharmacy and courier accounts pass their own role entry points and are rejected by the other role's entry point; and the admin passes the courier-financial read entry point but cannot enter the courier workflow.
+- This is an initial runtime role-identity and positive/negative authorization slice. It does not yet exercise the full pharmacy missing-item forwarding, patient split approval, courier dispatch, GPS proof, storage-backed delivery proof, or cash settlement journey. Those require a second fixture layer and additional integration checks.
+- The CI workflow now executes this SQL file against its disposable local Supabase database. No hosted users, real patient data, or production database are used.
