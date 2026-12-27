@@ -195,3 +195,42 @@ Do not change the unchecked end-to-end acceptance boxes to complete until a date
 See [production migration history reconciliation](production-migration-history-reconciliation.md) for the read-only inventory and safe recovery sequence.
 
 **Release status:** full Supabase E2E remains BLOCKED until the source migration chain can reconstruct the application schema from an empty local environment. Do not use production as a test environment.
+
+
+---
+
+## Verified checkpoint — 2026-12-26
+
+### Newly verified in isolated CI
+- [x] Replayed the 49 hosted migration set plus six reconciliation migrations in a disposable Supabase environment.
+- [x] Passed courier ledger schema/serialization regression assertions, including courier profile classification and protected pharmacy-courier assignment relation.
+- [x] Passed a real two-independent-PostgreSQL-session courier-start concurrency regression: one transaction reserves the courier debt capacity while the competing transaction is rejected at the unified cap; exactly one active reservation is retained.
+- [x] Passed inline JavaScript/PWA/admin checks and built/uploaded an Android debug artifact in CI run [51996822113](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51996822113).
+- [x] Added an explicit notification readiness record at `docs/notifications-readiness.md`.
+
+### Still blocked — do not mark complete
+- [ ] Apply no production migration yet: PR #44 remains open and unmerged; production has not been changed by this checkpoint.
+- [ ] Execute a full isolated positive-path journey using separate patient, doctor, two pharmacies, courier, admin, and support identities. APK compilation alone is not device acceptance.
+- [ ] Configure and independently test an owner-controlled private HTTPS routing service and server-side secret. Courier dispatch must remain fail-closed until then.
+- [ ] Implement and test Firebase/FCM device registration, server-side push delivery, Android background behavior, and audible notification channels. Current notifications are in-app only.
+- [ ] Verify Auth redirect URLs and SMTP delivery; test reset-link expiry/reuse and session revocation.
+- [ ] Build signed release artifacts only after owner-managed signing credentials are configured; current APK is debug-only.
+- [ ] Complete Android device/desktop acceptance, low-bandwidth/offline/retry, backup/restore, rollback, monitoring, incident response, and support runbook.
+- [ ] Obtain written clinic/pharmacy/courier pilot acceptance and independent legal, clinical, privacy, and licensing review before real patient data or medicine delivery.
+
+**Release decision remains NO-GO for real patients, prescriptions, medicine fulfillment, or cash collection.** Synthetic demonstrations may proceed with clear simulation labels. No merge, production migration, deployment, paid upgrade, SSO change, or real account provisioning is authorized by this checkpoint.
+
+
+---
+
+## Verified CI update — 2026-12-26 (branch head 234a516)
+
+The following engineering checks completed successfully in GitHub Actions run [51997935178](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51997935178):
+- [x] Replayed the historical and reconciliation migrations against disposable isolated Supabase databases; verified the migration ledger.
+- [x] Ran courier-ledger SQL assertions, including billing snapshot and courier profile/assignment schema invariants.
+- [x] Ran the genuine two-independent-PostgreSQL-session courier debt concurrency regression; the race respected the unified debt limit.
+- [x] Passed inline JavaScript, private-routing configuration, PWA/offline-shell, Capacitor wrapper, and admin-settings checks.
+- [x] Built and uploaded the Android debug artifact `mawedak-pharma-android-debug` (artifact ID `17930813253`; run artifact expires 2027-01-09).
+- [x] Passed the private-router URL parser Deno unit tests in run [51997935234](https://github.com/mohamed01111881242-jpg/mohamed01111881242-jpg-mrsoul-flutter/actions/runs/51997935234).
+
+These checks are source/CI validation only. They do not complete the real role-based end-to-end acceptance, private router ownership/DNS/egress verification, FCM background/audio implementation, release signing, legal/clinical review, backup/restore drill, or partner pilot acceptance. The Android artifact is debug-only. PR #44 remains open, draft, and unmerged. No production migration, deployment, account provisioning, or live delivery was performed.

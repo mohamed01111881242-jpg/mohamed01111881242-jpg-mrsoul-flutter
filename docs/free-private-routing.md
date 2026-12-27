@@ -56,3 +56,17 @@ Keep the last command bound to loopback. The reverse proxy must forward the rout
 
 - OSRM backend and Docker workflow: https://github.com/Project-OSRM/osrm-backend
 - OpenStreetMap copyright and attribution: https://www.openstreetmap.org/copyright
+
+
+## Endpoint validation hardening — 2026-12-26
+
+The Edge Function's URL parser now rejects:
+- HTTP, embedded URL credentials, query strings, fragments, and redirects.
+- Known public demo router hosts.
+- Literal IPv4/IPv6 addresses and single-label hostnames.
+- Local/special-use suffixes: `.localhost`, `.local`, `.internal`, `.test`, `.example`, and `.invalid`.
+- Non-standard HTTPS ports (only default HTTPS/443 is accepted).
+
+Automated Deno tests cover missing secrets, malformed URL components, known public demos, local/IP-literal endpoints, port restrictions, and valid HTTPS base-path normalization.
+
+This validates configuration shape; it does **not** prove that a DNS name resolves only to public addresses, that the endpoint is owner-controlled, or that the host is reachable. The project owner must still enforce outbound/network restrictions and test the endpoint with synthetic coordinates before configuring secrets.

@@ -14,6 +14,7 @@ on:
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
       - "supabase/tests/**/*.mjs"
+      - "supabase/tests/**/*.sh"
       - "supabase/functions/**/*.ts"
       - ".github/workflows/mawedak-validate.yml"
   push:
@@ -32,7 +33,12 @@ on:
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
       - "supabase/tests/**/*.mjs"
+      - "supabase/tests/**/*.sh"
       - ".github/workflows/mawedak-validate.yml"
+
+concurrency:
+  group: mawedak-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   inline-javascript:
@@ -106,7 +112,7 @@ jobs:
         run: node --test supabase/tests/admin-settings-edit.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
+    name: Replay 49 hosted migrations plus nine reconciliation migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -123,20 +129,83 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 55
-          pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
-          test -f "$pending"
+          test "${#files[@]}" -eq 61
+          pending_courier="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
+          pending_columns="supabase/migrations/20261226140000_restore_delivery_job_billing_snapshot_columns.sql"
+          test -f "$pending_courier"
+          test -f "$pending_columns"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
-          mv "$pending" "$RUNNER_TEMP/pending-migrations/"
+          mv "$pending_courier" "$RUNNER_TEMP/pending-migrations/"
+          mv "$pending_columns" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 54
-          echo "Confirmed 49 hosted-applied migrations plus five production-prerequisite reconciliation migrations; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 59
+          echo "Confirmed 49 hosted-applied migrations plus nine production-prerequisite reconciliation migrations; two pending courier migrations excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 54 historical and reconciliation migrations
+      - name: Rebuild local database from 59 hosted and reconciliation migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
+      - name: Restore pending courier migration for dedicated validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          pending_courier="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
+          pending_columns="supabase/migrations/20261226140000_restore_delivery_job_billing_snapshot_columns.sql"
+          test ! -f "$pending_courier"
+          test ! -f "$pending_columns"
+          mv "$RUNNER_TEMP/pending-migrations/20261226130000_courier_ledger_serialization.sql" "$pending_courier"
+          mv "$RUNNER_TEMP/pending-migrations/20261226140000_restore_delivery_job_billing_snapshot_columns.sql" "$pending_columns"
+          all_migrations=(supabase/migrations/*.sql)
+          test "${#all_migrations[@]}" -eq 61
+          echo "Both pending courier migrations restored only for isolated validation; hosted migration history remains untouched."
+      - name: Rebuild isolated database including courier ledger serialization
+        run: npx --yes supabase@latest db reset --local --no-seed
+      - name: Install PostgreSQL client for database regression tests
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Export isolated local database connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          status_text="$(npx --yes supabase@latest status)"
+          db_url="$(printf '%s\\n' "$status_text" | grep -oE 'postgresql://[^[:space:]]+' | head -n 1)"
+          test -n "$db_url"
+          echo "DB_URL=$db_url" >> "$GITHUB_ENV"
+      - name: Run courier ledger serialization regression assertions
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_ledger_serialization.sql
+      - name: Run negative access checks for admin operational RPCs
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/admin_sensitive_rpc_negative_access.sql
+      - name: Audit authenticated SECURITY DEFINER RPC role guards
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/security_definer_rpc_guardrails.sql
+      - name: Run real two-session courier debt concurrency regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL"
+          bash supabase/tests/courier-start-concurrency.sh
+      - name: Run real start-vs-debt-collection concurrency regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL"
+          bash supabase/tests/courier-start-collection-concurrency.sh
+      - name: Run real start-vs-completion concurrency regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL"
+          bash supabase/tests/courier-start-completion-concurrency.sh
+      - name: Verify inactive and wrong-role courier RPC access is rejected
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/courier_inactive_and_wrong_role_rpc_access.sql
+      - name: Verify active-role sensitive read policy definitions
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/active_role_sensitive_read_policies.sql
+      - name: Verify patient and doctor prescription row isolation
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/prescription_patient_doctor_isolation.sql
+      - name: Verify pharmacy quote and delivery read isolation
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_delivery_read_isolation.sql
+      - name: Verify delivery proof storage access is limited to active roles
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/delivery_proof_active_role_storage_policy.sql
+      # Keep this workflow focused on disposable local database replay only.
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
