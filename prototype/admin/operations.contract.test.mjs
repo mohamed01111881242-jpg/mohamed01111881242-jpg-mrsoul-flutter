@@ -95,8 +95,9 @@ async function bootMockDashboard(profile) {
     document: { getElementById: getElement, querySelectorAll: () => [] },
     console, Date, Intl, Promise, confirm: () => true
   };
-  const inline = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
-    .map(match => match[1]).filter(source => source.trim()).at(-1);
+  const scriptStart = html.lastIndexOf("<script>");
+  const scriptEnd = html.indexOf("</script>", scriptStart);
+  const inline = scriptStart >= 0 && scriptEnd > scriptStart ? html.slice(scriptStart + 8, scriptEnd) : "";
   assert.ok(inline, "dashboard inline script must be present");
   runInNewContext(inline, context);
   await new Promise(resolve => setTimeout(resolve, 0));
