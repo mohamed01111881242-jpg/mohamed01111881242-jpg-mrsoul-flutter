@@ -19,6 +19,7 @@ alter table public.role_application_audit enable row level security;
 
 revoke all on table public.role_application_audit from public, anon, authenticated;
 grant select on table public.role_application_audit to authenticated;
+revoke all on sequence public.role_application_audit_id_seq from public, anon, authenticated;
 
 drop policy if exists role_application_audit_admin_read on public.role_application_audit;
 create policy role_application_audit_admin_read
