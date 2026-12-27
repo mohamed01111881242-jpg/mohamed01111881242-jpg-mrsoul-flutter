@@ -23,6 +23,15 @@ insert into public.profiles(id,user_id,full_name,role,area,is_active) values
   ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000006','Synthetic Courier','courier','العبور',true)
 on conflict (id) do nothing;
 
+-- Pharmacy operational identity is separate from the profile and must be present,
+-- active, and verified for pharmacy RPCs. Keep this fixture synthetic and rollback-only.
+insert into public.pharmacies(id,profile_id,name,address,area,license_number,is_verified,is_active)
+values (
+  '50000000-0000-4000-8000-000000000005',
+  '20000000-0000-4000-8000-000000000005',
+  'Synthetic Test Pharmacy','عنوان اختبار غير حقيقي','العبور','SYNTHETIC-LIC-005',true,true
+) on conflict (id) do nothing;
+
 insert into public.clinics(id,name,address,area,is_active)
 values ('30000000-0000-4000-8000-000000000001','Synthetic Test Clinic','عنوان اختبار غير حقيقي','العبور',true)
 on conflict (id) do nothing;
