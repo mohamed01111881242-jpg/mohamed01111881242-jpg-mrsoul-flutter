@@ -18,7 +18,16 @@ test("clinic directory is admin-only and activation uses audited RPC",()=>{
  assert.match(clinics,/rpc\("admin_set_clinic_active",\{p_clinic_id:id,p_is_active:next\}\)/);
  assert.doesNotMatch(clinics,/from\("clinics"\)\.update/);
 });
-test("clinic creation is not exposed until an audited create operation exists",()=>{
- assert.match(clinics,/إضافة عيادة جديدة غير متاحة بعد/);
- assert.doesNotMatch(clinics,/<form[^>]*id="createClinic"/);
+test("clinic creation form calls the audited RPC and creates no direct browser insert",()=>{
+ assert.match(clinics,/<form id="createClinic"/);
+ assert.match(clinics,/rpc\("admin_create_clinic"/);
+ assert.doesNotMatch(clinics,/from\("clinics"\)\.insert/);
+});
+test("clinic creation migration keeps new clinics inactive and records audit",()=>{
+ const migration=readFileSync(new URL("../../supabase/migrations/20261228110000_admin_create_clinic_with_audit.sql",import.meta.url),"utf8");
+ assert.match(migration,/security definer/);
+ assert.match(migration,/private\.is_active_admin\(\)/);
+ assert.match(migration,/clinic_created/);
+ assert.match(migration,/is_active/);
+ assert.match(migration,/grant execute[\s\S]*authenticated/);
 });
