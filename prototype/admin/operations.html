@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:ri
 <form id="loginForm">
 <label class="field">البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label>
 <label class="field">كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label>
-<button class="btn" type="submit">تسجيل الدخول</button><div id="loginError" class="error" role="status" aria-live="polite"></div>
+<button class="btn" type="submit">تسجيل الدخول</button><button class="btn secondary" id="forgotPasswordBtn" type="button" style="margin-right:8px">نسيت كلمة المرور؟</button><div id="loginError" class="error" role="status" aria-live="polite"></div><div id="recoveryStatus" class="muted" role="status" aria-live="polite"></div>
 </form>
 </section>
 <section id="app" class="hidden">
@@ -63,6 +63,7 @@ async function verifyAdmin(user){
  if(error||!p||p.role!=="admin"||p.is_active!==true){await sb.auth.signOut();adminProfile=null;showLogin("هذا الحساب غير مصرح له بدخول لوحة الإدارة.");return false;}
  adminProfile=p;$("sessionLabel").textContent="مرحبًا، "+(p.full_name||"الإدارة");$("loginPanel").classList.add("hidden");$("app").classList.remove("hidden");await refreshAll();return true;
 }
+async function requestPasswordRecovery(){const email=$("email").value.trim();const status=$("recoveryStatus");status.textContent="";if(!email||!$("email").checkValidity()){status.textContent="اكتب البريد الإلكتروني الصحيح أولًا.";return;}const button=$("forgotPasswordBtn");button.disabled=true;status.textContent="جارٍ إرسال طلب الاستعادة…";try{const redirectTo=window.location.origin+"/auth/recovery.html";const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});if(error)throw error;status.textContent="إذا كان البريد مرتبطًا بحساب، فسيصلك رابط استعادة. افحص الوارد والرسائل غير المرغوب فيها.";status.className="muted good";}catch(error){status.textContent="تعذر طلب الاستعادة الآن: "+(error.message||"خطأ غير معروف");status.className="error";}finally{button.disabled=false;}}
 async function login(e){e.preventDefault();$("loginError").textContent="";const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){showLogin("تعذر تسجيل الدخول: "+error.message);return;}await verifyAdmin(data.user);}
 async function logout(){await sb.auth.signOut();adminProfile=null;showLogin();}
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args||{});if(error)throw error;return data||[];}
@@ -134,7 +135,7 @@ async function recordPayment(i){
  catch(e){setError("pay-error-"+i,e);btn.disabled=false;}
 }
 async function refreshAll(){if(!adminProfile)return;await Promise.all([loadOrders(),loadFailed(),loadFinance()]);}
-$("loginForm").addEventListener("submit",login);$("logoutBtn").addEventListener("click",logout);$("refreshBtn").addEventListener("click",refreshAll);
+$("loginForm").addEventListener("submit",login);$("forgotPasswordBtn").addEventListener("click",requestPasswordRecovery);$("logoutBtn").addEventListener("click",logout);$("refreshBtn").addEventListener("click",refreshAll);
 (async()=>{const {data,error}=await sb.auth.getSession();if(error){showLogin(error.message);return;}if(data.session?.user)await verifyAdmin(data.session.user);else showLogin();})();
 sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){adminProfile=null;showLogin();}});
 </script>
