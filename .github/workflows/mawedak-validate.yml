@@ -88,6 +88,8 @@ jobs:
         run: node --test prototype/admin/operations.contract.test.mjs
       - name: Test admin account controls contract
         run: node --test prototype/admin/accounts.contract.test.mjs
+      - name: Test control center and clinic controls contract
+        run: node --test prototype/admin/control-center.contract.test.mjs
 
   full-migration-replay:
     name: Replay 49 hosted migrations plus six reconciliation migrations on isolated Supabase
