@@ -114,6 +114,7 @@ async function bootMockDashboard(profile, rpcData = {}) {
           : selector.includes("data-reassign") ? "reassign"
           : selector.includes("data-pay") ? "pay" : null;
         return kind ? buttonFor(`[data-${kind}]`) : null;
+      }
     },
     console, Date, Intl, Promise, confirm: () => true
   };
