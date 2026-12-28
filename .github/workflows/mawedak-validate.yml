@@ -83,6 +83,7 @@ jobs:
                   checked += 1
           print(f"Validated {checked} inline script blocks across {len(pages)} HTML pages.")
           PY
+      # Exercises active/inactive admin gates, dispatch, picked-stop safety, and ledger inputs.
       - name: Test admin operations RPC contract
         run: node --test prototype/admin/operations.contract.test.mjs
 
