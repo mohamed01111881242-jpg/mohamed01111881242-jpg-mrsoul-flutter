@@ -67,8 +67,10 @@ async function bootMockDashboard(profile, rpcData = {}) {
   const buttons = new Map();
   const buttonFor = selector => {
     if (!buttons.has(selector)) {
-      const match = selector.match(/data-(dispatch|reassign|pay)/);
-      const kind = match?.[1];
+        const kind = selector.includes("data-dispatch") ? "dispatch"
+          : selector.includes("data-reassign") ? "reassign"
+          : selector.includes("data-pay") ? "pay" : null;
+        return kind ? buttonFor(`[data-${kind}]`) : null;
       const button = makeElement();
       button.dataset = { [kind]: "0" };
       button.disabled = false;
