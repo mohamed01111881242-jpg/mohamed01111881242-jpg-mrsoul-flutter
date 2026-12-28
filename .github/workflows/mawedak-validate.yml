@@ -143,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/verify-support-touch.sql" <<'SQL'
-          do $
+          do $$
           declare
             missing text[];
           begin
@@ -192,7 +192,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/verify-support-agent-audit.sql" <<'SQL'
-          do $
+          do $$
           begin
             if to_regclass('public.support_agent_audit') is null then
               raise exception 'Missing public.support_agent_audit';
