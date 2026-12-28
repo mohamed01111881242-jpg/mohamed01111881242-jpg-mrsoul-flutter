@@ -532,8 +532,14 @@ grant select on public.support_ticket_events to authenticated;
 grant select, insert, update on public.support_tickets to authenticated;
 grant all on public.support_agents, public.support_messages, public.support_ticket_events, public.support_tickets to service_role;
 grant usage, select on sequence public.support_ticket_events_id_seq to service_role;
+revoke all on sequence public.support_agent_audit_id_seq from anon, authenticated;
 
 revoke all on public.support_agents, public.support_messages, public.support_ticket_events, public.support_tickets from anon, public;
+revoke all on function private.is_active_support_agent() from public, anon;
+revoke all on function private.support_agent_has_permission(text) from public, anon;
+revoke all on function private.can_access_support_ticket(uuid) from public, anon;
+revoke all on function private.audit_support_agent_changes() from public, anon, authenticated;
+revoke all on function public.get_support_ticket_contact(uuid) from public, anon;
 grant execute on function private.is_active_support_agent() to authenticated;
 grant execute on function private.support_agent_has_permission(text) to authenticated;
 grant execute on function private.can_access_support_ticket(uuid) to authenticated;
