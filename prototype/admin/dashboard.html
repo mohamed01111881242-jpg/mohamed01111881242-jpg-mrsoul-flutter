@@ -19,7 +19,7 @@
 .auth-card label{display:grid;gap:7px;margin:14px 0;font-size:13px}.auth-card input{width:100%;padding:12px;border:1px solid #dce4ed;border-radius:9px;font:inherit}
 .auth-card button{width:100%;border:0;border-radius:10px;background:#087f78;color:white;padding:13px;font-weight:bold;cursor:pointer}
 .auth-error{color:#b42332!important;min-height:20px}.auth-brand{color:#087f78;font-weight:bold;margin-bottom:20px}
-body.auth-pending>.app,body.auth-pending>.delivery-modal,body.auth-pending>header{visibility:hidden}
+body.auth-pending>.app,body.auth-pending>.delivery-modal,body.auth-pending>header,body.auth-pending>a{visibility:hidden!important}body.auth-pending{overflow:hidden}body.auth-pending>#adminAuthGate{visibility:visible!important}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
 <body class="auth-pending">
