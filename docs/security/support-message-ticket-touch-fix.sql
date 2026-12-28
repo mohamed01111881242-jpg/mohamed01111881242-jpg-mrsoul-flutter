@@ -152,7 +152,10 @@ begin
   -- change the customer's conversation ordering/last-message timestamp.
   if not new.is_internal_note then
     update public.support_tickets
-      set last_message_at = new.created_at,
+      set last_message_at = greatest(
+            coalesce(support_tickets.last_message_at, new.created_at),
+            new.created_at
+          ),
           updated_at = now()
       where id = new.ticket_id;
   end if;
@@ -177,7 +180,8 @@ security definer
 set search_path to ''
 as $function$
 begin
-  -- Do not log a message-triggered timestamp touch as a separate ticket edit.
+  -- Ignore timestamp-only touches (message activity or updated_at maintenance).
+  -- Only actual ticket/business-field changes create ticket_updated events.
   if new.id is not distinct from old.id
     and new.ticket_number is not distinct from old.ticket_number
     and new.requester_profile_id is not distinct from old.requester_profile_id
@@ -189,7 +193,6 @@ begin
     and new.related_entity_type is not distinct from old.related_entity_type
     and new.related_entity_id is not distinct from old.related_entity_id
     and new.related_reference is not distinct from old.related_reference
-    and new.last_message_at is distinct from old.last_message_at
     and new.resolved_at is not distinct from old.resolved_at
     and new.closed_at is not distinct from old.closed_at
     and new.created_at is not distinct from old.created_at then
