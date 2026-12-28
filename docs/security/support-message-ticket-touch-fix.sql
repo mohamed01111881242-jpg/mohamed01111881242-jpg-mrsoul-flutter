@@ -4,8 +4,9 @@
 --
 -- Security note: the client must not choose message.created_at. The BEFORE
 -- trigger below stamps it at the database boundary before the AFTER trigger
--- updates the parent ticket. This makes the timestamp equality check in the
--- ticket guard meaningful and prevents client-supplied future/past timestamps.
+-- updates the parent ticket. clock_timestamp() is intentionally used instead
+-- of statement_timestamp(): multi-row inserts in one transaction should not
+-- receive one shared transaction timestamp.
 
 create or replace function private.stamp_support_message_created_at()
 returns trigger
@@ -14,7 +15,7 @@ security definer
 set search_path to ''
 as $function$
 begin
-  new.created_at := statement_timestamp();
+  new.created_at := clock_timestamp();
   return new;
 end
 $function$;
@@ -31,8 +32,8 @@ security definer
 set search_path to ''
 as $function$
 begin
-  -- Permit genuine no-op/business-field-identical updates only when the
-  -- conversation timestamp is also unchanged. Do not omit last_message_at.
+  -- Permit business-field-identical updates only when the conversation
+  -- timestamp is also unchanged. Do not omit last_message_at.
   if new.id is not distinct from old.id
     and new.ticket_number is not distinct from old.ticket_number
     and new.requester_profile_id is not distinct from old.requester_profile_id
@@ -52,10 +53,10 @@ begin
       return new;
   end if;
 
-  -- Narrow internal path: the only business column that may change is
-  -- last_message_at, and only from the nested AFTER INSERT message trigger.
-  -- The inserted message must belong to this ticket, be authored by the
-  -- authenticated profile, be customer-visible, and match the exact timestamp.
+  -- Narrow internal path: only last_message_at may change, and only from the
+  -- nested AFTER INSERT message trigger. The row must be a customer-visible
+  -- message authored by the current authenticated profile with the exact
+  -- database-stamped timestamp.
   if pg_trigger_depth() >= 2
     and new.id is not distinct from old.id
     and new.ticket_number is not distinct from old.ticket_number
