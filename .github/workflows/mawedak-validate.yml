@@ -94,7 +94,7 @@ jobs:
         run: node --test prototype/admin/control-center.contract.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus seven reconciliation migrations on isolated Supabase
+    name: Replay 49 hosted migrations plus eight reconciliation migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -111,17 +111,17 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 58
+          test "${#files[@]}" -eq 59
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 57
-          echo "Confirmed 49 hosted-applied migrations plus eight production-prerequisite reconciliation migrations; pending courier-ledger serialization migration excluded."
+          test "${#remaining[@]}" -eq 58
+          echo "Confirmed 49 hosted-applied migrations plus nine production-prerequisite reconciliation migrations; pending courier-ledger serialization migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 57 historical and reconciliation migrations
+      - name: Rebuild local database from 58 historical and reconciliation migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
