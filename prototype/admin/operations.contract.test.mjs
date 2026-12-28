@@ -176,7 +176,7 @@ test("dispatch sends the selected courier and every approved pharmacy stop", asy
   result.elements.get("courier-0").value = "courier-7";
   await result.buttons.get("[data-dispatch]").handlers.click();
   const dispatch = result.rpcCalls.find(call => call.name === "admin_dispatch_pharmacy_order");
-  assert.deepEqual(dispatch.args, {
+  assert.deepEqual(JSON.parse(JSON.stringify(dispatch.args)), {
     p_order_id: "order-synthetic-1",
     p_courier_profile_id: "courier-7",
     p_stop_pharmacy_ids: ["pharmacy-a", "pharmacy-b"]
@@ -212,7 +212,7 @@ test("courier debt payment rejects amounts above debt and submits valid amount i
   input.value = "125.50";
   await result.buttons.get("[data-pay]").handlers.click();
   const payment = result.rpcCalls.find(call => call.name === "admin_record_courier_debt_payment");
-  assert.deepEqual(payment.args, {
+  assert.deepEqual(JSON.parse(JSON.stringify(payment.args)), {
     p_courier_profile_id: "courier-7", p_amount_piasters: 12550, p_reference: null
   });
 });
