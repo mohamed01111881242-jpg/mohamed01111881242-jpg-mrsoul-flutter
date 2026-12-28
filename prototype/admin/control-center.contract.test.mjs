@@ -26,7 +26,7 @@ test("clinic creation form calls the audited RPC and creates no direct browser i
 test("clinic creation migration keeps new clinics inactive and records audit",()=>{
  const migration=readFileSync(new URL("../../supabase/migrations/20261228110000_admin_create_clinic_with_audit.sql",import.meta.url),"utf8");
  assert.match(migration,/security definer/);
- assert.match(migration,/private\.is_active_admin\(\)/);
+ assert.match(migration,/where user_id = auth\.uid\(\)[\s\S]*role = 'admin'[\s\S]*is_active = true/);
  assert.match(migration,/clinic_created/);
  assert.match(migration,/is_active/);
  assert.match(migration,/grant execute[\s\S]*authenticated/);
