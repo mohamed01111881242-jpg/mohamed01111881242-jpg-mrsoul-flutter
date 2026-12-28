@@ -223,6 +223,14 @@ jobs:
             ) then
               raise exception 'Missing enabled support-agent audit trigger';
             end if;
+            if not exists (
+              select 1 from pg_policies
+              where schemaname = 'public' and tablename = 'support_messages'
+                and policyname = 'support_messages_read_accessible'
+                and qual like '%internal_notes%'
+            ) then
+              raise exception 'Internal-note reads are not permission-gated';
+            end if;
             raise notice 'Support-agent audit migration checks passed';
           end $;
           SQL
