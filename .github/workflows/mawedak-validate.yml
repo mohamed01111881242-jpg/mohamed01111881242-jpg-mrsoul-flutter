@@ -86,6 +86,8 @@ jobs:
       # Exercises active/inactive admin gates, dispatch, picked-stop safety, and ledger inputs; selector mock and direct handler execution are syntax-checked.
       - name: Test admin operations RPC contract
         run: node --test prototype/admin/operations.contract.test.mjs
+      - name: Test admin account controls contract
+        run: node --test prototype/admin/accounts.contract.test.mjs
 
   full-migration-replay:
     name: Replay 49 hosted migrations plus six reconciliation migrations on isolated Supabase
