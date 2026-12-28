@@ -47,7 +47,7 @@ function makeElement() {
   const handlers = {};
   const classes = new Set();
   return {
-    handlers, value: "", textContent: "", innerHTML: "",
+    handlers, value: "", textContent: "", innerHTML: "", checkValidity: () => true,
     classList: {
       add: (...names) => names.forEach(n => classes.add(n)),
       remove: (...names) => names.forEach(n => classes.delete(n)),
