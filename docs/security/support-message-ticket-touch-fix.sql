@@ -2,13 +2,27 @@
 -- Intended to be incorporated into a migration created with:
 --   supabase migration new support_message_ticket_touch_guard
 --
--- Behavior:
--- 1) Only a real, non-internal message inserted by the current profile may
---    advance support_tickets.last_message_at.
--- 2) Internal notes remain in the audit stream but do not change the
---    customer-visible conversation timestamp.
--- 3) A client cannot directly change last_message_at.
--- 4) Timestamp-only touches do not create a misleading ticket_updated event.
+-- Security note: the client must not choose message.created_at. The BEFORE
+-- trigger below stamps it at the database boundary before the AFTER trigger
+-- updates the parent ticket. This makes the timestamp equality check in the
+-- ticket guard meaningful and prevents client-supplied future/past timestamps.
+
+create or replace function private.stamp_support_message_created_at()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  new.created_at := statement_timestamp();
+  return new;
+end
+$function$;
+
+drop trigger if exists trg_stamp_support_message_created_at on public.support_messages;
+create trigger trg_stamp_support_message_created_at
+before insert on public.support_messages
+for each row execute function private.stamp_support_message_created_at();
 
 create or replace function private.guard_support_ticket_update()
 returns trigger
