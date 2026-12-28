@@ -19,6 +19,6 @@ test("clinic directory is admin-only and activation uses audited RPC",()=>{
  assert.doesNotMatch(clinics,/from\("clinics"\)\.update/);
 });
 test("clinic creation is not exposed until an audited create operation exists",()=>{
- assert.match(clinics,/إضافة منشأة جديدة غير متاحة بعد/);
+ assert.match(clinics,/إضافة عيادة جديدة غير متاحة بعد/);
  assert.doesNotMatch(clinics,/<form[^>]*id="createClinic"/);
 });
