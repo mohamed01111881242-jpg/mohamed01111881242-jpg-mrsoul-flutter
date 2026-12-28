@@ -9,6 +9,8 @@ Do not use production patient/customer data.
 
 1. Requester inserts a normal message on their own ticket:
    - INSERT succeeds under the existing `support_messages_insert_allowed` policy.
+   - The database overwrites any client-supplied `created_at` with its own
+     per-row wall-clock timestamp.
    - `support_tickets.last_message_at` equals that message's `created_at`.
    - Exactly one `message_added` event is recorded.
    - No extra `ticket_updated` event is recorded for the timestamp-only touch.
@@ -45,6 +47,19 @@ Do not use production patient/customer data.
    - UPDATE succeeds.
    - Exactly one `ticket_updated` event is recorded with old/new values.
 
+9. Multi-row INSERT into `support_messages`:
+   - Every inserted row receives a database-generated timestamp.
+   - The timestamps are checked per row; do not assume one transaction-wide
+     timestamp.
+   - Each customer-visible message produces one `message_added` event.
+   - The final ticket timestamp equals the latest inserted message timestamp.
+
+10. Trigger-depth boundary:
+    - A normal message INSERT reaches the ticket guard through the nested
+      message AFTER trigger and is accepted through the narrow internal path.
+    - A direct client UPDATE cannot satisfy the nested-trigger condition.
+    - A message INSERT that fails RLS does not touch the ticket or create events.
+
 ## Test setup notes
 
 - Use distinct synthetic profiles for requester, authorized agent, restricted
@@ -52,6 +67,7 @@ Do not use production patient/customer data.
 - Set request JWT claims through the supported Supabase test harness; do not
   emulate authorization by changing table ownership or disabling RLS.
 - Run each negative case in a transaction and roll it back.
-- Include a timestamp collision case (two messages sharing a timestamp) and
-  verify the exact sender/ticket predicates still prevent an unrelated user
-  from changing the ticket timestamp.
+- Include repeated/matching timestamp values in synthetic test rows where
+  feasible; verify the guard requires the nested trigger context and exact
+  ticket, sender, customer-visible message predicates, not timestamp equality
+  alone.
