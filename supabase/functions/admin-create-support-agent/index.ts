@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { extractBearerToken, isActiveAdmin, validateSupportAgentInput } from "./guards.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -40,7 +41,7 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", auth.user.id)
       .maybeSingle();
 
-    if (actorErr || !actor || actor.role !== "admin" || actor.is_active !== true) {
+    if (actorErr || !isActiveAdmin(actor)) {
       return json(403, { error: "إنشاء حسابات الدعم متاح لمدير النظام النشط فقط." });
     }
 
@@ -51,19 +52,9 @@ Deno.serve(async (req: Request) => {
       return json(400, { error: "بيانات الطلب غير صالحة." });
     }
 
-    const full_name = String(body.full_name ?? "").trim();
-    const email = String(body.email ?? "").trim().toLowerCase();
-    const phone = String(body.phone ?? "").trim();
-
-    if (full_name.length < 2 || full_name.length > 120) {
-      return json(400, { error: "اكتب اسم الموظف بشكل صحيح." });
-    }
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return json(400, { error: "البريد الإلكتروني غير صحيح." });
-    }
-    if (phone.length < 7 || phone.length > 25) {
-      return json(400, { error: "اكتب رقم هاتف صحيح." });
-    }
+    const validated = validateSupportAgentInput(body);
+    if (!validated) return json(400, { error: "راجع الاسم والبريد الإلكتروني ورقم الهاتف." });
+    const { full_name, email, phone } = validated;
 
     const { data: invited, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { full_name, requested_role: "support_agent" },
