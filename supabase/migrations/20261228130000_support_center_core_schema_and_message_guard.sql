@@ -80,6 +80,20 @@ alter table public.support_tickets enable row level security;
 alter table public.support_messages enable row level security;
 alter table public.support_ticket_events enable row level security;
 
+create or replace function private.current_profile_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p.id
+  from public.profiles p
+  where p.user_id = (select auth.uid())
+    and p.is_active = true
+  limit 1
+$function$;
+
 create or replace function private.is_active_support_agent()
 returns boolean
 language sql
@@ -548,11 +562,13 @@ revoke all on sequence public.support_ticket_number_seq from anon, public;
 grant usage on sequence public.support_ticket_number_seq to authenticated, service_role;
 
 revoke all on public.support_agents, public.support_messages, public.support_ticket_events, public.support_tickets from anon, public;
+revoke all on function private.current_profile_id() from public, anon;
 revoke all on function private.is_active_support_agent() from public, anon;
 revoke all on function private.support_agent_has_permission(text) from public, anon;
 revoke all on function private.can_access_support_ticket(uuid) from public, anon;
 revoke all on function private.audit_support_agent_changes() from public, anon, authenticated;
 revoke all on function public.get_support_ticket_contact(uuid) from public, anon;
+grant execute on function private.current_profile_id() to authenticated;
 grant execute on function private.is_active_support_agent() to authenticated;
 grant execute on function private.support_agent_has_permission(text) to authenticated;
 grant execute on function private.can_access_support_ticket(uuid) to authenticated;
