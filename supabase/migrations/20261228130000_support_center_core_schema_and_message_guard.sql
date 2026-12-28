@@ -501,6 +501,11 @@ begin
 end
 $function$;
 
+drop trigger if exists trg_audit_support_agent_changes on public.support_agents;
+create trigger trg_audit_support_agent_changes
+  after insert or update or delete on public.support_agents
+  for each row execute function private.audit_support_agent_changes();
+
 drop trigger if exists trg_stamp_support_message_created_at on public.support_messages;
 create trigger trg_stamp_support_message_created_at
   before insert on public.support_messages
