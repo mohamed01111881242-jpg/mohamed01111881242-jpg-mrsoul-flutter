@@ -4,9 +4,12 @@ on:
   pull_request:
     paths:
       - "prototype/**/*.html"
+      - "prototype/**/*.mjs"
       - "supabase/migrations/**/*.sql"
       - "supabase/tests/**/*.sql"
       - "supabase/functions/**/*.ts"
+      - "docs/security/support-message-ticket-touch-fix.sql"
+      - "docs/security/support-message-ticket-touch-tests.md"
       - ".github/workflows/mawedak-validate.yml"
   push:
     branches:
@@ -82,9 +85,16 @@ jobs:
                   checked += 1
           print(f"Validated {checked} inline script blocks across {len(pages)} HTML pages.")
           PY
+      # Exercises active/inactive admin gates, dispatch, picked-stop safety, and ledger inputs; selector mock and direct handler execution are syntax-checked.
+      - name: Test admin operations RPC contract
+        run: node --test prototype/admin/operations.contract.test.mjs
+      - name: Test admin account controls contract
+        run: node --test prototype/admin/accounts.contract.test.mjs
+      - name: Test control center and clinic controls contract
+        run: node --test prototype/admin/control-center.contract.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
+    name: Replay 49 hosted migrations plus ten reconciliation migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -101,20 +111,138 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 55
+          test "${#files[@]}" -eq 60
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 54
-          echo "Confirmed 49 hosted-applied migrations plus five production-prerequisite reconciliation migrations; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 59
+          echo "Confirmed 49 hosted-applied migrations plus ten production-prerequisite reconciliation migrations; pending courier-ledger serialization migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 54 historical and reconciliation migrations
+      - name: Rebuild local database from 59 historical and reconciliation migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
+      - name: Install support message timestamp patch on local database only
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+          npx --yes supabase@latest status --output env > "$RUNNER_TEMP/supabase-local.env"
+          grep '^DB_URL=' "$RUNNER_TEMP/supabase-local.env"
+          set -a
+          source "$RUNNER_TEMP/supabase-local.env"
+          set +a
+          test -n "${DB_URL:-}"
+          psql "$DB_URL" --set ON_ERROR_STOP=1 --file docs/security/support-message-ticket-touch-fix.sql
+      - name: Verify support timestamp functions and triggers exist locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/verify-support-touch.sql" <<'SQL'
+          do $$
+          declare
+            missing text[];
+          begin
+            select array_agg(required.name)
+              into missing
+            from (values
+              ('stamp_support_message_created_at'),
+              ('guard_support_ticket_update'),
+              ('touch_support_ticket_on_message'),
+              ('log_support_ticket_event')
+            ) as required(name)
+            where not exists (
+              select 1 from pg_proc p
+              join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'private' and p.proname = required.name
+            );
+            if missing is not null then
+              raise exception 'Missing support functions: %', array_to_string(missing, ', ');
+            end if;
+            if not exists (
+              select 1 from pg_trigger t
+              join pg_class c on c.oid = t.tgrelid
+              join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relname = 'support_messages'
+                and t.tgname = 'trg_stamp_support_message_created_at'
+                and not t.tgisinternal and t.tgenabled <> 'D'
+            ) then
+              raise exception 'Missing enabled stamp trigger on public.support_messages';
+            end if;
+            if not exists (
+              select 1 from pg_trigger t
+              join pg_class c on c.oid = t.tgrelid
+              join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relname = 'support_messages'
+                and t.tgname = 'trg_touch_support_ticket_on_message'
+                and not t.tgisinternal and t.tgenabled <> 'D'
+            ) then
+              raise exception 'Missing enabled message-to-ticket touch trigger';
+            end if;
+            raise notice 'Support message timestamp patch installed and catalog checks passed';
+          end $$;
+          SQL
+          npx --yes supabase@latest db query --file "$RUNNER_TEMP/verify-support-touch.sql" --output json
+      - name: Verify support-agent audit table, policy, and trigger exist locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/verify-support-agent-audit.sql" <<'SQL'
+          do $$
+          begin
+            if to_regclass('public.support_agent_audit') is null then
+              raise exception 'Missing public.support_agent_audit';
+            end if;
+            if not exists (
+              select 1 from pg_class c
+              join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relname = 'support_agent_audit'
+                and c.relrowsecurity
+            ) then
+              raise exception 'RLS is not enabled on support_agent_audit';
+            end if;
+            if not exists (
+              select 1 from pg_policies
+              where schemaname = 'public' and tablename = 'support_agent_audit'
+                and policyname = 'support_agent_audit_admin_read'
+                and cmd = 'SELECT'
+            ) then
+              raise exception 'Missing active-admin audit read policy';
+            end if;
+            if not exists (
+              select 1 from pg_trigger t
+              join pg_class c on c.oid = t.tgrelid
+              join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relname = 'support_agents'
+                and t.tgname = 'trg_audit_support_agent_changes'
+                and not t.tgisinternal and t.tgenabled <> 'D'
+            ) then
+              raise exception 'Missing enabled support-agent audit trigger';
+            end if;
+            if not exists (
+              select 1 from pg_policies
+              where schemaname = 'public' and tablename = 'support_messages'
+                and policyname = 'support_messages_read_accessible'
+                and qual like '%internal_notes%'
+            ) then
+              raise exception 'Internal-note reads are not permission-gated';
+            end if;
+            if not exists (
+              select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'support_tickets'
+                and column_name = 'ticket_number'
+                and (is_identity = 'YES' or column_default is not null)
+            ) then
+              raise exception 'Support ticket numbers are not generated by the database';
+            end if;
+            raise notice 'Support-agent audit migration checks passed';
+          end $$;
+          SQL
+          npx --yes supabase@latest db query --file "$RUNNER_TEMP/verify-support-agent-audit.sql" --output json
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true

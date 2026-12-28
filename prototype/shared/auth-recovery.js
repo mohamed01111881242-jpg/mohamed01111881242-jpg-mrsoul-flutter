@@ -16,7 +16,7 @@
     if(!email){status.textContent="اكتب بريدك الإلكتروني أولًا.";emailInput?.focus();return;}
     button.disabled=true;status.textContent="جارٍ إرسال رابط الاستعادة…";
     try{
-      const redirectTo=location.origin+"/prototype/auth/recovery.html";
+      const redirectTo=location.origin+"/auth/recovery.html";
       const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});
       if(error)throw error;
       status.textContent="لو البريد مسجل، هيوصلك رابط آمن لاستعادة كلمة المرور. راجع الوارد والرسائل غير المرغوبة.";
