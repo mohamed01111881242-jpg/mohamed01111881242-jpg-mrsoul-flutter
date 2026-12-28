@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/prototype/:path*",
+      "destination": "/:path*"
+    }
+  ]
+}
