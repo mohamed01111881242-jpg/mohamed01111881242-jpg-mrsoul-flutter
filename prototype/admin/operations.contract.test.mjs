@@ -116,8 +116,10 @@ async function bootMockDashboard(profile, rpcData = {}) {
           ? [buttonFor(selector)] : [];
       },
       querySelector: selector => {
-        const match = selector.match(/\\[data-(dispatch|reassign|pay)=/);
-        return match ? buttonFor(`[data-${match[1]}]`) : null;
+        const kind = selector.includes("data-dispatch") ? "dispatch"
+          : selector.includes("data-reassign") ? "reassign"
+          : selector.includes("data-pay") ? "pay" : null;
+        return kind ? buttonFor(`[data-${kind}]`) : null;
       }
     },
     console, Date, Intl, Promise, confirm: () => true
