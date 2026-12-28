@@ -36,15 +36,32 @@ create table if not exists public.support_tickets (
 );
 
 -- The customer-facing support form omits ticket_number; allocate it safely at the database boundary.
+-- Hosted support_tickets may already use GENERATED ALWAYS AS IDENTITY.
+-- Keep a compatibility sequence for non-identity historical schemas only.
 create sequence if not exists public.support_ticket_number_seq;
-alter sequence public.support_ticket_number_seq owned by public.support_tickets.ticket_number;
-select setval(
-  'public.support_ticket_number_seq',
-  coalesce((select max(ticket_number) from public.support_tickets), 0) + 1,
-  false
-);
-alter table public.support_tickets
-  alter column ticket_number set default nextval('public.support_ticket_number_seq');
+do $ticket_number_default$
+declare
+  ticket_number_is_identity boolean;
+begin
+  select is_identity = 'YES'
+    into ticket_number_is_identity
+  from information_schema.columns
+  where table_schema = 'public'
+    and table_name = 'support_tickets'
+    and column_name = 'ticket_number';
+
+  if not coalesce(ticket_number_is_identity, false) then
+    alter sequence public.support_ticket_number_seq owned by public.support_tickets.ticket_number;
+    perform setval(
+      'public.support_ticket_number_seq',
+      coalesce((select max(ticket_number) from public.support_tickets), 0) + 1,
+      false
+    );
+    alter table public.support_tickets
+      alter column ticket_number set default nextval('public.support_ticket_number_seq');
+  end if;
+end
+$ticket_number_default$;
 
 create table if not exists public.support_messages (
   id uuid primary key default gen_random_uuid(),
