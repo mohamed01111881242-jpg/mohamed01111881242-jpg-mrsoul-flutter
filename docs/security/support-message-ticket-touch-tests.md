@@ -60,6 +60,15 @@ Do not use production patient/customer data.
     - A direct client UPDATE cannot satisfy the nested-trigger condition.
     - A message INSERT that fails RLS does not touch the ticket or create events.
 
+11. Concurrent/out-of-order message inserts:
+    - Use two independent database sessions and synthetic messages for the
+      same ticket.
+    - Arrange for the older message timestamp/update to complete after the
+      newer message update where the harness permits deterministic control.
+    - Assert `last_message_at` never moves backwards and remains equal to the
+      greatest customer-visible message timestamp for that ticket.
+    - A stale message touch must not create a `ticket_updated` event.
+
 ## Test setup notes
 
 - Use distinct synthetic profiles for requester, authorized agent, restricted
