@@ -67,12 +67,10 @@ async function bootMockDashboard(profile, rpcData = {}) {
   const buttons = new Map();
   const buttonFor = selector => {
     if (!buttons.has(selector)) {
-        const kind = selector.includes("data-dispatch") ? "dispatch"
-          : selector.includes("data-reassign") ? "reassign"
-          : selector.includes("data-pay") ? "pay" : null;
-        return kind ? buttonFor(`[data-${kind}]`) : null;
+      const match = selector.match(/data-(dispatch|reassign|pay)/);
+      const kind = match?.[1];
       const button = makeElement();
-      button.dataset = { [kind]: "0" };
+      button.dataset = kind ? { [kind]: "0" } : {};
       button.disabled = false;
       buttons.set(selector, button);
     }
@@ -201,7 +199,7 @@ test("courier debt payment rejects amounts above debt and submits valid amount i
       delivered_jobs: 2, last_debt_payment_at: null
     }] }
   );
-  const input = result.elements.get("pay-0");
+  const input = result.context.document.getElementById("pay-0");
   input.value = "300";
   await result.context.recordPayment(0);
   assert.equal(result.rpcCalls.some(call => call.name === "admin_record_courier_debt_payment"), false);
