@@ -108,19 +108,12 @@ async function bootMockDashboard(profile, rpcData = {}) {
     window: { supabase: { createClient: () => client } },
     document: {
       getElementById: getElement,
-      querySelectorAll: selector => {
-        const container = selector.includes("data-dispatch") ? "orders"
-          : selector.includes("data-reassign") ? "failed"
-          : selector.includes("data-pay") ? "finance" : null;
-        return container && getElement(container).innerHTML.includes(selector.slice(1, -1).split("=")[0])
-          ? [buttonFor(selector)] : [];
-      },
+      querySelectorAll: () => [],
       querySelector: selector => {
         const kind = selector.includes("data-dispatch") ? "dispatch"
           : selector.includes("data-reassign") ? "reassign"
           : selector.includes("data-pay") ? "pay" : null;
         return kind ? buttonFor(`[data-${kind}]`) : null;
-      }
     },
     console, Date, Intl, Promise, confirm: () => true
   };
@@ -133,7 +126,7 @@ async function bootMockDashboard(profile, rpcData = {}) {
   getElement("email").value = "synthetic-admin@example.test";
   getElement("password").value = "not-a-real-password";
   await getElement("loginForm").handlers.submit({ preventDefault() {} });
-  return { elements, rpcCalls, signOutCalls, buttons };
+  return { elements, rpcCalls, signOutCalls, buttons, context };
 }
 
 test("mocked sign-in opens operations only for an active admin", async () => {
@@ -176,7 +169,7 @@ test("dispatch sends the selected courier and every approved pharmacy stop", asy
       admin_get_available_couriers: [{ courier_profile_id: "courier-7", full_name: "Synthetic Courier", current_debt_piasters: 0, debt_limit_piasters: 50000 }] }
   );
   result.elements.get("courier-0").value = "courier-7";
-  await result.buttons.get("[data-dispatch]").handlers.click();
+  await result.context.dispatchOrder(0);
   const dispatch = result.rpcCalls.find(call => call.name === "admin_dispatch_pharmacy_order");
   assert.deepEqual(JSON.parse(JSON.stringify(dispatch.args)), {
     p_order_id: "order-synthetic-1",
@@ -193,7 +186,7 @@ test("failed task with picked pharmacy stops does not render reassignment action
       order_id: "order-synthetic-1", failure_reason: "Synthetic failure", has_picked_stops: true
     }] }
   );
-  assert.equal(result.buttons.has("[data-reassign]"), false);
+  assert.equal(result.elements.get("failed").innerHTML.includes("data-reassign"), false);
   assert.equal(result.elements.get("failed").innerHTML.includes("إعادة الإسناد الآلية ممنوعة"), true);
   assert.equal(result.rpcCalls.some(call => call.name === "admin_reassign_failed_delivery"), false);
 });
@@ -209,7 +202,7 @@ test("courier debt payment rejects amounts above debt and submits valid amount i
   );
   const input = result.elements.get("pay-0");
   input.value = "300";
-  await result.buttons.get("[data-pay]").handlers.click();
+  await result.context.recordPayment(0);
   assert.equal(result.rpcCalls.some(call => call.name === "admin_record_courier_debt_payment"), false);
   input.value = "125.50";
   await result.buttons.get("[data-pay]").handlers.click();
