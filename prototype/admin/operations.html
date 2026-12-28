@@ -162,4 +162,4 @@ $("loginForm").addEventListener("submit",login);$("forgotPasswordBtn").addEventL
 (async()=>{const {data,error}=await sb.auth.getSession();if(error){showLogin(error.message);return;}if(data.session?.user)await verifyAdmin(data.session.user);else showLogin();})();
 sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){adminProfile=null;showLogin();}});
 </script>
-</body></html>
+<a href="/admin/accounts.html" style="position:fixed;left:16px;top:16px;z-index:9000;background:#087f83;color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font:600 13px Tahoma,Arial;box-shadow:0 8px 28px #12324738">إدارة الحسابات</a></body></html>
