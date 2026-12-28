@@ -204,7 +204,7 @@ test("courier debt payment rejects amounts above debt and submits valid amount i
   await result.context.recordPayment(0);
   assert.equal(result.rpcCalls.some(call => call.name === "admin_record_courier_debt_payment"), false);
   input.value = "125.50";
-  await result.buttons.get("[data-pay]").handlers.click();
+  await result.context.recordPayment(0);
   const payment = result.rpcCalls.find(call => call.name === "admin_record_courier_debt_payment");
   assert.deepEqual(JSON.parse(JSON.stringify(payment.args)), {
     p_courier_profile_id: "courier-7", p_amount_piasters: 12550, p_reference: null
