@@ -24,10 +24,8 @@ Deno.serve(async (req: Request) => {
     if (!url || !key) return json(500, { error: "Server configuration is incomplete" });
 
     // Accept only a standard Bearer token; do not pass the prefix to getUser().
-    const authorization = req.headers.get("Authorization") ?? "";
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
-    if (!match) return json(401, { error: "يجب تسجيل الدخول أولاً." });
-    const token = match[1].trim();
+    const token = extractBearerToken(req.headers.get("Authorization"));
+    if (!token) return json(401, { error: "يجب تسجيل الدخول أولاً." });
 
     const admin = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
