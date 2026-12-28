@@ -108,7 +108,13 @@ async function bootMockDashboard(profile, rpcData = {}) {
     window: { supabase: { createClient: () => client } },
     document: {
       getElementById: getElement,
-      querySelectorAll: selector => selector.includes("[data-") ? [buttonFor(selector)] : [],
+      querySelectorAll: selector => {
+        const container = selector.includes("data-dispatch") ? "orders"
+          : selector.includes("data-reassign") ? "failed"
+          : selector.includes("data-pay") ? "finance" : null;
+        return container && getElement(container).innerHTML.includes(selector.slice(1, -1).split("=")[0])
+          ? [buttonFor(selector)] : [];
+      },
       querySelector: selector => {
         const match = selector.match(/\\[data-(dispatch|reassign|pay)=/);
         return match ? buttonFor(`[data-${match[1]}]`) : null;
