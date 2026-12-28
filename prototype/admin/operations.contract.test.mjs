@@ -77,11 +77,13 @@ async function bootMockDashboard(profile, rpcData = {}) {
     return buttons.get(selector);
   };
   let signOutCalls = 0;
+  const recoveryCalls = [];
   const client = {
     auth: {
       getSession: async () => ({ data: { session: null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signInWithPassword: async () => ({ data: { user: { id: "synthetic-user" } }, error: null }),
+      resetPasswordForEmail: async (email, options) => { recoveryCalls.push({ email, options }); return { data: {}, error: null }; },
       signOut: async () => { signOutCalls++; return { error: null }; }
     },
     from: table => ({
@@ -103,7 +105,7 @@ async function bootMockDashboard(profile, rpcData = {}) {
     }
   };
   const context = {
-    window: { supabase: { createClient: () => client } },
+    window: { location: { origin: "https://preview.example.test" }, supabase: { createClient: () => client } },
     document: {
       getElementById: getElement,
       querySelectorAll: () => [],
@@ -125,7 +127,7 @@ async function bootMockDashboard(profile, rpcData = {}) {
   getElement("email").value = "synthetic-admin@example.test";
   getElement("password").value = "not-a-real-password";
   await getElement("loginForm").handlers.submit({ preventDefault() {} });
-  return { elements, rpcCalls, signOutCalls, buttons, context };
+  return { elements, rpcCalls, signOutCalls, recoveryCalls, buttons, context };
 }
 
 test("mocked sign-in opens operations only for an active admin", async () => {
@@ -209,4 +211,20 @@ test("courier debt payment rejects amounts above debt and submits valid amount i
   assert.deepEqual(JSON.parse(JSON.stringify(payment.args)), {
     p_courier_profile_id: "courier-7", p_amount_piasters: 12550, p_reference: null
   });
+});
+
+
+test("forgot-password requests recovery only after explicit click and uses the recovery page redirect", async () => {
+  const result = await bootMockDashboard({
+    id: "synthetic-profile", full_name: "Synthetic Admin", role: "admin", is_active: true
+  });
+  assert.equal(result.recoveryCalls.length, 0, "no recovery email is requested automatically");
+  result.elements.get("email").value = "synthetic-admin@example.test";
+  await result.elements.get("forgotPasswordBtn").handlers.click();
+  assert.equal(result.recoveryCalls.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.recoveryCalls[0])), {
+    email: "synthetic-admin@example.test",
+    options: { redirectTo: "https://preview.example.test/auth/recovery.html" }
+  });
+  assert.match(result.elements.get("recoveryStatus").textContent, /إذا كان البريد مرتبطًا بحساب/);
 });
