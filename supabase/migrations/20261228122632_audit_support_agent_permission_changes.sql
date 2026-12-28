@@ -99,7 +99,15 @@ begin
 end
 $function$;
 
-drop trigger if exists trg_audit_support_agent_changes on public.support_agents;
-create trigger trg_audit_support_agent_changes
-  after insert or update or delete on public.support_agents
-  for each row execute function private.audit_support_agent_changes();
+-- The hosted database already has support_agents. During a clean migration replay,
+-- the support-center schema is restored by a later reconciliation migration.
+do $
+begin
+  if to_regclass('public.support_agents') is not null then
+    drop trigger if exists trg_audit_support_agent_changes on public.support_agents;
+    create trigger trg_audit_support_agent_changes
+      after insert or update or delete on public.support_agents
+      for each row execute function private.audit_support_agent_changes();
+  end if;
+end
+$;
