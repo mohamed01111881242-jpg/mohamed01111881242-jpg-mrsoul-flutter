@@ -126,7 +126,18 @@ jobs:
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
       - name: Install support message timestamp patch on local database only
-        run: npx --yes supabase@latest db query --file docs/security/support-message-ticket-touch-fix.sql --output json
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+          npx --yes supabase@latest status --output env > "$RUNNER_TEMP/supabase-local.env"
+          grep '^DB_URL=' "$RUNNER_TEMP/supabase-local.env"
+          set -a
+          source "$RUNNER_TEMP/supabase-local.env"
+          set +a
+          test -n "${DB_URL:-}"
+          psql "$DB_URL" --set ON_ERROR_STOP=1 --file docs/security/support-message-ticket-touch-fix.sql
       - name: Verify support timestamp functions and triggers exist locally
         shell: bash
         run: |
