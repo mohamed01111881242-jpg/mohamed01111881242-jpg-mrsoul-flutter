@@ -228,3 +228,22 @@ test("forgot-password requests recovery only after explicit click and uses the r
   });
   assert.match(result.elements.get("recoveryStatus").textContent, /إذا كان البريد مرتبطًا بحساب/);
 });
+
+
+test("operations dashboard shows truthful live summary metrics without fabricated activity", () => {
+  for (const id of ["metricOrders", "metricFailed", "metricCouriers", "metricDebt", "metricDue", "metricDelivered", "metricWorkload", "metricHealth", "lastUpdated"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Missing live dashboard metric: " + id);
+  }
+  assert.match(html, /function renderOverview\(\)/);
+  assert.match(html, /financeRows\.reduce/);
+  assert.match(html, /لا يعني ذلك بالضرورة عدم وجود حجوزات أو روشتات/);
+  assert.match(html, /هذه ليست قيمة مالية صفرية مؤكدة لكل المنظومة/);
+  assert.match(html, /آخر تحديث:/);
+});
+
+test("dashboard explains operational scope and distinguishes source errors from empty results", () => {
+  assert.match(html, /طلبات وافق أصحابها على التوزيع وأصبحت جاهزة لتكليف مندوب/);
+  assert.match(html, /الأرصدة هنا تخص حسابات المندوبين ومستحقات المنصة منهم/);
+  assert.match(html, /يوجد مصدر لم يكتمل تحميله/);
+  assert.match(html, /تم تحميل مصادر التشغيل الثلاثة/);
+});
