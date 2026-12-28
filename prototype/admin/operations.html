@@ -20,6 +20,7 @@ h1{font-size:22px;margin:0 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{color:
 .notice{padding:12px 14px;border-radius:10px;background:#fff7e8;color:#805d25;line-height:1.9;margin:12px 0}
 .good{background:#edf8f3;color:#216b4d}.error{color:var(--red);font-size:13px;line-height:1.8;margin-top:9px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin:9px 0 5px;color:var(--navy)}.metric em{font-style:normal;font-size:11px;color:var(--muted)}.section-note{font-size:12px;color:var(--muted);line-height:1.8;margin:-3px 0 12px}.sync-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:11px}.empty strong{display:block;color:var(--ink);margin-bottom:5px}.empty span{display:block;line-height:1.8;font-size:12px}.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-left:5px}
 .order{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
 .meta{display:flex;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0}
 .pharmacy{padding:8px 10px;background:#f6f9fb;border-radius:8px;margin:6px 0;font-size:12px}
@@ -27,7 +28,7 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:ri
 .table-wrap{overflow:auto}.empty{padding:22px;text-align:center;color:var(--muted);background:#fafcfd;border-radius:10px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inline input,.inline select{width:auto;min-width:120px}
 .hidden{display:none!important}.pill{display:inline-block;padding:5px 9px;border-radius:30px;background:#eef4f6;color:#536979;font-size:11px}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:0 10px}.panel{padding:13px}header{padding:14px}.inline{align-items:stretch}.inline input,.inline select{width:100%}}
+@media(max-width:760px){.overview{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.wrap{padding:0 10px}.panel{padding:13px}header{padding:14px}.inline{align-items:stretch}.inline input,.inline select{width:100%}}
 </style>
 </head>
 <body>
@@ -44,11 +45,22 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:ri
 <section id="app" class="hidden">
 <div class="head"><div><h1>لوحة تشغيل الإدارة</h1><p class="muted">بيانات مباشرة من وظائف الإدارة المصرح بها في قاعدة البيانات.</p></div><div class="actions"><button class="btn secondary" id="refreshBtn">تحديث البيانات</button><button class="btn danger" id="logoutBtn">تسجيل الخروج</button></div></div>
 <div class="notice">التحصيل من العميل يتم مباشرة بواسطة الطبيب أو الصيدلية أو المندوب. المنصة لا تستلم أموال العميل؛ تسجل فقط مستحقاتها وعمولاتها. بيانات عناوين المرضى تظهر هنا ضمن صلاحيات الإدارة فقط.</div>
+<div class="sync-line"><span id="syncStatus"><span class="status-dot"></span> متصل ببيانات التشغيل المصرح بها</span><span id="lastUpdated">لم يتم التحديث بعد</span></div>
+<section class="overview" aria-label="ملخص مؤشرات التشغيل">
+<div class="metric"><small>طلبات تنتظر الإسناد</small><strong id="metricOrders">—</strong><em>طلبات توصيل جاهزة</em></div>
+<div class="metric"><small>مهام تحتاج تدخلًا</small><strong id="metricFailed">—</strong><em>مهام توصيل متعثرة</em></div>
+<div class="metric"><small>حسابات المندوبين</small><strong id="metricCouriers">—</strong><em>حسابات ظاهرة للإدارة</em></div>
+<div class="metric"><small>مديونية المندوبين للمنصة</small><strong id="metricDebt">—</strong><em>إجمالي الأرصدة المسجلة</em></div>
+<div class="metric"><small>مستحقات المندوبين</small><strong id="metricDue">—</strong><em>حصة المندوبين المسجلة</em></div>
+<div class="metric"><small>تسليمات مكتملة</small><strong id="metricDelivered">—</strong><em>ضمن الحسابات المعروضة</em></div>
+<div class="metric"><small>إجمالي طلبات التشغيل الحالية</small><strong id="metricWorkload">—</strong><em>جاهزة للإسناد + متعثرة</em></div>
+<div class="metric"><small>حالة تحميل البيانات</small><strong id="metricHealth">—</strong><em id="metricHealthNote">جارٍ التحقق من الوظائف</em></div>
+</section>
 <div class="grid">
-<section class="panel"><div class="head"><h2>طلبات جاهزة للإسناد</h2><span class="pill" id="ordersCount">—</span></div><div id="orders"><div class="empty">جارٍ التحميل…</div></div><div id="ordersError" class="error"></div></section>
-<section class="panel"><div class="head"><h2>مهام توصيل متعثرة</h2><span class="pill" id="failedCount">—</span></div><div id="failed"><div class="empty">جارٍ التحميل…</div></div><div id="failedError" class="error"></div></section>
+<section class="panel"><div class="head"><h2>طلبات جاهزة للإسناد</h2><span class="pill" id="ordersCount">—</span></div><p class="section-note">طلبات وافق أصحابها على التوزيع وأصبحت جاهزة لتكليف مندوب. لا تظهر هنا الحجوزات الطبية أو الطلبات التي لم تصل لهذه المرحلة.</p><div id="orders"><div class="empty">جارٍ التحميل…</div></div><div id="ordersError" class="error"></div></section>
+<section class="panel"><div class="head"><h2>مهام توصيل متعثرة</h2><span class="pill" id="failedCount">—</span></div><p class="section-note">يعرض هذا القسم المهام التي تحتاج متابعة إدارية. إذا كانت أصناف الصيدلية قد استُلمت، فإعادة الإسناد تتطلب مراجعة يدوية.</p><div id="failed"><div class="empty">جارٍ التحميل…</div></div><div id="failedError" class="error"></div></section>
 </div>
-<section class="panel"><div class="head"><h2>الحسابات المالية للمندوبين</h2><span class="pill">المبالغ بالجنيه المصري</span></div><div class="table-wrap" id="finance"><div class="empty">جارٍ التحميل…</div></div><div id="financeError" class="error"></div></section>
+<section class="panel"><div class="head"><h2>الحسابات المالية للمندوبين</h2><span class="pill">المبالغ بالجنيه المصري</span></div><p class="section-note">الأرصدة هنا تخص حسابات المندوبين ومستحقات المنصة منهم، وليست أموال العملاء أو إجمالي إيرادات المنصة.</p><div class="table-wrap" id="finance"><div class="empty">جارٍ التحميل…</div></div><div id="financeError" class="error"></div></section>
 </section>
 </main>
 <script>
@@ -68,13 +80,24 @@ async function login(e){e.preventDefault();$("loginError").textContent="";const 
 async function logout(){await sb.auth.signOut();adminProfile=null;showLogin();}
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args||{});if(error)throw error;return data||[];}
 function setError(id,e){$(id).textContent=e?.message||String(e||"حدث خطأ غير متوقع");}
+function renderOverview(){
+ const debt=financeRows.reduce((s,r)=>s+Number(r.current_platform_debt_piasters||0),0);
+ const due=financeRows.reduce((s,r)=>s+Number(r.courier_share_due_piasters||0),0);
+ const delivered=financeRows.reduce((s,r)=>s+Number(r.delivered_jobs||0),0);
+ $("metricOrders").textContent=orders.length.toLocaleString("ar-EG");$("metricFailed").textContent=failedJobs.length.toLocaleString("ar-EG");$("metricCouriers").textContent=financeRows.length.toLocaleString("ar-EG");
+ $("metricDebt").textContent=money(debt);$("metricDue").textContent=money(due);$("metricDelivered").textContent=delivered.toLocaleString("ar-EG");$("metricWorkload").textContent=(orders.length+failedJobs.length).toLocaleString("ar-EG");
+ const errors=[$("ordersError").textContent,$("failedError").textContent,$("financeError").textContent].filter(Boolean).length;
+ $("metricHealth").textContent=errors?"جزئي":"مكتمل";$("metricHealthNote").textContent=errors?errors+" من 3 مصادر بها خطأ":"تم تحميل مصادر التشغيل الثلاثة";
+ $("lastUpdated").textContent="آخر تحديث: "+new Date().toLocaleString("ar-EG");
+ $("syncStatus").textContent=errors?"يوجد مصدر لم يكتمل تحميله":"تم تحديث بيانات التشغيل";
+}
 async function loadOrders(){
  $("orders").innerHTML='<div class="empty">جارٍ تحميل الطلبات…</div>';$("ordersError").textContent="";
  try{orders=await rpc("admin_get_dispatchable_orders");$("ordersCount").textContent=orders.length+" طلب";renderOrders();}
  catch(e){$("orders").innerHTML='<div class="empty">تعذر تحميل الطلبات.</div>';setError("ordersError",e);}
 }
 function renderOrders(){
- if(!orders.length){$("orders").innerHTML='<div class="empty">لا توجد طلبات جاهزة للإسناد حاليًا.</div>';return;}
+ if(!orders.length){$("orders").innerHTML='<div class="empty"><strong>لا توجد طلبات تنتظر الإسناد الآن</strong><span>هذا يعني أن قائمة التوصيل الجاهزة فارغة وقت التحديث. لا يعني ذلك بالضرورة عدم وجود حجوزات أو روشتات أو طلبات في مراحل سابقة.</span></div>';return;}
  $("orders").innerHTML=orders.map((o,i)=>{
   const ph=Array.isArray(o.pharmacies)?o.pharmacies:[];
   return '<article class="order"><strong>طلب توصيل #'+esc(String(o.order_id).slice(0,8))+'</strong><div class="meta"><span>'+esc(o.delivery_area)+'</span><span>'+new Date(o.requested_at).toLocaleString("ar-EG")+'</span></div><div class="meta"><span>العميل: '+esc(o.patient_name)+'</span><span>قيمة الأصناف: '+money(o.items_subtotal_piasters)+'</span></div><p class="muted">'+esc(o.delivery_address)+'</p><b>محطات الصيدليات المعتمدة ('+ph.length+')</b>'+ph.map((p,j)=>'<div class="pharmacy">'+(j+1)+'. '+esc(p.name)+' — '+esc(p.address)+'</div>').join("")+'<div class="field"><label>المندوب المتاح في المنطقة</label><select id="courier-'+i+'"><option value="">جارٍ تحميل المندوبين…</option></select></div><button class="btn" data-dispatch="'+i+'" '+(!ph.length?'disabled':'')+'>إسناد الطلب وإنشاء المهمة</button><div class="error" id="dispatch-error-'+i+'"></div></article>';
@@ -102,7 +125,7 @@ async function loadFailed(){
  catch(e){$("failed").innerHTML='<div class="empty">تعذر تحميل المهام المتعثرة.</div>';setError("failedError",e);}
 }
 function renderFailed(){
- if(!failedJobs.length){$("failed").innerHTML='<div class="empty">لا توجد مهام متعثرة.</div>';return;}
+ if(!failedJobs.length){$("failed").innerHTML='<div class="empty"><strong>لا توجد مهام متعثرة</strong><span>لا توجد حاليًا مهمة مسجلة في قائمة التعثر التي تعرضها وظيفة الإدارة.</span></div>';return;}
  $("failed").innerHTML=failedJobs.map((j,i)=>'<article class="order"><strong>مهمة #'+esc(String(j.delivery_job_id).slice(0,8))+'</strong><div class="meta"><span>المنطقة: '+esc(j.delivery_area)+'</span><span>الطلب: '+esc(String(j.order_id).slice(0,8))+'</span></div><p class="muted">سبب التعثر: '+esc(j.failure_reason||"غير محدد")+'</p>'+(j.has_picked_stops?'<div class="notice">تم استلام أصناف من صيدلية. إعادة الإسناد الآلية ممنوعة؛ يلزم فحص يدوي لحالة الأصناف.</div>':'<label class="field">المندوب البديل<select id="reassign-'+i+'"><option value="">جارٍ التحميل…</option></select></label><button class="btn secondary" data-reassign="'+i+'">إعادة الإسناد</button><div class="error" id="reassign-error-'+i+'"></div>')+'</article>').join("");
  failedJobs.forEach((j,i)=>{if(!j.has_picked_stops)loadCouriers(j.delivery_area,"reassign-"+i);});
  document.querySelectorAll("[data-reassign]").forEach(b=>b.addEventListener("click",()=>reassignJob(Number(b.dataset.reassign))));
@@ -120,7 +143,7 @@ async function loadFinance(){
  catch(e){$("finance").innerHTML='<div class="empty">تعذر تحميل الحسابات.</div>';setError("financeError",e);}
 }
 function renderFinance(){
- if(!financeRows.length){$("finance").innerHTML='<div class="empty">لا توجد حسابات مندوبين مسجلة للعرض.</div>';return;}
+ if(!financeRows.length){$("finance").innerHTML='<div class="empty"><strong>لا توجد حسابات مندوبين ظاهرة في التقرير المالي</strong><span>قد يكون السبب عدم تسجيل حسابات مندوبين بعد، أو عدم وجود حسابات مطابقة لشروط التقرير. هذه ليست قيمة مالية صفرية مؤكدة لكل المنظومة.</span></div>';return;}
  $("finance").innerHTML='<table><thead><tr><th>المندوب</th><th>المنطقة</th><th>مديونية المنصة</th><th>حصة المندوب المستحقة</th><th>تسليمات مكتملة</th><th>آخر تحصيل</th><th>تسجيل تحصيل مديونية</th></tr></thead><tbody>'+financeRows.map((r,i)=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.area)+'</td><td>'+money(r.current_platform_debt_piasters)+'</td><td>'+money(r.courier_share_due_piasters)+'</td><td>'+esc(r.delivered_jobs)+'</td><td>'+(r.last_debt_payment_at?new Date(r.last_debt_payment_at).toLocaleDateString("ar-EG"):"—")+'</td><td><div class="inline"><input id="pay-'+i+'" type="number" min="0.01" step="0.01" placeholder="المبلغ بالجنيه"><button class="btn secondary" data-pay="'+i+'">تسجيل</button></div><div class="error" id="pay-error-'+i+'"></div></td></tr>').join("")+'</tbody></table>';
  document.querySelectorAll("[data-pay]").forEach(b=>b.addEventListener("click",()=>recordPayment(Number(b.dataset.pay))));
 }
@@ -134,7 +157,7 @@ async function recordPayment(i){
  try{await rpc("admin_record_courier_debt_payment",{p_courier_profile_id:r.courier_profile_id,p_amount_piasters:amount,p_reference:null});await loadFinance();}
  catch(e){setError("pay-error-"+i,e);btn.disabled=false;}
 }
-async function refreshAll(){if(!adminProfile)return;await Promise.all([loadOrders(),loadFailed(),loadFinance()]);}
+async function refreshAll(){if(!adminProfile)return;$("lastUpdated").textContent="جارٍ تحديث البيانات…";await Promise.all([loadOrders(),loadFailed(),loadFinance()]);renderOverview();}
 $("loginForm").addEventListener("submit",login);$("forgotPasswordBtn").addEventListener("click",requestPasswordRecovery);$("logoutBtn").addEventListener("click",logout);$("refreshBtn").addEventListener("click",refreshAll);
 (async()=>{const {data,error}=await sb.auth.getSession();if(error){showLogin(error.message);return;}if(data.session?.user)await verifyAdmin(data.session.user);else showLogin();})();
 sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){adminProfile=null;showLogin();}});
