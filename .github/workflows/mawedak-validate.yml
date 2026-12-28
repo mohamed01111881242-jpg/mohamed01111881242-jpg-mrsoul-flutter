@@ -94,7 +94,7 @@ jobs:
         run: node --test prototype/admin/control-center.contract.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus nine reconciliation migrations on isolated Supabase
+    name: Replay 49 hosted migrations plus ten reconciliation migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
