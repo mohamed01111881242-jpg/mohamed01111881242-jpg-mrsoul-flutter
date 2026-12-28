@@ -35,6 +35,17 @@ create table if not exists public.support_tickets (
   related_reference text check (related_reference is null or char_length(related_reference) <= 120)
 );
 
+-- The customer-facing support form omits ticket_number; allocate it safely at the database boundary.
+create sequence if not exists public.support_ticket_number_seq;
+alter sequence public.support_ticket_number_seq owned by public.support_tickets.ticket_number;
+select setval(
+  'public.support_ticket_number_seq',
+  coalesce((select max(ticket_number) from public.support_tickets), 0) + 1,
+  false
+);
+alter table public.support_tickets
+  alter column ticket_number set default nextval('public.support_ticket_number_seq');
+
 create table if not exists public.support_messages (
   id uuid primary key default gen_random_uuid(),
   ticket_id uuid not null references public.support_tickets(id) on delete cascade,
@@ -533,6 +544,8 @@ grant select, insert, update on public.support_tickets to authenticated;
 grant all on public.support_agents, public.support_messages, public.support_ticket_events, public.support_tickets to service_role;
 grant usage, select on sequence public.support_ticket_events_id_seq to service_role;
 revoke all on sequence public.support_agent_audit_id_seq from anon, authenticated;
+revoke all on sequence public.support_ticket_number_seq from anon, public;
+grant usage on sequence public.support_ticket_number_seq to authenticated, service_role;
 
 revoke all on public.support_agents, public.support_messages, public.support_ticket_events, public.support_tickets from anon, public;
 revoke all on function private.is_active_support_agent() from public, anon;
