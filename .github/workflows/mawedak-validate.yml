@@ -94,7 +94,7 @@ jobs:
         run: node --test prototype/admin/control-center.contract.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus six reconciliation migrations on isolated Supabase
+    name: Replay 49 hosted migrations plus seven reconciliation migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -111,17 +111,17 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 57
+          test "${#files[@]}" -eq 58
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 56
-          echo "Confirmed 49 hosted-applied migrations plus seven production-prerequisite reconciliation migrations; pending courier-ledger serialization migration excluded."
+          test "${#remaining[@]}" -eq 57
+          echo "Confirmed 49 hosted-applied migrations plus eight production-prerequisite reconciliation migrations; pending courier-ledger serialization migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 56 historical and reconciliation migrations
+      - name: Rebuild local database from 57 historical and reconciliation migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
@@ -187,6 +187,46 @@ jobs:
           end $;
           SQL
           npx --yes supabase@latest db query --file "$RUNNER_TEMP/verify-support-touch.sql" --output json
+      - name: Verify support-agent audit table, policy, and trigger exist locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/verify-support-agent-audit.sql" <<'SQL'
+          do $
+          begin
+            if to_regclass('public.support_agent_audit') is null then
+              raise exception 'Missing public.support_agent_audit';
+            end if;
+            if not exists (
+              select 1 from pg_class c
+              join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relname = 'support_agent_audit'
+                and c.relrowsecurity
+            ) then
+              raise exception 'RLS is not enabled on support_agent_audit';
+            end if;
+            if not exists (
+              select 1 from pg_policies
+              where schemaname = 'public' and tablename = 'support_agent_audit'
+                and policyname = 'support_agent_audit_admin_read'
+                and cmd = 'SELECT'
+            ) then
+              raise exception 'Missing active-admin audit read policy';
+            end if;
+            if not exists (
+              select 1 from pg_trigger t
+              join pg_class c on c.oid = t.tgrelid
+              join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relname = 'support_agents'
+                and t.tgname = 'trg_audit_support_agent_changes'
+                and not t.tgisinternal and t.tgenabled <> 'D'
+            ) then
+              raise exception 'Missing enabled support-agent audit trigger';
+            end if;
+            raise notice 'Support-agent audit migration checks passed';
+          end $;
+          SQL
+          npx --yes supabase@latest db query --file "$RUNNER_TEMP/verify-support-agent-audit.sql" --output json
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true
