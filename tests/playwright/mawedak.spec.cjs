@@ -68,7 +68,8 @@ test.describe('Mawaedak role portals — Chromium smoke and responsive checks', 
     await expect(app).not.toHaveClass(/menu-open/);
     await toggle.click();
     await expect(app).toHaveClass(/menu-open/);
-    await page.locator('.crumb').click();
+    // The dimmed backdrop is the app's ::after layer; click its uncovered left area.
+    await page.locator('.app').click({ position: { x: 20, y: 120 } });
     await expect(app).not.toHaveClass(/menu-open/);
   });
 
