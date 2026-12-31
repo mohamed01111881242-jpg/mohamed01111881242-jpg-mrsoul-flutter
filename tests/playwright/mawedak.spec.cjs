@@ -57,7 +57,7 @@ test.describe('Mawaedak role portals — Chromium smoke and responsive checks', 
   test('admin sidebar opens and closes with Escape and outside click', async ({ page }) => {
     await page.goto('/prototype/admin/dashboard.html', { waitUntil: 'domcontentloaded' });
     // Exercise the navigation behavior in isolation without authenticating or reading admin data.
-    await page.locator('#adminLoginModal').evaluate(el => { el.style.display = 'none'; });
+    await page.locator('#adminLoginModal').evaluate(el => el.remove());
     const app = page.locator('.app');
     const toggle = page.locator('#sidebarToggle');
     await toggle.click();
@@ -67,7 +67,7 @@ test.describe('Mawaedak role portals — Chromium smoke and responsive checks', 
     await expect(app).not.toHaveClass(/menu-open/);
     await toggle.click();
     await expect(app).toHaveClass(/menu-open/);
-    await page.locator('.app').click({ position: { x: 8, y: 8 } });
+    await page.locator('.top').click({ position: { x: 300, y: 30 } });
     await expect(app).not.toHaveClass(/menu-open/);
   });
 
