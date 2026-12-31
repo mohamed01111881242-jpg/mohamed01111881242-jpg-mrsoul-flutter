@@ -48,20 +48,23 @@ BEGIN
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'FAIL: direct appointment INSERT is allowed'; END IF;
 
-  -- A caller without an active patient profile cannot use the booking RPC.
-  blocked := false;
-  BEGIN
-    PERFORM * FROM public.create_patient_appointment(
-      '00000000-0000-0000-0000-000000000003', now(), NULL, false, false, NULL, NULL
-    );
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM LIKE 'يجب تسجيل الدخول بحساب مريض نشط%' THEN
-      blocked := true;
-    ELSE
-      RAISE;
-    END IF;
-  END;
-  IF NOT blocked THEN RAISE EXCEPTION 'FAIL: booking RPC accepted caller without active patient profile'; END IF;
+  -- The booking RPC is intentionally service-role-only. Verify the grant
+  -- boundary itself instead of invoking a function the authenticated role
+  -- is not permitted to execute.
+  IF has_function_privilege(
+       'authenticated',
+       'public.create_patient_appointment(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'FAIL: authenticated role can execute the service-only booking RPC';
+  END IF;
+  IF NOT has_function_privilege(
+       'service_role',
+       'public.create_patient_appointment(uuid,timestamptz,jsonb,boolean,boolean,numeric,numeric)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'FAIL: service_role cannot execute the booking RPC';
+  END IF;
 END $$;
 
 ROLLBACK;
