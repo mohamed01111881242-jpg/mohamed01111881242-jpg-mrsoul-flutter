@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>موعدك فارما | مركز العمليات الإدارية</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#102b3d;--teal:#087f83;--bg:#f3f6fa;--ink:#19283a;--muted:#718096;--line:#e5edf2;--red:#a43d3d;--amber:#94651f;--green:#19744e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Tahoma,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:17px max(16px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+header strong{font-size:18px}header span{font-size:12px;color:#b9d4dc}
+.wrap{max-width:1180px;margin:24px auto;padding:0 15px}
+.panel,.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px;margin-bottom:14px}
+.login{max-width:440px;margin:8vh auto}.field{display:grid;gap:7px;margin:13px 0;font-size:13px}
+input,select{width:100%;padding:11px;border:1px solid #d9e3e9;border-radius:9px;font:inherit;background:#fff}
+.btn{border:0;border-radius:9px;background:var(--teal);color:white;padding:10px 15px;font:inherit;cursor:pointer}
+.btn.secondary{background:#edf5f5;color:var(--teal)}.btn.danger{background:#fff0f0;color:var(--red)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px;line-height:1.8}
+.notice{padding:12px 14px;border-radius:10px;background:#fff7e8;color:#805d25;line-height:1.9;margin:12px 0}
+.good{background:#edf8f3;color:#216b4d}.error{color:var(--red);font-size:13px;line-height:1.8;margin-top:9px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin:9px 0 5px;color:var(--navy)}.metric em{font-style:normal;font-size:11px;color:var(--muted)}.section-note{font-size:12px;color:var(--muted);line-height:1.8;margin:-3px 0 12px}.sync-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:11px}.empty strong{display:block;color:var(--ink);margin-bottom:5px}.empty span{display:block;line-height:1.8;font-size:12px}.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-left:5px}
+.order{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.meta{display:flex;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0}
+.pharmacy{padding:8px 10px;background:#f6f9fb;border-radius:8px;margin:6px 0;font-size:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid var(--line)}th{background:#f7fafc;color:var(--muted);font-weight:normal;font-size:12px}td{font-size:13px}
+.table-wrap{overflow:auto}.empty{padding:22px;text-align:center;color:var(--muted);background:#fafcfd;border-radius:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inline input,.inline select{width:auto;min-width:120px}
+.hidden{display:none!important}.pill{display:inline-block;padding:5px 9px;border-radius:30px;background:#eef4f6;color:#536979;font-size:11px}
+@media(max-width:760px){.overview{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.wrap{padding:0 10px}.panel{padding:13px}header{padding:14px}.inline{align-items:stretch}.inline input,.inline select{width:100%}}
+</style><style>
+/* Mawaedak orange/white mobile-first admin operations skin */
+:root{--navy:#fff;--teal:#f45b16;--bg:#f7f8fa;--ink:#20242b;--muted:#737b86;--line:#eceef1;--red:#b42318;--amber:#9a5b13;--green:#138653}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+header{background:linear-gradient(115deg,#f45b16,#ff7937);box-shadow:0 5px 18px #f45b161f}
+.wrap{max-width:1180px;margin:18px auto;padding:0 12px}
+.panel,.card,.metric{border-color:var(--line);border-radius:16px;box-shadow:0 5px 20px #18212b08}
+.btn{background:#f45b16;border-radius:11px;font-weight:800;min-height:42px}.btn.secondary{background:#fff0e8;color:#d9480f;border:1px solid #ffd9c8}.btn.danger{background:#fff0f0;color:#b42318}
+input,select{border-radius:11px}input:focus,select:focus{outline:2px solid #f45b1633;border-color:#f45b16}
+.metric strong{color:#d9480f}
+@media(max-width:760px){.wrap{margin:12px auto;padding:0 10px}.overview{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.panel{padding:13px}.head{align-items:flex-start}.actions{width:100%}.actions .btn{flex:1}header{padding:14px;position:sticky;top:0;z-index:20}}
+</style>
+</head>
+<body>
+<header><strong>✚ موعدك فارما — مركز العمليات</strong><span id="sessionLabel">دخول الإدارة مطلوب</span></header>
+<main class="wrap">
+<section id="loginPanel" class="panel login">
+<h1>دخول الإدارة</h1><p class="muted">هذه البوابة مخصصة لحساب الإدارة النشط فقط. لا يمكن إنشاء حساب إداري من هذه الصفحة.</p>
+<form id="loginForm">
+<label class="field">البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label>
+<label class="field">كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label>
+<button class="btn" type="submit">تسجيل الدخول</button><button class="btn secondary" id="forgotPasswordBtn" type="button" style="margin-right:8px">نسيت كلمة المرور؟</button><div id="loginError" class="error" role="status" aria-live="polite"></div><div id="recoveryStatus" class="muted" role="status" aria-live="polite"></div>
+</form>
+</section>
+<section id="app" class="hidden"><nav style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px"><a href="/prototype/admin/dashboard.html" style="background:#087f83;color:#fff;text-decoration:none;border-radius:8px;padding:10px 13px">مركز التحكم</a><a href="/prototype/admin/index.html" style="background:#eaf3f3;color:#087f83;text-decoration:none;border-radius:8px;padding:10px 13px">الحسابات</a><a href="/prototype/admin/applications.html" style="background:#eaf3f3;color:#087f83;text-decoration:none;border-radius:8px;padding:10px 13px">العيادات</a><a href="/prototype/admin/operations.html" style="background:#eaf3f3;color:#087f83;text-decoration:none;border-radius:8px;padding:10px 13px">التوصيل والعمليات</a></nav>
+<div class="head"><div><h1>لوحة تشغيل الإدارة</h1><p class="muted">بيانات مباشرة من وظائف الإدارة المصرح بها في قاعدة البيانات.</p></div><div class="actions"><button class="btn secondary" id="refreshBtn">تحديث البيانات</button><button class="btn danger" id="logoutBtn">تسجيل الخروج</button></div></div>
+<div class="notice">التحصيل من العميل يتم مباشرة بواسطة الطبيب أو الصيدلية أو المندوب. المنصة لا تستلم أموال العميل؛ تسجل فقط مستحقاتها وعمولاتها. بيانات عناوين المرضى تظهر هنا ضمن صلاحيات الإدارة فقط.</div>
+<div class="sync-line"><span id="syncStatus"><span class="status-dot"></span> متصل ببيانات التشغيل المصرح بها</span><span id="lastUpdated">لم يتم التحديث بعد</span></div>
+<section class="overview" aria-label="ملخص مؤشرات التشغيل">
+<div class="metric"><small>طلبات تنتظر الإسناد</small><strong id="metricOrders">—</strong><em>طلبات توصيل جاهزة</em></div>
+<div class="metric"><small>مهام تحتاج تدخلًا</small><strong id="metricFailed">—</strong><em>مهام توصيل متعثرة</em></div>
+<div class="metric"><small>حسابات المندوبين</small><strong id="metricCouriers">—</strong><em>حسابات ظاهرة للإدارة</em></div>
+<div class="metric"><small>مديونية المندوبين للمنصة</small><strong id="metricDebt">—</strong><em>إجمالي الأرصدة المسجلة</em></div>
+<div class="metric"><small>مستحقات المندوبين</small><strong id="metricDue">—</strong><em>حصة المندوبين المسجلة</em></div>
+<div class="metric"><small>تسليمات مكتملة</small><strong id="metricDelivered">—</strong><em>ضمن الحسابات المعروضة</em></div>
+<div class="metric"><small>إجمالي طلبات التشغيل الحالية</small><strong id="metricWorkload">—</strong><em>جاهزة للإسناد + متعثرة</em></div>
+<div class="metric"><small>حالة تحميل البيانات</small><strong id="metricHealth">—</strong><em id="metricHealthNote">جارٍ التحقق من الوظائف</em></div>
+</section>
+<div class="grid">
+<section class="panel"><div class="head"><h2>طلبات جاهزة للإسناد</h2><span class="pill" id="ordersCount">—</span></div><p class="section-note">طلبات وافق أصحابها على التوزيع وأصبحت جاهزة لتكليف مندوب. لا تظهر هنا الحجوزات الطبية أو الطلبات التي لم تصل لهذه المرحلة.</p><div id="orders"><div class="empty">جارٍ التحميل…</div></div><div id="ordersError" class="error"></div></section>
+<section class="panel"><div class="head"><h2>مهام توصيل متعثرة</h2><span class="pill" id="failedCount">—</span></div><p class="section-note">يعرض هذا القسم المهام التي تحتاج متابعة إدارية. إذا كانت أصناف الصيدلية قد استُلمت، فإعادة الإسناد تتطلب مراجعة يدوية.</p><div id="failed"><div class="empty">جارٍ التحميل…</div></div><div id="failedError" class="error"></div></section>
+</div>
+<section class="panel"><div class="head"><h2>الحسابات المالية للمندوبين</h2><span class="pill">المبالغ بالجنيه المصري</span></div><p class="section-note">الأرصدة هنا تخص حسابات المندوبين ومستحقات المنصة منهم، وليست أموال العملاء أو إجمالي إيرادات المنصة.</p><div class="table-wrap" id="finance"><div class="empty">جارٍ التحميل…</div></div><div id="financeError" class="error"></div></section>
+</section>
+</main>
+<script>
+const sb=window.supabase.createClient("https://fsyfuscyctoblubatcxe.supabase.co","sb_publishable__QR2woMXJKQUDfEbePjMUw_tZna2XdX");
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=p=>((Number(p)||0)/100).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" ج.م";
+let adminProfile=null,orders=[],failedJobs=[],financeRows=[];
+function showLogin(message=""){$("loginPanel").classList.remove("hidden");$("app").classList.add("hidden");$("loginError").textContent=message;$("sessionLabel").textContent="دخول الإدارة مطلوب";}
+async function verifyAdmin(user){
+ const {data:p,error}=await sb.from("profiles").select("id,full_name,role,is_active").eq("user_id",user.id).maybeSingle();
+ if(error||!p||p.role!=="admin"||p.is_active!==true){await sb.auth.signOut();adminProfile=null;showLogin("هذا الحساب غير مصرح له بدخول لوحة الإدارة.");return false;}
+ adminProfile=p;$("sessionLabel").textContent="مرحبًا، "+(p.full_name||"الإدارة");$("loginPanel").classList.add("hidden");$("app").classList.remove("hidden");await refreshAll();return true;
+}
+async function requestPasswordRecovery(){const email=$("email").value.trim();const status=$("recoveryStatus");status.textContent="";if(!email||!$("email").checkValidity()){status.textContent="اكتب البريد الإلكتروني الصحيح أولًا.";return;}const button=$("forgotPasswordBtn");button.disabled=true;status.textContent="جارٍ إرسال طلب الاستعادة…";try{const redirectTo=window.location.origin+"/auth/recovery.html";const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});if(error)throw error;status.textContent="إذا كان البريد مرتبطًا بحساب، فسيصلك رابط استعادة. افحص الوارد والرسائل غير المرغوب فيها.";status.className="muted good";}catch(error){status.textContent="تعذر طلب الاستعادة الآن: "+(error.message||"خطأ غير معروف");status.className="error";}finally{button.disabled=false;}}
+async function login(e){e.preventDefault();$("loginError").textContent="";const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){showLogin("تعذر تسجيل الدخول: "+error.message);return;}await verifyAdmin(data.user);}
+async function logout(){await sb.auth.signOut();adminProfile=null;showLogin();}
+async function rpc(name,args){const {data,error}=await sb.rpc(name,args||{});if(error)throw error;return data||[];}
+function setError(id,e){$(id).textContent=e?.message||String(e||"حدث خطأ غير متوقع");}
+function renderOverview(){
+ const debt=financeRows.reduce((s,r)=>s+Number(r.current_platform_debt_piasters||0),0);
+ const due=financeRows.reduce((s,r)=>s+Number(r.courier_share_due_piasters||0),0);
+ const delivered=financeRows.reduce((s,r)=>s+Number(r.delivered_jobs||0),0);
+ $("metricOrders").textContent=orders.length.toLocaleString("ar-EG");$("metricFailed").textContent=failedJobs.length.toLocaleString("ar-EG");$("metricCouriers").textContent=financeRows.length.toLocaleString("ar-EG");
+ $("metricDebt").textContent=money(debt);$("metricDue").textContent=money(due);$("metricDelivered").textContent=delivered.toLocaleString("ar-EG");$("metricWorkload").textContent=(orders.length+failedJobs.length).toLocaleString("ar-EG");
+ const errors=[$("ordersError").textContent,$("failedError").textContent,$("financeError").textContent].filter(Boolean).length;
+ $("metricHealth").textContent=errors?"جزئي":"مكتمل";$("metricHealthNote").textContent=errors?errors+" من 3 مصادر بها خطأ":"تم تحميل مصادر التشغيل الثلاثة";
+ $("lastUpdated").textContent="آخر تحديث: "+new Date().toLocaleString("ar-EG");
+ $("syncStatus").textContent=errors?"يوجد مصدر لم يكتمل تحميله":"تم تحديث بيانات التشغيل";
+}
+async function loadOrders(){
+ $("orders").innerHTML='<div class="empty">جارٍ تحميل الطلبات…</div>';$("ordersError").textContent="";
+ try{orders=await rpc("admin_get_dispatchable_orders");$("ordersCount").textContent=orders.length+" طلب";renderOrders();}
+ catch(e){$("orders").innerHTML='<div class="empty">تعذر تحميل الطلبات.</div>';setError("ordersError",e);}
+}
+function renderOrders(){
+ if(!orders.length){$("orders").innerHTML='<div class="empty"><strong>لا توجد طلبات تنتظر الإسناد الآن</strong><span>هذا يعني أن قائمة التوصيل الجاهزة فارغة وقت التحديث. لا يعني ذلك بالضرورة عدم وجود حجوزات أو روشتات أو طلبات في مراحل سابقة.</span></div>';return;}
+ $("orders").innerHTML=orders.map((o,i)=>{
+  const ph=Array.isArray(o.pharmacies)?o.pharmacies:[];
+  return '<article class="order"><strong>طلب توصيل #'+esc(String(o.order_id).slice(0,8))+'</strong><div class="meta"><span>'+esc(o.delivery_area)+'</span><span>'+new Date(o.requested_at).toLocaleString("ar-EG")+'</span></div><div class="meta"><span>العميل: '+esc(o.patient_name)+'</span><span>قيمة الأصناف: '+money(o.items_subtotal_piasters)+'</span></div><p class="muted">'+esc(o.delivery_address)+'</p><b>محطات الصيدليات المعتمدة ('+ph.length+')</b>'+ph.map((p,j)=>'<div class="pharmacy">'+(j+1)+'. '+esc(p.name)+' — '+esc(p.address)+'</div>').join("")+'<div class="field"><label>المندوب المتاح في المنطقة</label><select id="courier-'+i+'"><option value="">جارٍ تحميل المندوبين…</option></select></div><button class="btn" data-dispatch="'+i+'" '+(!ph.length?'disabled':'')+'>إسناد الطلب وإنشاء المهمة</button><div class="error" id="dispatch-error-'+i+'"></div></article>';
+ }).join("");
+ orders.forEach((o,i)=>loadCouriers(o.delivery_area,"courier-"+i));
+ document.querySelectorAll("[data-dispatch]").forEach(b=>b.addEventListener("click",()=>dispatchOrder(Number(b.dataset.dispatch))));
+}
+async function loadCouriers(area,selectId){
+ const sel=$(selectId);if(!sel)return;
+ try{const rows=await rpc("admin_get_available_couriers",{p_area:area});sel.innerHTML='<option value="">اختر المندوب</option>'+rows.map(c=>'<option value="'+esc(c.courier_profile_id)+'">'+esc(c.full_name)+' — مديونية '+money(c.current_debt_piasters)+' / حد '+money(c.debt_limit_piasters)+'</option>').join("");if(!rows.length)sel.innerHTML='<option value="">لا يوجد مندوب متاح</option>';}
+ catch(e){sel.innerHTML='<option value="">تعذر تحميل المندوبين</option>';}
+}
+async function dispatchOrder(i){
+ const o=orders[i],sel=$("courier-"+i),btn=document.querySelector('[data-dispatch="'+i+'"]'),err=$("dispatch-error-"+i);
+ if(!o||!sel?.value){err.textContent="اختر مندوبًا أولًا.";return;}
+ const pharmacyIds=(Array.isArray(o.pharmacies)?o.pharmacies:[]).map(p=>p.pharmacy_id);
+ if(!pharmacyIds.length){err.textContent="لا توجد صيدليات معتمدة لهذا الطلب.";return;}
+ btn.disabled=true;btn.textContent="جارٍ الإسناد…";err.textContent="";
+ try{await rpc("admin_dispatch_pharmacy_order",{p_order_id:o.order_id,p_courier_profile_id:sel.value,p_stop_pharmacy_ids:pharmacyIds});await loadOrders();await loadFinance();}
+ catch(e){setError("dispatch-error-"+i,e);btn.disabled=false;btn.textContent="إسناد الطلب وإنشاء المهمة";}
+}
+async function loadFailed(){
+ $("failed").innerHTML='<div class="empty">جارٍ تحميل المهام…</div>';$("failedError").textContent="";
+ try{failedJobs=await rpc("admin_get_failed_delivery_jobs");$("failedCount").textContent=failedJobs.length+" مهمة";renderFailed();}
+ catch(e){$("failed").innerHTML='<div class="empty">تعذر تحميل المهام المتعثرة.</div>';setError("failedError",e);}
+}
+function renderFailed(){
+ if(!failedJobs.length){$("failed").innerHTML='<div class="empty"><strong>لا توجد مهام متعثرة</strong><span>لا توجد حاليًا مهمة مسجلة في قائمة التعثر التي تعرضها وظيفة الإدارة.</span></div>';return;}
+ $("failed").innerHTML=failedJobs.map((j,i)=>'<article class="order"><strong>مهمة #'+esc(String(j.delivery_job_id).slice(0,8))+'</strong><div class="meta"><span>المنطقة: '+esc(j.delivery_area)+'</span><span>الطلب: '+esc(String(j.order_id).slice(0,8))+'</span></div><p class="muted">سبب التعثر: '+esc(j.failure_reason||"غير محدد")+'</p>'+(j.has_picked_stops?'<div class="notice">تم استلام أصناف من صيدلية. إعادة الإسناد الآلية ممنوعة؛ يلزم فحص يدوي لحالة الأصناف.</div>':'<label class="field">المندوب البديل<select id="reassign-'+i+'"><option value="">جارٍ التحميل…</option></select></label><button class="btn secondary" data-reassign="'+i+'">إعادة الإسناد</button><div class="error" id="reassign-error-'+i+'"></div>')+'</article>').join("");
+ failedJobs.forEach((j,i)=>{if(!j.has_picked_stops)loadCouriers(j.delivery_area,"reassign-"+i);});
+ document.querySelectorAll("[data-reassign]").forEach(b=>b.addEventListener("click",()=>reassignJob(Number(b.dataset.reassign))));
+}
+async function reassignJob(i){
+ const j=failedJobs[i],sel=$("reassign-"+i),err=$("reassign-error-"+i),btn=document.querySelector('[data-reassign="'+i+'"]');
+ if(!j||!sel?.value){err.textContent="اختر المندوب البديل.";return;}
+ btn.disabled=true;
+ try{await rpc("admin_reassign_failed_delivery",{p_delivery_job_id:j.delivery_job_id,p_courier_profile_id:sel.value});await loadFailed();await loadOrders();}
+ catch(e){setError("reassign-error-"+i,e);btn.disabled=false;}
+}
+async function loadFinance(){
+ $("finance").innerHTML='<div class="empty">جارٍ تحميل الحسابات…</div>';$("financeError").textContent="";
+ try{financeRows=await rpc("admin_get_courier_financials");renderFinance();}
+ catch(e){$("finance").innerHTML='<div class="empty">تعذر تحميل الحسابات.</div>';setError("financeError",e);}
+}
+function renderFinance(){
+ if(!financeRows.length){$("finance").innerHTML='<div class="empty"><strong>لا توجد حسابات مندوبين ظاهرة في التقرير المالي</strong><span>قد يكون السبب عدم تسجيل حسابات مندوبين بعد، أو عدم وجود حسابات مطابقة لشروط التقرير. هذه ليست قيمة مالية صفرية مؤكدة لكل المنظومة.</span></div>';return;}
+ $("finance").innerHTML='<table><thead><tr><th>المندوب</th><th>المنطقة</th><th>مديونية المنصة</th><th>حصة المندوب المستحقة</th><th>تسليمات مكتملة</th><th>آخر تحصيل</th><th>تسجيل تحصيل مديونية</th></tr></thead><tbody>'+financeRows.map((r,i)=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.area)+'</td><td>'+money(r.current_platform_debt_piasters)+'</td><td>'+money(r.courier_share_due_piasters)+'</td><td>'+esc(r.delivered_jobs)+'</td><td>'+(r.last_debt_payment_at?new Date(r.last_debt_payment_at).toLocaleDateString("ar-EG"):"—")+'</td><td><div class="inline"><input id="pay-'+i+'" type="number" min="0.01" step="0.01" placeholder="المبلغ بالجنيه"><button class="btn secondary" data-pay="'+i+'">تسجيل</button></div><div class="error" id="pay-error-'+i+'"></div></td></tr>').join("")+'</tbody></table>';
+ document.querySelectorAll("[data-pay]").forEach(b=>b.addEventListener("click",()=>recordPayment(Number(b.dataset.pay))));
+}
+async function recordPayment(i){
+ const r=financeRows[i],input=$("pay-"+i),err=$("pay-error-"+i),btn=document.querySelector('[data-pay="'+i+'"]');
+ const amount=Math.round(Number(input?.value)*100);
+ if(!Number.isSafeInteger(amount)||amount<=0){err.textContent="أدخل مبلغًا صحيحًا أكبر من صفر.";return;}
+ if(amount>Number(r.current_platform_debt_piasters)){err.textContent="المبلغ أكبر من المديونية المسجلة.";return;}
+ if(!confirm("تأكيد تسجيل تحصيل نقدي من المندوب بقيمة "+money(amount)+"؟ هذا يسجل دفعة المندوب للمنصة ولا يسجل تحصيل أموال العميل."))return;
+ btn.disabled=true;
+ try{await rpc("admin_record_courier_debt_payment",{p_courier_profile_id:r.courier_profile_id,p_amount_piasters:amount,p_reference:null});await loadFinance();}
+ catch(e){setError("pay-error-"+i,e);btn.disabled=false;}
+}
+async function refreshAll(){if(!adminProfile)return;$("lastUpdated").textContent="جارٍ تحديث البيانات…";await Promise.all([loadOrders(),loadFailed(),loadFinance()]);renderOverview();}
+$("loginForm").addEventListener("submit",login);$("forgotPasswordBtn").addEventListener("click",requestPasswordRecovery);$("logoutBtn").addEventListener("click",logout);$("refreshBtn").addEventListener("click",refreshAll);
+(async()=>{const {data,error}=await sb.auth.getSession();if(error){showLogin(error.message);return;}if(data.session?.user)await verifyAdmin(data.session.user);else showLogin();})();
+sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){adminProfile=null;showLogin();}});
+</script>
+<a href="/admin/accounts.html" style="position:fixed;left:16px;top:16px;z-index:9000;background:#087f83;color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font:600 13px Tahoma,Arial;box-shadow:0 8px 28px #12324738">إدارة الحسابات</a></body></html>
