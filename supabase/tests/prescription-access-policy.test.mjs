@@ -28,3 +28,5 @@ test('prescription item reads inherit the same active patient/doctor ownership b
   assert.match(items, /d\.role\s*=\s*'doctor'::public\.account_role/i);
   assert.match(items, /d\.is_active\s*=\s*true/i);
 });
+
+// Regression guard: this file is also executed by the Mawaedak validation workflow.
