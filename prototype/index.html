@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <link rel="manifest" href="/prototype/manifest.webmanifest">
-<meta name="theme-color" content="#123247">
+<meta name="theme-color" content="#f45b16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="موعدك فارما">
@@ -11,6 +11,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>موعدك فارما | بوابات المنظومة</title>
 <style>
 :root{--navy:#123247;--teal:#087f83;--bg:#f3f7fa;--ink:#1d2c3a;--muted:#718096;--line:#e3ebf0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Tahoma,Arial}.hero{background:linear-gradient(130deg,#123247,#087f83);color:white;padding:42px 20px}.hero div,.wrap{max-width:980px;margin:auto}.hero h1{font-size:30px;margin:0 0 10px}.hero p{line-height:1.9;color:#d8eeee}.wrap{padding:25px 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;text-decoration:none;color:inherit;display:block;transition:.15s}.card:hover{border-color:#80c8c0;transform:translateY(-2px)}.icon{font-size:28px}.card h2{font-size:18px;margin:12px 0 7px}.card p{font-size:13px;color:var(--muted);line-height:1.8}.note{margin-top:18px;padding:14px;border-radius:12px;background:#fff8e8;color:#795b2b;font-size:12px;line-height:1.9}
+
+/* Shared Mawaedak orange/white role portal skin; existing workflows untouched */
+:root{--navy:#fff;--teal:#f45b16;--deep:#d9480f;--bg:#f7f8fa;--ink:#20242b;--muted:#737b86;--line:#eceef1;--green:#159b62}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.top{background:linear-gradient(115deg,#f45b16,#ff7937)!important;color:#fff!important;box-shadow:0 5px 18px #f45b161f}.top a,.top span{color:#fff!important}
+.hero{background:linear-gradient(115deg,#f45b16,#ff7937)!important;color:#fff!important}.hero p,.hero small{color:#fff!important}
+.panel,.card,.tile,.job,.doctor{border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 5px 20px #18212b08;background:#fff}
+.btn,.button{background:#f45b16!important;border-radius:11px!important;font-weight:800!important}.btn.secondary{background:#fff0e8!important;color:#d9480f!important;border:1px solid #ffd9c8!important}
+input,select,textarea{border-color:#e3e6eb!important;border-radius:11px!important}input:focus,select:focus,textarea:focus{border-color:#f45b16!important;box-shadow:0 0 0 3px #f45b161a!important}
+@media(max-width:650px){.wrap{padding-left:12px!important;padding-right:12px!important}.panel,.card,.tile,.job{border-radius:14px!important}}
 </style></head>
 <body><header class="hero"><div><h1>✚ موعدك فارما</h1><p>بوابات المريض والطبيب والصيدلية والمندوب والإدارة. اختر نوع الحساب لفتح الصفحة المخصصة.</p></div></header>
 <main class="wrap"><section class="grid">

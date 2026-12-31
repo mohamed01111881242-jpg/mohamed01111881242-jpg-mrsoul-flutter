@@ -106,7 +106,7 @@ jobs:
         run: node --test supabase/tests/admin-settings-edit.test.mjs
 
   full-migration-replay:
-    name: Replay 49 hosted migrations plus five reconciliation migrations on isolated Supabase
+    name: Replay hosted, reconciliation, push-scheduler, and RLS-fix migrations on isolated Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -123,20 +123,37 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 55
+          test "${#files[@]}" -eq 58
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 54
-          echo "Confirmed 49 hosted-applied migrations plus five production-prerequisite reconciliation migrations; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 57
+          echo "Confirmed 49 hosted-applied migrations, five production-prerequisite reconciliation migrations, one optional push-scheduler migration, and one RLS recursion fix, and one courier-profile classification fix; pending courier migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 54 historical and reconciliation migrations
+      - name: Rebuild local database from 57 historical, reconciliation, scheduler, RLS-fix, and courier-profile migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
+      - name: Run isolated role, privacy, and workflow authorization regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          for test_file in \
+            supabase/tests/active_role_sensitive_read_policies.sql \
+            supabase/tests/appointments_privacy.sql \
+            supabase/tests/courier_dispatch.sql \
+            supabase/tests/doctor_prescriptions.sql \
+            supabase/tests/pharmacy_quote_workflow.sql \
+            supabase/tests/empty_search_path_server_functions.sql \
+            supabase/tests/revoke_anon_public_grants.sql
+          do
+            echo "Running isolated regression: $test_file"
+            psql "$db_url" -v ON_ERROR_STOP=1 -f "$test_file"
+          done
       - name: Stop isolated Supabase stack
         if: always()
         run: npx --yes supabase@latest stop --no-backup || true

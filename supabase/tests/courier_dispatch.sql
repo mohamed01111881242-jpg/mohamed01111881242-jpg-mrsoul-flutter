@@ -1,5 +1,26 @@
 -- Authorization and direct-write regression tests. Run after courier migrations in a disposable project or rollback transaction.
 begin;
+
+-- Courier profile classification is part of the dispatch authorization contract.
+do $test$ declare v_check text; begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles' and column_name='courier_kind'
+  ) then
+    raise exception 'profiles.courier_kind is missing.';
+  end if;
+  select pg_get_constraintdef(c.oid) into v_check
+  from pg_constraint c
+  where c.conrelid='public.profiles'::regclass
+    and c.conname='profiles_courier_kind_role_check';
+  if v_check is null
+    or v_check not like '%platform%'
+    or v_check not like '%pharmacy%'
+    or v_check not like '%account_role%' then
+    raise exception 'Courier-kind role constraint is missing or incomplete: %',v_check;
+  end if;
+end $test$;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000000',true);
 

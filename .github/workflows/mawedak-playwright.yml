@@ -1,0 +1,29 @@
+name: Mawaedak Playwright Chromium QA
+on:
+  pull_request:
+    branches: [feat/mawedak-installable-pwa-shell-20261226]
+    paths:
+      - 'prototype/**'
+      - 'tests/playwright/**'
+      - 'playwright.config.cjs'
+      - '.github/workflows/mawedak-playwright.yml'
+  push:
+    branches: [feat/mawedak-orange-mobile-ux]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npx playwright test
