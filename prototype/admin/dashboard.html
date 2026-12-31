@@ -49,11 +49,12 @@ body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"
 <div class="content">
 <section class="section active" id="overview">
 <div class="heading"><div><h1>صباح الخير، مدير النظام 👋</h1><p>إليك ملخص حركة المنظومة الصحية اليوم.</p></div><button class="btn light" onclick="alert('هذه لوحة عرض تجريبية ببيانات افتراضية.')">تقرير اليوم ↓</button></div>
-<div class="stats">
-<div class="stat"><div class="stat-top">إجمالي الحجوزات <span class="stat-icon">▣</span></div><strong>128</strong><small class="green">↑ 12% مقارنة بالأسبوع الماضي</small></div>
-<div class="stat"><div class="stat-top">حسابات نشطة <span class="stat-icon">♙</span></div><strong>864</strong><small>مرضى وأطباء ومقدمو خدمة</small></div>
-<div class="stat"><div class="stat-top">طلبات صيدلية <span class="stat-icon">⚕</span></div><strong>36</strong><small>8 طلبات تحتاج متابعة</small></div>
-<div class="stat"><div class="stat-top">طلبات توصيل <span class="stat-icon">⌁</span></div><strong>19</strong><small class="green">14 تم تسليمها</small></div>
+<div class="demo-banner" role="note">تنبيه: هذه لوحة معاينة ببيانات افتراضية؛ الأرقام والحجوزات والأنشطة أدناه ليست بيانات تشغيل حقيقية، ولا تعتمد عليها في قرارات أو تحصيلات.</div>
+ <div class="stats">
+<div class="stat"><div class="stat-top">إجمالي الحجوزات (تجريبي) <span class="stat-icon">▣</span></div><strong>128</strong><small class="green">↑ 12% مقارنة بالأسبوع الماضي</small></div>
+<div class="stat"><div class="stat-top">حسابات نشطة (تجريبي) <span class="stat-icon">♙</span></div><strong>864</strong><small>مرضى وأطباء ومقدمو خدمة</small></div>
+<div class="stat"><div class="stat-top">طلبات صيدلية (تجريبي) <span class="stat-icon">⚕</span></div><strong>36</strong><small>8 طلبات تحتاج متابعة</small></div>
+<div class="stat"><div class="stat-top">طلبات توصيل (تجريبي) <span class="stat-icon">⌁</span></div><strong>19</strong><small class="green">14 تم تسليمها</small></div>
 </div>
 <div class="layout">
 <div class="panel"><div class="panel-head"><h2>أحدث الحجوزات</h2><button class="btn light" onclick="showPage('bookings')">عرض الكل</button></div><div class="table-wrap"><table><thead><tr><th>المريض</th><th>التخصص</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>
