@@ -104,6 +104,8 @@ jobs:
         run: node --test supabase/tests/android-shell-static.test.mjs
       - name: Test admin settings authorization and audit workflow
         run: node --test supabase/tests/admin-settings-edit.test.mjs
+      - name: Test active prescription read policy requirements
+        run: node --test supabase/tests/prescription-access-policy.test.mjs
 
   full-migration-replay:
     name: Replay hosted, reconciliation, and security migrations on isolated Supabase
