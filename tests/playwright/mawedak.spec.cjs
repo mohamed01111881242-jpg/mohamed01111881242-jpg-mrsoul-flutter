@@ -24,7 +24,12 @@ test.describe('Mawaedak role portals — Chromium smoke and responsive checks', 
       const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
       expect(response, 'navigation response').not.toBeNull();
       expect(response.status(), `HTTP status for ${route}`).toBeLessThan(400);
-      await expect(page.locator('body')).toBeVisible();
+      if (route === '/prototype/admin/dashboard.html') {
+        // The pre-auth dashboard intentionally hides protected app content; the login gate is the visible surface.
+        await expect(page.locator('#adminLoginModal')).toBeVisible();
+      } else {
+        await expect(page.locator('body')).toBeVisible();
+      }
       await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
       const desktop = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth,
