@@ -7,6 +7,7 @@ on:
       - "package.json"
       - "capacitor.config.json"
       - "scripts/**/*.mjs"
+      - "vercel.json"
       - ".github/workflows/build-android-debug.yml"
       - "prototype/**/*.js"
       - "prototype/**/*.svg"
@@ -25,6 +26,7 @@ on:
       - "package.json"
       - "capacitor.config.json"
       - "scripts/**/*.mjs"
+      - "vercel.json"
       - ".github/workflows/build-android-debug.yml"
       - "prototype/**/*.js"
       - "prototype/**/*.svg"
@@ -98,6 +100,8 @@ jobs:
                   checked += 1
           print(f"Validated {checked} inline script blocks across {len(pages)} HTML pages.")
           PY
+      - name: Test Vercel static preview entry route
+        run: node scripts/validate-vercel-config.mjs
       - name: Test PWA installability and privacy-safe offline shell
         run: node --test supabase/tests/pwa-shell-static.test.mjs
       - name: Test Capacitor Android wrapper and debug build configuration
