@@ -146,6 +146,7 @@ jobs:
             supabase/tests/active_role_sensitive_read_policies.sql \
             supabase/tests/appointments_privacy.sql \
             supabase/tests/courier_dispatch.sql \
+            supabase/tests/courier_storage_security.sql \
             supabase/tests/doctor_prescriptions.sql \
             supabase/tests/pharmacy_quote_workflow.sql \
             supabase/tests/empty_search_path_server_functions.sql \

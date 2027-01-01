@@ -20,6 +20,42 @@ body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"
 .btn,.button{background:#f45b16!important;border-radius:11px!important;font-weight:800!important}.btn.secondary{background:#fff0e8!important;color:#d9480f!important;border:1px solid #ffd9c8!important}
 input,select,textarea{border-color:#e3e6eb!important;border-radius:11px!important}input:focus,select:focus,textarea:focus{border-color:#f45b16!important;box-shadow:0 0 0 3px #f45b161a!important}
 @media(max-width:650px){.wrap{padding-left:12px!important;padding-right:12px!important}.panel,.card,.tile,.job{border-radius:14px!important}}
+
+/* Pharmacy workspace v2: clearer operations hierarchy and mobile-first controls */
+:root{--brand:#f45b16;--brand-soft:#fff0e8;--ink:#20242b;--muted:#737b86;--line:#eceef1;--bg:#f7f8fa}
+body{background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
+.top{min-height:66px;align-items:center;background:linear-gradient(110deg,#ed4e0d,#ff7937)!important;padding-top:14px;padding-bottom:14px;box-shadow:0 6px 20px #e94c0b20}
+.top strong{font-size:15px;letter-spacing:-.2px}.top a{color:#fff!important;background:#ffffff20;border:1px solid #ffffff55;border-radius:10px;padding:8px 11px;font-size:12px}
+.wrap{max-width:1120px;margin:24px auto;padding:0 16px}
+#login{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 34px #20242b0c;padding:24px}
+#login h1{font-size:23px;margin:0 0 7px}
+.field{font-weight:750;color:#424a54;gap:8px}.field input{padding:13px;border:1px solid #e4e7eb;border-radius:11px;background:#fcfcfd}
+#app{border:0;background:transparent;box-shadow:none;padding:0}
+#app>.head{background:#fff;border:1px solid var(--line);border-radius:19px;padding:20px 22px;box-shadow:0 8px 25px #20242b08;margin-bottom:14px}
+#app h1{font-size:22px;color:var(--ink);margin-bottom:5px}
+#app>.head .muted{max-width:650px}
+#app>.head>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--brand)!important;color:#fff!important;border-radius:11px!important;padding:11px 15px!important;font-weight:850!important;transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(.97);transform:translateY(-1px)}.btn:disabled{opacity:.55;transform:none}
+.btn.secondary{background:var(--brand-soft)!important;color:#c9430b!important;border:1px solid #ffd6c2!important}
+.notice{background:#fff7ed;border:1px solid #ffdfc9;color:#8a4b25;border-radius:13px;padding:13px 15px;font-size:12px;line-height:1.9;margin:0 0 14px}
+.quote{border:1px solid var(--line)!important;border-radius:18px!important;padding:18px!important;margin:0 0 13px!important;box-shadow:0 7px 22px #20242b08!important}
+.quote h2{font-size:16px;color:#272c33;margin:0 0 8px}
+.quote>.muted{padding:8px 10px;background:#f8f9fb;border-radius:9px;display:inline-block;margin-bottom:8px}
+.item{border:1px solid #eceef1;border-radius:13px;padding:14px;margin:12px 0;background:#fff}
+.item-title{font-size:14px;color:#292e35}.item-meta{font-size:12px;line-height:2;margin:5px 0 10px}
+.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.controls label{font-size:12px;font-weight:700;color:#59616c;gap:7px}
+.controls input:not([type=checkbox]){min-height:42px;padding:10px 11px;border:1px solid #e1e5e9;border-radius:10px;background:#fff;color:var(--ink)}
+.controls input:focus,.field input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px #f45b1618}
+.controls .check{display:flex!important;align-items:center;min-height:42px;padding:9px 11px;border-radius:10px;background:#fafbfc;border:1px solid #edf0f2}
+.controls .check input{accent-color:var(--brand);width:17px;height:17px}
+.quote>button.btn{margin-top:10px;min-width:190px}
+.error{min-height:18px;font-size:12px;font-weight:700}
+.empty{background:#fff;border:1px dashed #dfe3e7;border-radius:15px;padding:34px 18px;line-height:1.9}
+@media(max-width:650px){.wrap{padding:0 12px;margin:15px auto}.top{padding-left:12px!important;padding-right:12px!important;align-items:flex-start}.top strong{max-width:70%;line-height:1.7}.top a{white-space:nowrap}#app>.head{align-items:flex-start;padding:16px;flex-direction:column}#app>.head>div:last-child{width:100%}#app>.head>div:last-child .btn{flex:1}.quote{padding:13px!important}.controls{grid-template-columns:1fr}.quote>button.btn{width:100%}.item{padding:11px}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body>
 <header class="top"><strong>✚ موعدك فارما — بوابة الصيدلية</strong><a href="/prototype/patient/availability.html">المنصة ↗</a></header>
 <main class="wrap">
