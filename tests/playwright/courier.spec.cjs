@@ -33,7 +33,7 @@ test.describe('Courier workspace access and mobile layout', () => {
     await expect(page.locator('#email')).toHaveAttribute('required', '');
     await expect(page.locator('#password')).toHaveAttribute('required', '');
   });
-}
+
   test('rejects an active non-courier account before revealing delivery data', async ({ page }) => {
     await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
       route.fulfill({
