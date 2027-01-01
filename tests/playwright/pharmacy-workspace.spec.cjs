@@ -57,4 +57,43 @@ test.describe('Pharmacy workspace presentation and access gate', () => {
     await expect.poll(() => page.evaluate(() => window.__pharmacyMock?.signedOut)).toBe(true);
   });
 
+
+  test('blocks an active pharmacy profile until the pharmacy is verified', async ({ page }) => {
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: `
+          window.__pharmacyVerificationMock = { signedOut: false, pharmacyLookup: false };
+          window.supabase = { createClient: () => ({
+            auth: {
+              signInWithPassword: async () => ({ data: { user: { id: 'test-user' } }, error: null }),
+              signOut: async () => { window.__pharmacyVerificationMock.signedOut = true; return { error: null }; },
+              getSession: async () => ({ data: { session: null } }),
+            },
+            from: (table) => ({
+              select: () => ({
+                eq: () => ({ maybeSingle: async () => table === 'profiles'
+                  ? { data: { id: 'profile-1', full_name: 'صيدلية اختبار', role: 'pharmacy', is_active: true }, error: null }
+                  : (window.__pharmacyVerificationMock.pharmacyLookup = true,
+                    { data: { id: 'pharmacy-1', name: 'صيدلية غير موثقة', is_active: true, is_verified: false }, error: null })
+                }),
+              }),
+            }),
+          }) };
+        `,
+      })
+    );
+    await page.goto('/prototype/pharmacy/index.html', { waitUntil: 'domcontentloaded' });
+    await page.locator('#email').fill('pharmacy@example.test');
+    await page.locator('#password').fill('not-a-real-password');
+    await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+
+    await expect(page.locator('#loginError')).toContainText('الصيدلية لم يتم تفعيلها وتوثيقها بعد');
+    await expect(page.locator('#app')).toBeHidden();
+    await expect(page.locator('#quotes')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.__pharmacyVerificationMock?.pharmacyLookup)).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.__pharmacyVerificationMock?.signedOut)).toBe(true);
+  });
+
 });
