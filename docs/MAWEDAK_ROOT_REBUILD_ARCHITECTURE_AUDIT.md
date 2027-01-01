@@ -114,7 +114,49 @@ Only after this slice passes should prescription and pharmacy fulfilment be buil
 - No PR merges, branch retargeting, or Production deployments.
 - Existing UI-focused PRs remain unapproved pending architectural review.
 
-## 8. Next discovery tasks
+
+## 9. Additional live catalog findings
+
+### State enums (Production snapshot)
+
+The current public enums are:
+
+- `account_role`: patient, doctor, pharmacy, courier, admin, diagnostic_center, support_agent.
+- `appointment_status`: pending, confirmed, cancelled, completed.
+- `delivery_status`: unassigned, assigned, in_progress, delivered, failed, cancelled.
+- `pharmacy_order_status`: awaiting_quotes, quoted, awaiting_patient_approval, approved, preparing, ready, picked_up, delivered, cancelled.
+- `prescription_status`: draft, issued, cancelled.
+- `ledger_entry_type`: delivery_share, platform_fee, debt_payment, adjustment.
+
+These values expose lifecycle gaps to validate, not automatic defects. For example, appointment absence/no-show and doctor decline are not distinct appointment enum values in this snapshot; determine whether they are represented elsewhere (events, fields or related tables) before changing the state model.
+
+### Trigger inventory
+
+The live catalog contains triggers covering:
+
+- Appointment notification enqueueing, follow-up notices and clinic commission recording.
+- Delivery job preparation guards and courier-mode enforcement.
+- Delivery-stop pharmacy-courier enforcement.
+- Pharmacy-courier registration enforcement.
+- Pharmacy commission recording.
+- Single-admin identity enforcement, notification-preference creation and courier-area capacity enforcement on profiles.
+- Role-application review guards and audit.
+- Delivery/commission/notification/service-area settings audits.
+- Support-agent audit, support-message timestamps/ticket touch, and support-ticket update guard/event logging.
+
+These trigger side effects must be mapped into transaction boundaries. A rewrite that bypasses or duplicates them could create duplicate notifications, commissions or audit events.
+
+### Architectural risk to investigate — profile mutation surface
+
+The inspected authenticated column grants include UPDATE on profile columns such as `role`, `is_active`, `area` and `courier_kind`. RLS currently has an administrative UPDATE policy for profiles and a self-read policy, but the exact effective mutation boundary depends on all policies, column grants, constraints and the `enforce_single_admin_identity` / courier-capacity triggers.
+
+This is a high-priority negative-test target: an authenticated patient must not be able to promote their role, activate another profile, or alter privileged courier attributes through direct PostgREST updates. No exploit is asserted from catalog inspection alone.
+
+### State-model observations
+
+The enum lists do not include a separate doctor-declined/no-show appointment state, a prescription fulfilled state, or an explicit pharmacy quote rejected/expired state. Before adding states, inspect related event/audit tables, RPC transition logic and application UI to determine whether those concepts are represented elsewhere or genuinely missing.
+
+## 10. Next discovery tasks
 
 - Extract full constraints, indexes, triggers and enum definitions.
 - Reconcile the 43/44 SECURITY DEFINER count discrepancy.
