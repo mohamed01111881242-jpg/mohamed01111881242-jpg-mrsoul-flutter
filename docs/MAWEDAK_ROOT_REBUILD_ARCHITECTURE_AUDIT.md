@@ -240,3 +240,17 @@ The following remain release blockers, not cosmetic tasks:
 12. Obtain user approval for Production migrations, secrets/cron, production deployment and any public launch.
 
 **Release verdict:** NOT READY for Production release or public launch. A debug build and successful isolated CI runs do not establish a production-ready service. No Production changes were made during this audit.
+
+
+## 18. Vercel deployment state checked on 2027-01-01
+
+The existing Vercel project `mawedak-pharma` currently reports a READY latest deployment:
+- Deployment: `dpl_SpiS12p31suAZzrHY8tVDtzTD5gM`
+- Commit: `e5460c8c3283f13fe63edca845d73acf1530353e`
+- Branch: `feat/mawedak-patient-marketplace-v2`
+- Deployment target: `null` (not identified as Production by the API response).
+- URL: `https://mawedak-pharma-af50rmr64-mohamed2961994s-projects.vercel.app`
+
+The team context reports Hobby plan and does not list this project among Git-linked projects, although the deployment metadata contains GitHub commit/branch information. Therefore do not assume automatic push-to-deploy is configured. Confirm project Git settings and the intended production branch before release.
+
+The latest READY deployment is a preview candidate from the patient marketplace branch, not proof that the architecture-audit branch or latest code is deployed, and not proof of Production release. SSO protection is enabled for non-custom domains. No promotion or alias change was made.
