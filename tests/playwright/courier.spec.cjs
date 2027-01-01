@@ -33,4 +33,38 @@ test.describe('Courier workspace access and mobile layout', () => {
     await expect(page.locator('#email')).toHaveAttribute('required', '');
     await expect(page.locator('#password')).toHaveAttribute('required', '');
   });
+}
+  test('rejects an active non-courier account before revealing delivery data', async ({ page }) => {
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: `
+          window.__courierMock = { signedOut: false };
+          window.supabase = { createClient: () => ({
+            auth: {
+              signInWithPassword: async () => ({ data: { user: { id: 'test-user' } }, error: null }),
+              signOut: async () => { window.__courierMock.signedOut = true; return { error: null }; },
+              getSession: async () => ({ data: { session: null } }),
+            },
+            from: () => ({
+              select: () => ({ eq: () => ({ maybeSingle: async () => ({
+                data: { id: 'profile-1', full_name: 'اختبار', role: 'doctor', is_active: true, courier_kind: null },
+                error: null,
+              }) }) }),
+            }),
+          }) };
+        `,
+      })
+    );
+    await page.goto('/prototype/courier/index.html', { waitUntil: 'domcontentloaded' });
+    await page.locator('#email').fill('doctor@example.test');
+    await page.locator('#password').fill('not-a-real-password');
+    await page.getByRole('button', { name: 'دخول' }).click();
+
+    await expect(page.locator('#loginError')).toContainText('ليس حساب مندوب منصة نشطًا');
+    await expect(page.locator('#app')).toBeHidden();
+    await expect(page.locator('#jobs')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.__courierMock?.signedOut)).toBe(true);
+  });
 });
