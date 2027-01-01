@@ -27,4 +27,42 @@ test.describe('Patient account and medicine delivery', () => {
     await expect(page.locator('#email')).toBeVisible();
     await expect(page.locator('#password')).toBeVisible();
   });
+
+  test('calculates the selected pharmacy split total before approval', async ({ page }) => {
+    await page.goto('/prototype/patient/account.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      const card = document.createElement('section');
+      card.dataset.orderCard = 'test-order';
+      card.innerHTML = '<input class="quote-choice-check" type="checkbox" checked data-total="125.50"><input class="quote-choice-check" type="checkbox" checked data-total="74.25"><input data-partial type="checkbox"><div data-split-summary></div>';
+      document.body.append(card);
+      window.updateSplitSummary(card.querySelector('.quote-choice-check'));
+    });
+    await expect(page.locator('[data-split-summary]')).toContainText('الصيدليات المختارة: 2');
+    await expect(page.locator('[data-split-summary]')).toContainText('199.75 جنيه');
+  });
+
+  test('shows partial-availability consent in the split summary', async ({ page }) => {
+    await page.goto('/prototype/patient/account.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      const card = document.createElement('section');
+      card.dataset.orderCard = 'test-order';
+      card.innerHTML = '<input class="quote-choice-check" type="checkbox" checked data-total="80"><input data-partial type="checkbox" checked><div data-split-summary></div>';
+      document.body.append(card);
+      window.updateSplitSummary(card.querySelector('[data-partial]'));
+    });
+    await expect(page.locator('[data-split-summary]')).toContainText('موافقة على المتاح فقط');
+  });
+
+  test('does not show a split total until at least one pharmacy quote is selected', async ({ page }) => {
+    await page.goto('/prototype/patient/account.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      const card = document.createElement('section');
+      card.dataset.orderCard = 'test-order';
+      card.innerHTML = '<input class="quote-choice-check" type="checkbox" data-total="80"><div data-split-summary></div>';
+      document.body.append(card);
+      window.updateSplitSummary(card.querySelector('.quote-choice-check'));
+    });
+    await expect(page.locator('[data-split-summary]')).toHaveText('اختر عرضًا لمراجعة إجمالي الصيدليات المختارة.');
+  });
+
 });
