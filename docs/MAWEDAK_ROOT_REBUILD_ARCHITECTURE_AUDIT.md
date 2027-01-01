@@ -156,7 +156,44 @@ This is a high-priority negative-test target: an authenticated patient must not 
 
 The enum lists do not include a separate doctor-declined/no-show appointment state, a prescription fulfilled state, or an explicit pharmacy quote rejected/expired state. Before adding states, inspect related event/audit tables, RPC transition logic and application UI to determine whether those concepts are represented elsewhere or genuinely missing.
 
-## 10. Next discovery tasks
+
+## 11. Booking concurrency and uniqueness — verified
+
+The production function `create_patient_appointment` checks for an existing active appointment at the same doctor/time, then inserts a pending appointment. Importantly, the database also has the partial unique index:
+
+`appointments_active_doctor_slot_unique` on `(doctor_id, starts_at)` where status is pending or confirmed.
+
+This index is the actual concurrent-booking backstop: two concurrent transactions cannot both retain an active booking for the same doctor and start time. The function catches `unique_violation` and returns a user-facing retry message. This is a verified positive control from the catalog and function body; a concurrent integration test is still required to prove application behavior under load.
+
+Additional verified uniqueness constraints:
+- `profiles_user_id_key`: one profile per auth user.
+- `profiles_single_admin_idx`: at most one admin profile.
+- `pharmacy_orders_one_active_per_prescription_idx`: at most one non-cancelled pharmacy order per prescription.
+- `pharmacy_quotes_order_id_pharmacy_id_key`: one quote per pharmacy per order.
+- `delivery_jobs_order_id_key`: at most one delivery job per pharmacy order.
+
+## 12. Booking privacy and pharmacy routing observations
+
+### Booking privacy
+The inspected `create_patient_appointment` function rejects any patient address snapshot, address-sharing flag, location-sharing flag, or coordinates in the clinic-booking request. It writes null address/coordinates and false sharing flags into the appointment. This is a positive privacy control for this booking path.
+
+### Pharmacy routing
+The inspected `patient_request_pharmacy_delivery` overloads select one eligible pharmacy in the service area, ordered by creation time and ID, then create a pending quote for that pharmacy. The inspected `pharmacy_submit_quote` function forwards unavailable items to one next eligible pharmacy at a time, excluding pharmacies already attached to the order.
+
+This implements sequential missing-item forwarding, not a simultaneous broadcast to every pharmacy in the area. Confirm that this is the intended operating model; if marketplace competition across multiple pharmacies is required, the domain workflow and quote fan-out need redesign rather than a UI-only change.
+
+### Delivery completion
+The inspected `courier_complete_delivery` function checks that the caller is an active platform courier assigned to an in-progress job, that all stops are picked up, cash collection is confirmed, proof-of-delivery exists in the private bucket and belongs to the caller, and (when GPS audit is enabled) at least two GPS samples exist. It computes GPS distance from stored samples, updates the delivery and pharmacy order, writes courier/platform ledger entries, and notifies the patient in one function transaction.
+
+The function signature also accepts `p_gps_distance_km`, while the inspected body computes distance from GPS samples and does not use that argument. Remove or deprecate this unused parameter only through a versioned migration after checking all client call sites; do not alter the live signature directly.
+
+## 13. Updated verification status
+
+- **Verified from production catalog/function source:** doctor-slot unique index; profile-user unique index; one-admin partial unique index; one-active-order-per-prescription unique index; one-quote-per-pharmacy/order unique index; one-delivery-job-per-order unique index; booking RPC rejects patient address/location inputs.
+- **Not yet verified by live role accounts:** concurrent booking behavior, doctor/patient isolation, pharmacy quote ownership, courier proof access, cash/ledger reconciliation and support-agent permission enforcement.
+- **No writes were made to Production.**
+
+## 14. Next discovery tasks
 
 - Extract full constraints, indexes, triggers and enum definitions.
 - Reconcile the 43/44 SECURITY DEFINER count discrepancy.
