@@ -200,3 +200,43 @@ The function signature also accepts `p_gps_distance_km`, while the inspected bod
 - Review complete definitions of every authenticated SECURITY DEFINER RPC.
 - Trace repository pages and scripts to RPC call sites.
 - Compare migration history with the live Production catalog.
+
+
+## 15. Extended RPC authorization review
+
+A fresh Production catalog/source pass confirmed that the inspected public SECURITY DEFINER RPCs have explicit ACLs: the returned set had no EXECUTE for `anon`; operational user RPCs grant EXECUTE to `authenticated`, while trigger/internal/admin-server routines are restricted to postgres/service_role. This corrects the common PostgreSQL default-PUBLIC concern for the inspected live ACL snapshot. Re-run after every migration because new functions inherit default privileges unless explicitly revoked.
+
+The inspected admin RPCs `admin_get_available_couriers`, `admin_get_dispatchable_orders`, `admin_get_failed_delivery_jobs`, `admin_reassign_failed_delivery`, and `admin_record_courier_debt_payment` each check `private.is_active_admin()` before acting. `get_support_ticket_contact` checks active admin or active support agent plus the `view_patient_contact` permission and ticket assignment/access.
+
+## 16. Confirmed workflow semantics and review items
+
+### Doctor decline
+`doctor_respond_to_appointment` locks the appointment row, checks ownership by the active doctor, and allows only pending → confirmed or pending → cancelled. A doctor decline is therefore stored as `cancelled`, not a distinct declined state. If reporting and patient-facing copy must distinguish patient cancellation from doctor decline, add an explicit reason/event or separate state in a planned state-machine migration.
+
+### Patient approval of split quotes
+`patient_approve_pharmacy_split` checks that the order belongs to the active patient, locks the order, validates quote ownership by order and submitted status, rejects duplicate quote IDs, prevents two selected pharmacies covering the same medicine item, and requires explicit partial-acceptance consent when not all prescription items are covered. It then marks selected quotes accepted and other pending/submitted quotes rejected, calculates the accepted subtotal and updates the order. It still needs adversarial tests for malformed quote-item coverage, concurrent approval attempts and monetary overflow/negative values across all quote write paths.
+
+### Failed delivery reassignment
+`admin_reassign_failed_delivery` is admin-only, locks a failed job, refuses reassignment if any pharmacy stop has already been picked up, and checks the new courier is an active platform courier in the delivery area. It resets billing distance, delivery fee and shares to zero and returns the order to preparing. This requires an explicit operational decision and regression test: a previously started job may have had a priced route snapshot; after reassignment the system must recompute a new map-billed route and shares before the courier can start/finish, and must not allow a zero-fee completion or inconsistent ledger entries. Verify the complete start-delivery RPC and all UI call sites before approval.
+
+### Support privacy
+The inspected contact RPC enforces a dedicated support permission and ticket access before revealing patient name/phone. This is a positive control, but the complete support read/write matrix (messages, internal notes, assignment, attachments, close/reopen, export) remains unverified.
+
+## 17. Deployment readiness blockers — refreshed
+
+The following remain release blockers, not cosmetic tasks:
+
+1. Complete full function source + caller review for all state-changing RPCs and reconcile migration-vs-live definitions.
+2. Prove the profile self-update boundary with a real isolated patient JWT and negative attempts to change role, active status, courier kind and area.
+3. Run isolated role-based tests for patient, doctor, pharmacy, platform courier, pharmacy courier, support agent and admin, including cross-account IDOR attempts.
+4. Prove full booking → doctor response → prescription → split pharmacy quotes → patient consent → preparation → dispatch → pickup → cash/proof/GPS completion.
+5. Test concurrent booking, concurrent quote approval, idempotency, retry behavior and ledger reconciliation.
+6. Resolve product decision: sequential pharmacy routing vs marketplace fan-out; model doctor decline/cancellation reasons; define failed-delivery repricing and rerouting.
+7. Verify private Storage object access and attachment participant rules using actual role JWTs.
+8. Configure and test production push worker secret/cron only after explicit authorization; test Android push on a physical device.
+9. Verify Vercel Git integration/build source and access protection; current project has no confirmed GitHub-linked deployment for the latest audited commit.
+10. Produce a signed Android release artifact and validate package ID, signing, versioning, install/upgrade, permissions and store assets. The current successful artifact is a debug APK only.
+11. Complete backup/restore and rollback rehearsal; enable/configure password breach protection and resolve relevant security advisor warnings.
+12. Obtain user approval for Production migrations, secrets/cron, production deployment and any public launch.
+
+**Release verdict:** NOT READY for Production release or public launch. A debug build and successful isolated CI runs do not establish a production-ready service. No Production changes were made during this audit.
