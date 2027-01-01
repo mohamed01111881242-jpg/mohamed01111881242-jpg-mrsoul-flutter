@@ -96,4 +96,44 @@ test.describe('Pharmacy workspace presentation and access gate', () => {
     await expect.poll(() => page.evaluate(() => window.__pharmacyVerificationMock?.signedOut)).toBe(true);
   });
 
+
+  test('hides pharmacy order workspace after logout', async ({ page }) => {
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: `
+          window.__pharmacyLogoutMock = { signedOut: false };
+          window.supabase = { createClient: () => ({
+            auth: {
+              signInWithPassword: async () => ({ data: { user: { id: 'test-user' } }, error: null }),
+              signOut: async () => { window.__pharmacyLogoutMock.signedOut = true; return { error: null }; },
+              getSession: async () => ({ data: { session: null } }),
+            },
+            from: (table) => ({
+              select: () => ({
+                eq: () => ({ maybeSingle: async () => table === 'profiles'
+                  ? { data: { id: 'profile-1', full_name: 'صيدلية اختبار', role: 'pharmacy', is_active: true }, error: null }
+                  : { data: { id: 'pharmacy-1', name: 'صيدلية اختبار', is_active: true, is_verified: true }, error: null }
+                }),
+              }),
+            }),
+            rpc: async () => ({ data: [], error: null }),
+          }) };
+        `,
+      })
+    );
+    await page.goto('/prototype/pharmacy/index.html', { waitUntil: 'domcontentloaded' });
+    await page.locator('#email').fill('pharmacy@example.test');
+    await page.locator('#password').fill('not-a-real-password');
+    await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+    await expect(page.locator('#app')).toBeVisible();
+    await expect(page.locator('#quotes')).toContainText('لا توجد طلبات تسعير');
+
+    await page.getByRole('button', { name: 'خروج' }).click();
+    await expect(page.locator('#app')).toBeHidden();
+    await expect(page.locator('#login')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.__pharmacyLogoutMock?.signedOut)).toBe(true);
+  });
+
 });
