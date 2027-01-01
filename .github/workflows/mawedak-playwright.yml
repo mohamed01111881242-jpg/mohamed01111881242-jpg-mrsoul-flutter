@@ -1,7 +1,7 @@
 name: Mawaedak Playwright Chromium QA
 on:
   pull_request:
-    branches: [feat/mawedak-installable-pwa-shell-20261226]
+    branches: [feat/mawedak-installable-pwa-shell-20261226, feat/mawedak-orange-mobile-ux]
     paths:
       - 'prototype/**'
       - 'tests/playwright/**'
