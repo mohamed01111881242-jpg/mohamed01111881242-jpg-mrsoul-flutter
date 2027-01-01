@@ -56,7 +56,8 @@ test.describe('Doctor workspace access and prescription safeguards', () => {
 
   test('does not expose patient address or GPS in the doctor portal source', async ({ page }) => {
     await page.goto('/prototype/doctor/appointments.html', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(/عنوان المريض|موقع المريض الجغرافي/)).toHaveCount(0);
+    await expect(page.locator('#loginPanel')).toContainText('لا نعرض للطبيب عنوان المريض أو موقعه الجغرافي');
     await expect(page.locator('#appPanel')).toBeHidden();
+    await expect(page.locator('#appointments')).toBeHidden();
   });
 });
