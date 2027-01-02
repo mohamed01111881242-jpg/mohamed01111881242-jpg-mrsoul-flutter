@@ -8,7 +8,7 @@ const html = readFileSync(new URL("../../prototype/patient/availability.html", i
 test("patient discovery offers a region selector populated from real clinic results", () => {
   assert.match(html, /<select id="region">/);
   assert.match(html, /function populateRegions\(\)/);
-  assert.match(html, /\(d\.clinic_area\|\|"")\.trim\(\)===region/);
+  assert.ok(html.includes('(d.clinic_area||"").trim()===region'));
   assert.match(html, /areas\.includes\("العبور"\)/);
   assert.match(html, /لا توجد عيادات مسجلة حاليًا في العبور/);
 });
