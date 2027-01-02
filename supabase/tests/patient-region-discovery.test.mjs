@@ -8,9 +8,8 @@ const html = readFileSync(new URL("../../prototype/patient/availability.html", i
 test("patient discovery offers a region selector populated from real clinic results", () => {
   assert.match(html, /<select id="region">/);
   assert.match(html, /function populateRegions\(\)/);
-  assert.match(html, /doctors\.map\(d=>\(d\.clinic_area\|\|""\)\.trim\(\)\)/);
+  assert.ok(html.includes('(d.clinic_area||"").trim()===region'));
   assert.match(html, /areas\.includes\("العبور"\)/);
-  assert.match(html, /d\.clinic_area===region/);
   assert.match(html, /لا توجد عيادات مسجلة حاليًا في العبور/);
 });
 
@@ -20,3 +19,17 @@ test("region selector does not hardcode a fabricated list of locations", () => {
   assert.doesNotMatch(select, /<option value="(?:العبور|القاهرة|مدينة نصر|المعادي)"/);
 });
 
+
+test("booking flow rejects past dates and expired slots", () => {
+  assert.match(html, /\$\("day"\)\.min=localDateToday\(\)/);
+  assert.match(html, /date<localDateToday\(\)/);
+  assert.match(html, /new Date\(slot\.starts_at\)\.getTime\(\)<=Date\.now\(\)/);
+});
+
+test("booking submission prevents duplicate clicks and requires server confirmation", () => {
+  assert.match(html, /const bookingInProgress=new Set\(\)/);
+  assert.match(html, /if\(bookingInProgress\.has\(id\)\)return/);
+  assert.match(html, /if\(!booking\?\.appointment_id\)throw Error/);
+  assert.match(html, /finally\{bookingInProgress\.delete\(id\)/);
+  assert.doesNotMatch(html, /rpc\("create_patient_appointment",bookingArgs\)/);
+});
