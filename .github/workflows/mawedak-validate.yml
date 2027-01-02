@@ -104,6 +104,8 @@ jobs:
         run: node scripts/validate-vercel-config.mjs
       - name: Test PWA installability and privacy-safe offline shell
         run: node --test supabase/tests/pwa-shell-static.test.mjs
+      - name: Test patient region discovery uses real clinic areas
+        run: node --test supabase/tests/patient-region-discovery.test.mjs
       - name: Test Capacitor Android wrapper and debug build configuration
         run: node --test supabase/tests/android-shell-static.test.mjs
       - name: Test admin settings authorization and audit workflow
