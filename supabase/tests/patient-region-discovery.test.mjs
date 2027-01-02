@@ -10,7 +10,7 @@ test("patient discovery offers a region selector populated from real clinic resu
   assert.match(html, /function populateRegions\(\)/);
   assert.match(html, /doctors\.map\(d=>\(d\.clinic_area\|\|""\)\.trim\(\)\)/);
   assert.match(html, /areas\.includes\("العبور"\)/);
-  assert.match(html, /(d\\.clinic_area\\|\\|"")\\.trim\\(\\)===region/);
+  assert.match(html, /\\(d\\.clinic_area\\|\\|""\\)\\.trim\\(\\)===region/);
   assert.match(html, /لا توجد عيادات مسجلة حاليًا في العبور/);
 });
 
