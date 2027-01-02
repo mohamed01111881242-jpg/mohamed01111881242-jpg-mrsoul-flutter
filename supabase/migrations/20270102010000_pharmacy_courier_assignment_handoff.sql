@@ -3,11 +3,11 @@
 -- The platform courier remains responsible for the final customer delivery and cash collection.
 
 create table if not exists public.pharmacy_couriers (
-  profile_id uuid primary key references public.profiles(id) on delete restrict,
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null unique references public.profiles(id) on delete restrict,
   pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
   created_by uuid not null references public.profiles(id) on delete restrict,
-  created_at timestamptz not null default now(),
-  constraint pharmacy_courier_one_profile_one_pharmacy unique(profile_id, pharmacy_id)
+  created_at timestamptz not null default now()
 );
 
 create index if not exists pharmacy_couriers_pharmacy_idx
