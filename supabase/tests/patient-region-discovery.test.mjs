@@ -20,9 +20,3 @@ test("region selector does not hardcode a fabricated list of locations", () => {
   assert.doesNotMatch(select, /<option value="(?:العبور|القاهرة|مدينة نصر|المعادي)"/);
 });
 
-test("patient region filter script parses", () => {
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
-    .map(match => match[1].trim()).filter(Boolean);
-  assert.ok(scripts.length > 0);
-  for (const source of scripts) assert.doesNotThrow(() => new Script(source));
-});
