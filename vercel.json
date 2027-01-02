@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/prototype/index.html"
+      "destination": "/prototype/patient/home.html"
     }
   ]
 }
