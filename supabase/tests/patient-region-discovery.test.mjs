@@ -33,3 +33,11 @@ test("booking submission prevents duplicate clicks and requires server confirmat
   assert.match(html, /finally\{bookingInProgress\.delete\(id\)/);
   assert.doesNotMatch(html, /rpc\("create_patient_appointment",bookingArgs\)/);
 });
+
+test("successful booking shows a persistent confirmation and medical-record link", () => {
+  assert.match(html, /id="bookingSuccess"[^>]*aria-live="polite"/);
+  assert.match(html, /bookingSuccess\)\.innerHTML/);
+  assert.match(html, /بانتظار تأكيد الطبيب/);
+  assert.match(html, /prototype\/patient\/account\.html/);
+  assert.match(html, /bookingInProgress\.has\(d\.doctor_clinic_id\)/);
+});
