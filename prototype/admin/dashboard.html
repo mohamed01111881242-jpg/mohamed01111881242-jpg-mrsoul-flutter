@@ -77,7 +77,7 @@ body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"
 </div></div>
 </section>
 <section class="section" id="bookings"><div class="heading"><div><h1>إدارة الحجوزات</h1><p>متابعة مواعيد المرضى وحالات التأكيد.</p></div></div><div class="tabs"><button class="tab active">الكل</button><button class="tab">قيد التأكيد</button><button class="tab">مؤكد</button><button class="tab">مكتمل</button><button class="tab">ملغي</button></div><div class="panel"><div class="toolbar"><input placeholder="ابحث باسم المريض أو الطبيب"><select><option>كل التخصصات</option><option>باطنة</option><option>أطفال</option><option>عظام</option></select></div><div class="table-wrap"><table><thead><tr><th>رقم</th><th>المريض</th><th>الطبيب</th><th>العيادة</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody><tr><td>#MP-1028</td><td>أحمد محمود</td><td>د. خالد سمير</td><td>الشفاء</td><td>اليوم 10:30</td><td><span class="status ok">مؤكد</span></td></tr><tr><td>#MP-1027</td><td>سارة علي</td><td>د. منى عادل</td><td>الحياة</td><td>اليوم 11:00</td><td><span class="status wait">قيد التأكيد</span></td></tr><tr><td>#MP-1026</td><td>محمد حسن</td><td>د. عمرو فؤاد</td><td>النور</td><td>اليوم 12:15</td><td><span class="status ok">مؤكد</span></td></tr></tbody></table></div></div></section>
-<section class="section" id="accounts"><div class="heading"><div><h1>الحسابات والمستخدمون</h1><p>عرض الأدوار وحالة تفعيل الحسابات.</p></div><button class="btn" onclick="alert('إضافة الحسابات ستُربط بالمصادقة بعد توصيل الواجهة بقاعدة البيانات.')">＋ حساب جديد</button></div><div class="panel"><div class="toolbar"><input placeholder="بحث بالاسم أو رقم الهاتف"><select><option>كل الأدوار</option><option>مريض</option><option>طبيب</option><option>صيدلية</option><option>مندوب</option></select></div><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الدور</th><th>المنطقة</th><th>الحالة</th></tr></thead><tbody><tr><td>أحمد محمود</td><td>مريض</td><td>العبور</td><td><span class="status ok">نشط</span></td></tr><tr><td>د. خالد سمير</td><td>طبيب</td><td>العبور</td><td><span class="status ok">نشط</span></td></tr><tr><td>صيدلية الشفاء</td><td>صيدلية</td><td>العبور</td><td><span class="status wait">بانتظار التحقق</span></td></tr></tbody></table></div></div></section>
+<section class="section" id="accounts"><div class="heading"><div><h1>الحسابات والمستخدمون</h1><p>دليل الحسابات الفعلية من قاعدة البيانات؛ لا تُعرض بيانات تجريبية.</p></div><button class="btn light" onclick="loadAccountDirectory()">تحديث الحسابات ↻</button></div><div class="panel"><div class="toolbar"><input id="accountSearch" placeholder="بحث بالاسم أو الهاتف أو المنطقة" oninput="renderAccountDirectory()"><select id="accountRoleFilter" onchange="renderAccountDirectory()"><option value="all">كل الأدوار</option><option value="patient">مريض</option><option value="doctor">طبيب</option><option value="pharmacy">صيدلية</option><option value="courier">مندوب</option><option value="support_agent">دعم</option><option value="admin">إدارة</option></select><select id="accountStatusFilter" onchange="renderAccountDirectory()"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></div><div class="muted" id="accountDirectoryStatus" role="status" aria-live="polite">سجّل الدخول لعرض الحسابات.</div><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الدور</th><th>الهاتف</th><th>المنطقة</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody id="accountDirectoryRows"><tr><td colspan="6" class="empty">سجّل الدخول لعرض البيانات.</td></tr></tbody></table></div></div></section>
 <section class="section" id="clinics"><div class="heading"><div><h1>المنشآت الطبية والأطباء</h1><p>إدارة العيادات والمستشفيات والمراكز الطبية ومواقعها وتصنيفاتها.</p></div><button class="btn" onclick="openClinicForm()">＋ إضافة عيادة</button></div>
 <div class="panel"><div class="panel-head"><h2>بيانات العيادات ومواقعها</h2><button class="small-btn" onclick="loadClinicAdminData()">تحديث</button></div><div class="table-wrap"><table><thead><tr><th>المنشأة</th><th>التصنيف</th><th>العنوان</th><th>الإحداثيات</th><th>تفاصيل المبنى</th><th>الحالة</th><th></th></tr></thead><tbody id="clinicAdminRows"><tr><td colspan="6" class="empty">سجّل الدخول لعرض العيادات.</td></tr></tbody></table></div></div>
 <div class="panel" id="clinicEditPanel" style="margin-top:15px;display:none"><div class="panel-head"><h2 id="clinicFormTitle">إضافة / تعديل عيادة</h2><button class="small-btn" onclick="closeClinicForm()">إغلاق</button></div><input type="hidden" id="clinicId"><div class="calc-grid">
@@ -193,11 +193,38 @@ function calcDelivery(){const km=Math.max(0,Number(document.getElementById('bill
 function zoneToggle(el){const card=el.closest('.zone-card'),status=card.querySelector('.status');status.className='status '+(el.checked?'ok':'bad');status.textContent=el.checked?'مفعلة تجريبيًا':'متوقفة تجريبيًا'}
 function addZone(){const n=prompt('اسم المنطقة الجديدة:');if(!n)return;const c=document.createElement('div');c.className='zone-card';c.innerHTML='<strong></strong><small>منطقة مضافة للمعاينة</small><p><span class="status bad">متوقفة</span></p><label><input class="switch" type="checkbox" onchange="zoneToggle(this)"> تفعيل تجريبي</label>';c.querySelector('strong').textContent=n;document.getElementById('zoneList').appendChild(c)}
  
-const _showPage=showPage;showPage=function(id){_showPage(id);if(id==="tracking")setTimeout(()=>{initMap();if(deliveryMap)deliveryMap.invalidateSize()},180);if(id==="pharmacyCouriers"&&currentAdmin)loadPharmacyCourierData();if(id==="clinics"&&currentAdmin){loadClinicAdminData();loadDoctorAdminData();}if(id==="zones"&&currentAdmin)loadZones();if(id==="settings"&&currentAdmin)loadGlobalSettings()};calcDelivery();
+const _showPage=showPage;showPage=function(id){_showPage(id);if(id==="tracking")setTimeout(()=>{initMap();if(deliveryMap)deliveryMap.invalidateSize()},180);if(id==="accounts"&&currentAdmin)loadAccountDirectory();if(id==="pharmacyCouriers"&&currentAdmin)loadPharmacyCourierData();if(id==="clinics"&&currentAdmin){loadClinicAdminData();loadDoctorAdminData();}if(id==="zones"&&currentAdmin)loadZones();if(id==="settings"&&currentAdmin)loadGlobalSettings()};calcDelivery();
 
 
 const sb=window.supabase.createClient("https://fsyfuscyctoblubatcxe.supabase.co","sb_publishable__QR2woMXJKQUDfEbePjMUw_tZna2XdX");
 let currentAdmin=null,currentAuthUserId=null,courierRows=[],serviceAreas=[];
+let accountDirectoryRows=[];
+const accountRoleLabels={patient:"مريض",doctor:"طبيب",pharmacy:"صيدلية",courier:"مندوب",support_agent:"دعم",admin:"إدارة"};
+async function loadAccountDirectory(){
+ if(!currentAdmin)return;
+ const status=byId('accountDirectoryStatus'),body=byId('accountDirectoryRows');
+ status.textContent='جارٍ تحميل الحسابات الفعلية…';
+ body.innerHTML='<tr><td colspan="6" class="empty">جارٍ التحميل…</td></tr>';
+ const {data,error}=await sb.from('profiles').select('id,full_name,phone,area,role,is_active,created_at').order('created_at',{ascending:false}).limit(500);
+ if(error){accountDirectoryRows=[];body.innerHTML='<tr><td colspan="6" class="empty">تعذر تحميل الحسابات. راجع صلاحيات الإدارة وسياسات RLS.</td></tr>';status.textContent='فشل التحميل: '+error.message;return;}
+ accountDirectoryRows=data||[];
+ status.textContent='تم تحميل '+accountDirectoryRows.length+' حسابًا (حد العرض 500 حساب). لا يتم تعديل حالة الحسابات من هذا الدليل.';
+ renderAccountDirectory();
+}
+function renderAccountDirectory(){
+ const body=byId('accountDirectoryRows');if(!body)return;
+ const q=(byId('accountSearch')?.value||'').trim().toLowerCase(),role=byId('accountRoleFilter')?.value||'all',state=byId('accountStatusFilter')?.value||'all';
+ const rows=accountDirectoryRows.filter(x=>(role==='all'||x.role===role)&&(state==='all'||(state==='active'?x.is_active===true:x.is_active!==true))&&(!q||[x.full_name,x.phone,x.area].join(' ').toLowerCase().includes(q)));
+ body.replaceChildren();
+ if(!rows.length){body.innerHTML='<tr><td colspan="6" class="empty">لا توجد حسابات مطابقة للبحث أو الفلاتر.</td></tr>';return;}
+ rows.forEach(x=>{
+  const tr=document.createElement('tr');
+  const values=[x.full_name||'—',accountRoleLabels[x.role]||x.role||'—',x.phone||'—',x.area||'—',x.is_active?'نشط':'غير نشط',x.created_at?new Date(x.created_at).toLocaleDateString('ar-EG'):'—'];
+  values.forEach((v,i)=>{const td=document.createElement('td');if(i===4){const badge=document.createElement('span');badge.className='status '+(x.is_active?'ok':'wait');badge.textContent=v;td.append(badge);}else td.textContent=v;tr.append(td);});
+  body.append(tr);
+ });
+}
+
 function byId(id){return document.getElementById(id)}
 function openAdminLogin(){byId('adminLoginModal').classList.add('open')}
 function closeAdminLogin(){if(!currentAdmin)return;byId('adminLoginModal').classList.remove('open')}
