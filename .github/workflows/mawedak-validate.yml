@@ -108,6 +108,8 @@ jobs:
         run: node --test supabase/tests/android-shell-static.test.mjs
       - name: Test admin settings authorization and audit workflow
         run: node --test supabase/tests/admin-settings-edit.test.mjs
+      - name: Test pharmacy courier portal link and privacy boundary
+        run: node --test supabase/tests/pharmacy-courier-portal.test.mjs
 
   full-migration-replay:
     name: Replay hosted, reconciliation, push-scheduler, and RLS-fix migrations on isolated Supabase
@@ -127,17 +129,17 @@ jobs:
         run: |
           set -euo pipefail
           files=(supabase/migrations/*.sql)
-          test "${#files[@]}" -eq 58
+          test "${#files[@]}" -eq 59
           pending="supabase/migrations/20261226130000_courier_ledger_serialization.sql"
           test -f "$pending"
           mkdir -p "$RUNNER_TEMP/pending-migrations"
           mv "$pending" "$RUNNER_TEMP/pending-migrations/"
           remaining=(supabase/migrations/*.sql)
-          test "${#remaining[@]}" -eq 57
-          echo "Confirmed 49 hosted-applied migrations, five production-prerequisite reconciliation migrations, one optional push-scheduler migration, and one RLS recursion fix, and one courier-profile classification fix; pending courier migration excluded."
+          test "${#remaining[@]}" -eq 58
+          echo "Confirmed 49 hosted-applied migrations, five production-prerequisite reconciliation migrations, one optional push-scheduler migration, and one RLS recursion fix, one courier-profile classification fix, and one pharmacy-courier handoff migration; courier-ledger serialization migration excluded."
       - name: Start isolated Supabase stack
         run: npx --yes supabase@latest start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor
-      - name: Rebuild local database from 57 historical, reconciliation, scheduler, RLS-fix, and courier-profile migrations
+      - name: Rebuild local database from 58 historical, reconciliation, scheduler, RLS-fix, courier-profile, and pharmacy-courier migrations
         run: npx --yes supabase@latest db reset --local --no-seed
       - name: Verify local migration ledger
         run: npx --yes supabase@latest migration list --local
@@ -151,6 +153,7 @@ jobs:
             supabase/tests/appointments_privacy.sql \
             supabase/tests/courier_dispatch.sql \
             supabase/tests/courier_storage_security.sql \
+            supabase/tests/pharmacy_courier_handoff.sql \
             supabase/tests/doctor_prescriptions.sql \
             supabase/tests/pharmacy_quote_workflow.sql \
             supabase/tests/empty_search_path_server_functions.sql \
