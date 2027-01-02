@@ -4,6 +4,7 @@ import test from "node:test";
 import { Script } from "node:vm";
 
 const html = readFileSync(new URL("../../prototype/patient/availability.html", import.meta.url), "utf8");
+const accountHtml = readFileSync(new URL("../../prototype/patient/account.html", import.meta.url), "utf8");
 
 test("patient discovery offers a region selector populated from real clinic results", () => {
   assert.match(html, /<select id="region">/);
@@ -40,4 +41,10 @@ test("successful booking shows a persistent confirmation and medical-record link
   assert.match(html, /بانتظار تأكيد الطبيب/);
   assert.match(html, /prototype\/patient\/account\.html/);
   assert.match(html, /bookingInProgress\.has\(d\.doctor_clinic_id\)/);
+});
+
+test("patient appointment history shows a safe booking reference and consultation price", () => {
+  assert.ok(accountHtml.includes('String(a.appointment_id).slice(0,8).toUpperCase()'));
+  assert.ok(accountHtml.includes('Number(a.price_piasters||0)/100'));
+  assert.ok(accountHtml.includes('get_patient_appointment_history'));
 });
