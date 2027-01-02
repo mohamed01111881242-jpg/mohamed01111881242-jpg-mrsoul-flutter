@@ -108,6 +108,8 @@ jobs:
         run: node --test supabase/tests/android-shell-static.test.mjs
       - name: Test admin settings authorization and audit workflow
         run: node --test supabase/tests/admin-settings-edit.test.mjs
+      - name: Test pharmacy courier portal link and privacy boundary
+        run: node --test supabase/tests/pharmacy-courier-portal.test.mjs
 
   full-migration-replay:
     name: Replay hosted, reconciliation, push-scheduler, and RLS-fix migrations on isolated Supabase
