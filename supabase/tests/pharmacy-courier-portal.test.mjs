@@ -7,7 +7,7 @@ const index = readFileSync(new URL("../../prototype/index.html", import.meta.url
 
 test("role portal links render as separate anchors without escaped newline text", () => {
   assert.ok(index.includes('href="/prototype/pharmacy-courier/index.html"'));
-  assert.doesNotMatch(index, /\\n<a class="card" href="\\/prototype\\/pharmacy-courier\\/index\\.html"/);
+  assert.ok(!index.includes("\\n<a class=\"card\""), "portal anchor must not be preceded by a literal escaped newline");
 });
 
 test("pharmacy courier portal uses scoped server RPCs and never reads patient delivery data", () => {
